@@ -14,18 +14,19 @@
 	import StepActivityIcon from '@lucide/svelte/icons/activity';
 	import StepSigmaIcon from '@lucide/svelte/icons/sigma';
 	import StepFallbackIcon from '@lucide/svelte/icons/wrench';
+	import CopyIcon from '@tabler/icons-svelte/icons/copy';
+	import ThumbDownFilledIcon from '@tabler/icons-svelte/icons/thumb-down-filled';
+	import ThumbDownIcon from '@tabler/icons-svelte/icons/thumb-down';
+	import ThumbUpFilledIcon from '@tabler/icons-svelte/icons/thumb-up-filled';
+	import ThumbUpIcon from '@tabler/icons-svelte/icons/thumb-up';
+
+	import RefreshCwIcon from '@tabler/icons-svelte/icons/refresh';
 	import PaperclipIcon from '@tabler/icons-svelte/icons/paperclip';
 
 	import * as ChainOfThought from '#lib/components/ai-elements/chain-of-thought/index.js';
-	import * as Dialog from '#lib/components/ui/dialog/index.js';
+	import { Shimmer } from '#lib/components/ai-elements/shimmer/index.js';
 
-	import { tick } from 'svelte';
-	import { backOut } from 'svelte/easing';
-	import { fly, scale } from 'svelte/transition';
-
-	import * as Message from '#lib/components/ui/message/index.js';
-	import * as Bubble from '#lib/components/ui/bubble/index.js';
-	import CoachMessageBubbleMenu from '#lib/components/agent/coach-message-bubble-menu.svelte';
+	import * as Message from '#lib/components/ai-elements/message/index.js';
 
 	import RichText from '#lib/components/content/rich-text.svelte';
 	import { getCanvasHtmlOutput } from '#lib/canvas/canvas-ui.js';
@@ -46,7 +47,7 @@
 		type CoachPracticeQuestionToolOutput,
 		type CoachPracticeQuestionOutput
 	} from '#lib/agent/tools/practice.js';
-	import type { AgentUIMessage } from '#lib/agent/message.js';
+	import type { AgentUIMessage } from '#lib/agent/agent.server.js';
 	import { isCoachTextMediaType, resolveCoachTextMediaType } from '#lib/agent/attachments/text.js';
 
 	import { cn } from '#lib/utils.js';
@@ -56,16 +57,23 @@
 		messages,
 		streaming,
 		composerHasText,
+		messageFeedbackById,
 		regenerateMessage,
+		copyMessage,
+		toggleMessageFeedback,
+		openNotHelpfulFeedback,
 		submitPracticeQuestionResult,
 		conversationId,
-		persistPracticeQuestionAssignment,
-		replyToId = $bindable()
+		persistPracticeQuestionAssignment
 	}: {
 		messages: AgentUIMessage[];
 		streaming: boolean;
 		composerHasText: boolean;
+		messageFeedbackById: Record<string, 'helpful' | 'not_helpful'>;
 		regenerateMessage: (id: string) => Promise<void>;
+		copyMessage: (message: AgentUIMessage) => Promise<void>;
+		toggleMessageFeedback: (id: string, feedback: 'helpful' | 'not_helpful') => void;
+		openNotHelpfulFeedback: (id: string) => void;
 		submitPracticeQuestionResult: (
 			id: string,
 			output: CoachPracticeQuestionToolOutput
@@ -75,8 +83,10 @@
 			toolCallId: string,
 			assignedQuestion: CoachPracticeQuestionOutput
 		) => Promise<boolean>;
-		replyToId?: string;
 	} = $props();
+	function messageFeedback(id: string) {
+		return messageFeedbackById[id];
+	}
 	const toolActivityLabels: Record<string, { running: string; complete: string }> = {
 		'tool-search_web': {
 			running: 'Searching the web…',
@@ -174,8 +184,6 @@
 		approval?: ToolUIPartApproval;
 	};
 
-	let traceMessageId = $state<string | null>(null);
-
 	type ToolActivity = {
 		key: string;
 		type: string;
@@ -185,12 +193,7 @@
 		sources: { title: string; url: string; hostname: string; faviconUrl: string }[];
 	};
 
-	function openTrace(messageId: string) {
-		// Defer so the context/dropdown menu can finish closing first.
-		queueMicrotask(() => {
-			traceMessageId = messageId;
-		});
-	}
+	let activityOpen = $state<Record<string, boolean>>({});
 
 	function getToolPart(part: unknown): CoachToolPart | null {
 		if (!part || typeof part !== 'object') return null;
@@ -323,6 +326,31 @@
 		});
 	}
 
+	function isStreamingAnswer(message: AgentUIMessage, messageIndex: number): boolean {
+		return (
+			streaming && messageIndex === messages.length - 1 && messageText(message).trim().length > 0
+		);
+	}
+
+	function activitySummary(activities: ToolActivity[]): string {
+		const active = activities.find((activity) => activity.state === 'running');
+		if (active) return active.label;
+		if (activities.some((activity) => activity.state === 'error')) return 'Activity';
+		if (activities.length === 1) return 'Completed 1 step';
+		return `Completed ${activities.length} steps`;
+	}
+
+	function activityStateKey(message: AgentUIMessage): string {
+		return `${message.id}:${messageText(message).trim() ? 'answer' : 'activity'}`;
+	}
+
+	function isActivityOpen(message: AgentUIMessage, messageIndex: number): boolean {
+		return (
+			activityOpen[activityStateKey(message)] ??
+			(streaming && messageIndex === messages.length - 1 && !messageText(message).trim())
+		);
+	}
+
 	function asRecord(value: unknown): Record<string, unknown> {
 		return value && typeof value === 'object' && !Array.isArray(value)
 			? (value as Record<string, unknown>)
@@ -335,381 +363,75 @@
 		if (part.type !== 'file') return false;
 		return isCoachTextMediaType(part.mediaType) || resolveCoachTextMediaType(part) !== null;
 	}
-
-	const BIG_RADIUS = 'rounded-[1.25rem]';
-	const HEART = '❤️';
-	const TIME_MARKER_GAP_MS = 60 * 60 * 1000;
-	const reducedMotion =
-		typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-	const entrance = {
-		y: reducedMotion ? 0 : 10,
-		delay: reducedMotion ? 0 : 100,
-		duration: reducedMotion ? 0 : 240
-	};
-
-	type ReplyQuote = { id: string; role: 'user' | 'assistant'; content: string };
-
-	let reactionsById = $state<Record<string, string[]>>({});
-	let localQuotes = $state<Record<string, ReplyQuote>>({});
-	let settledAssistant = $state.raw<{ id: string; partCount: number } | undefined>(undefined);
-
-	// A continuation can append to the same message as an earlier reply.
-	$effect.pre(() => {
-		if (streaming) return;
-		const last = messages.at(-1);
-		settledAssistant =
-			last?.role === 'assistant' ? { id: last.id, partCount: last.parts.length } : undefined;
-	});
-
-	const activeAssistantId = $derived(
-		streaming && messages.at(-1)?.role === 'assistant' ? messages.at(-1)?.id : undefined
-	);
-	const displayedMessages = $derived.by(() =>
-		messages.flatMap((message) => {
-			const pending = message.id === activeAssistantId;
-			const partCount = settledAssistant?.id === message.id ? settledAssistant.partCount : 0;
-			const parts = pending
-				? message.parts.filter(
-						(part, index) =>
-							index < partCount ||
-							(part.type === 'text' && part.state === 'done') ||
-							(part.type !== 'text' && part.type !== 'reasoning')
-					)
-				: message.parts;
-			const hasVisibleContent = parts.some(
-				(part) =>
-					(part.type === 'text' && part.text.trim()) || part.type.startsWith('tool-')
-			);
-			if (
-				!hasVisibleContent && (pending || parts.some((part) => part.type === 'data-coach-reaction'))
-			) return [];
-			return [pending ? { ...message, parts } : message];
-		})
-	);
-	const coachReactions = $derived.by(() => {
-		const result: Record<string, string[]> = {};
-		for (const message of messages) {
-			for (const part of message.parts) {
-				if (part.type === 'data-coach-reaction') {
-					const { targetId, emoji } = part.data;
-					(result[targetId] ??= []).push(emoji);
-				}
-			}
-		}
-		return result;
-	});
-	const replyQuoteById = $derived.by(() => {
-		const byId = Object.fromEntries(messages.map((message) => [message.id, message]));
-		const result = { ...localQuotes };
-		for (const message of displayedMessages) {
-			const reply = message.parts.find((part) => part.type === 'data-coach-reply');
-			const target = reply && byId[reply.data.targetId];
-			if (target?.role === 'user') {
-				result[message.id] = {
-					id: target.id,
-					role: 'user',
-					content: messageText(target) || 'Attachment'
-				};
-			}
-		}
-		return result;
-	});
-	const traceActivities = $derived.by(() => {
-		if (!traceMessageId) return [] as ToolActivity[];
-		const message = displayedMessages.find((item) => item.id === traceMessageId);
-		return message ? getToolActivities(message) : [];
-	});
-	// Plain map — written during render for first-seen timestamps; must not be $state.
-	const firstSeenAt = new Map<string, number>();
-	let pendingQuote = $state<ReplyQuote | null>(null);
-	let lastUserMessageId = $state<string | undefined>(undefined);
-	let messageHighlight: Animation | undefined;
-
-	$effect(() => {
-		const currentUserId = messages.findLast((message) => message.role === 'user')?.id;
-		if (currentUserId && currentUserId !== lastUserMessageId && pendingQuote) {
-			localQuotes = {
-				...localQuotes,
-				[currentUserId]: { id: pendingQuote.id, role: pendingQuote.role, content: pendingQuote.content }
-			};
-			pendingQuote = null;
-			replyToId = undefined;
-		}
-		lastUserMessageId = currentUserId;
-	});
-
-	$effect(() => {
-		if (!replyToId) pendingQuote = null;
-	});
-
-	function messageTimestamp(message: AgentUIMessage): number {
-		const createdAt = (message as { createdAt?: Date | string | number }).createdAt;
-		if (createdAt instanceof Date) return createdAt.getTime();
-		if (typeof createdAt === 'number' && Number.isFinite(createdAt)) return createdAt;
-		if (typeof createdAt === 'string') {
-			const parsed = Date.parse(createdAt);
-			if (!Number.isNaN(parsed)) return parsed;
-		}
-		const cached = firstSeenAt.get(message.id);
-		if (cached != null) return cached;
-		const now = Date.now();
-		firstSeenAt.set(message.id, now);
-		return now;
-	}
-
-	function formatTimeMarker(ms: number): string {
-		const date = new Date(ms);
-		const today = new Date();
-		const time = date.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
-		const startOfToday = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime();
-		const startOfDay = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
-		const dayDiff = Math.round((startOfToday - startOfDay) / 86_400_000);
-
-		if (dayDiff === 0) return `Today ${time}`;
-		if (dayDiff === 1) return `Yesterday ${time}`;
-		if (dayDiff > 1 && dayDiff < 7) {
-			return `${date.toLocaleDateString(undefined, { weekday: 'long' })} ${time}`;
-		}
-		const datePart = date.toLocaleDateString(undefined, {
-			month: 'short',
-			day: 'numeric',
-			...(date.getFullYear() === today.getFullYear() ? {} : { year: 'numeric' })
-		});
-		return `${datePart} ${time}`;
-	}
-
-	function messageGroupBounds(messageIndex: number): {
-		startsGroup: boolean;
-		endsGroup: boolean;
-		timeMarker: string | null;
-		adjacentReply: boolean;
-		followedByReply: boolean;
-		senderChanged: boolean;
-	} {
-		const message = displayedMessages[messageIndex];
-		const prev = displayedMessages[messageIndex - 1];
-		const next = displayedMessages[messageIndex + 1];
-		const reply = replyQuoteById[message.id];
-		const nextReply = next ? replyQuoteById[next.id] : undefined;
-		const adjacentReply = Boolean(prev && reply?.id === prev.id);
-		const followedByReply = nextReply?.id === message.id;
-		const showTimeMarker =
-			!prev || messageTimestamp(message) - messageTimestamp(prev) >= TIME_MARKER_GAP_MS;
-		return {
-			startsGroup: showTimeMarker || Boolean(reply) || !prev || prev.role !== message.role,
-			endsGroup:
-				followedByReply ||
-				Boolean(nextReply) ||
-				messageIndex === displayedMessages.length - 1 ||
-				next?.role !== message.role,
-			timeMarker: showTimeMarker ? formatTimeMarker(messageTimestamp(message)) : null,
-			adjacentReply,
-			followedByReply,
-			senderChanged: Boolean(prev && prev.role !== message.role)
-		};
-	}
-
-	function toggleReaction(messageId: string, emoji: string) {
-		const current = reactionsById[messageId] ?? [];
-		reactionsById = {
-			...reactionsById,
-			[messageId]: current.includes(emoji)
-				? current.filter((item) => item !== emoji)
-				: [...current, emoji]
-		};
-	}
-
-	function startReply(message: AgentUIMessage) {
-		const content = messageText(message);
-		pendingQuote = {
-			id: message.id,
-			role: message.role === 'user' ? 'user' : 'assistant',
-			content
-		};
-		replyToId = message.id;
-		void tick();
-	}
-
-	async function scrollToMessage(id: string) {
-		await tick();
-		const el = document.querySelector(`[data-message-id="${CSS.escape(id)}"]`);
-		if (!(el instanceof HTMLElement)) return;
-		el.scrollIntoView({
-			behavior: reducedMotion ? 'instant' : 'smooth',
-			block: 'center'
-		});
-		messageHighlight?.cancel();
-		messageHighlight = el.animate(
-			[
-				{ outline: '2px solid var(--ring)', outlineOffset: '2px' },
-				{ outline: '2px solid var(--ring)', outlineOffset: '2px', offset: 0.8 },
-				{ outline: '2px solid transparent', outlineOffset: '2px' }
-			],
-			{ duration: 1800, easing: reducedMotion ? 'steps(1, end)' : 'ease-out' }
-		);
-	}
-
-	function bubbleShape(isUser: boolean, startsGroup: boolean, endsGroup: boolean): string {
-		if (isUser) {
-			return cn(
-				BIG_RADIUS,
-				!startsGroup && 'rounded-tr-[0.375rem]',
-				!endsGroup && 'rounded-br-[0.375rem]'
-			);
-		}
-		return cn(
-			BIG_RADIUS,
-			!startsGroup && 'rounded-tl-[0.375rem]',
-			!endsGroup && 'rounded-bl-[0.375rem]'
-		);
-	}
-
-	function bubbleFill(isUser: boolean): string {
-		return isUser ? 'bg-primary! text-primary-foreground!' : 'bg-muted! text-foreground!';
-	}
-
-	function textPartIndices(message: AgentUIMessage): number[] {
-		return message.parts.flatMap((part, index) =>
-			part.type === 'text' && part.text.trim() ? [index] : []
-		);
-	}
 </script>
 
-{#snippet reactionBadge(isUser: boolean, reactions: string[])}
-	{#if reactions.length > 0}
-		<Bubble.Reactions side="bottom" align={isUser ? 'end' : 'start'}>
-			{#each reactions as emoji (emoji)}
-				<span
-					class="inline-block"
-					in:scale={{ duration: 350, start: 0.4, opacity: 0, easing: backOut }}>{emoji}</span
-				>
-			{/each}
-		</Bubble.Reactions>
-	{/if}
-{/snippet}
-
-{#each displayedMessages as message, messageIndex (message.id)}
-	{@const groupBounds = messageGroupBounds(messageIndex)}
-	{@const isUser = message.role === 'user'}
-	{@const reactions = [...new Set([...(reactionsById[message.id] ?? []), ...(coachReactions[message.id] ?? [])])]}
-	{@const reply = replyQuoteById[message.id]}
-	<div
-		data-message-id={message.id}
+{#each messages as message, messageIndex (message.id)}
+	<Message.Root
+		from={message.role}
 		class={cn(
-			'ph-mask-pii max-w-3xl',
-			groupBounds.senderChanged && !groupBounds.timeMarker && 'pt-2',
-			(reactions.length > 0 || reply || groupBounds.followedByReply) && 'overflow-visible'
+			'ph-mask-pii max-w-3xl gap-1',
+			message.role === 'assistant' && '@min-[32rem]:relative @min-[32rem]:pl-16'
 		)}
 	>
-		{#if groupBounds.timeMarker}
-			<p class="w-full py-3 text-center text-[11px] leading-4 font-medium text-muted-foreground">
-				{groupBounds.timeMarker}
-			</p>
-		{/if}
-		{#if reply && !groupBounds.adjacentReply}
-			<div
-				class={cn('mb-2 flex', !groupBounds.timeMarker && 'pt-1', reply.role === 'user' && 'justify-end')}
-			>
-				<button
-					type="button"
-					class="max-w-[75%] cursor-pointer rounded-2xl border border-muted-foreground/35 bg-background px-2.5 py-1 text-left text-xs leading-4 text-muted-foreground hover:border-muted-foreground"
-					onclick={() => void scrollToMessage(reply.id)}
-				>
-					<span class="line-clamp-2 wrap-break-word">{reply.content}</span>
-				</button>
-			</div>
-		{/if}
-		<div class="relative">
-			{#if reply}
-				<div
-					aria-hidden="true"
-					class={[
-						'pip-reply-connector',
-						reply.role === 'user' && 'outgoing',
-						groupBounds.adjacentReply && Boolean(groupBounds.timeMarker) && 'across-time',
-						reply.role === message.role && 'same-side'
-					]}
-				></div>
-			{/if}
-			<Message.Root align={isUser ? 'end' : 'start'} class="max-w-3xl">
-				{#if isUser}
-					<Message.Content class="gap-1">
-						<CoachMessageBubbleMenu
-							messageId={message.id}
-							outgoing
-							content={messageText(message)}
-							onReaction={(emoji) => toggleReaction(message.id, emoji)}
+		{#if message.role === 'user'}
+			<Message.Content class="text-md max-w-[min(42rem,88%)] leading-6 whitespace-pre-wrap">
+				{messageText(message)}
+				{#each message.parts as part, partIndex (partIndex)}
+					{#if part.type === 'file' && (part.url.startsWith('/api/coach/images/') || part.url.startsWith('data:image/'))}
+						<img
+							src={part.url}
+							alt="Your attachment"
+							class="mt-2 max-h-72 max-w-full rounded-xl object-contain"
+						/>
+					{:else if isCoachTextFilePart(part)}
+						<span
+							class="mt-2 inline-flex max-w-full items-center gap-1.5 rounded-lg border border-border/70 bg-muted/50 px-2.5 py-1 text-sm text-muted-foreground"
 						>
-							<Bubble.Root variant="default" align="end" class="max-w-full">
-								<div class="relative" in:fly|global={entrance}>
-									<Bubble.Content
-										class={cn(
-											'relative px-3.5 py-2 text-md leading-6 whitespace-pre-wrap',
-											bubbleShape(true, groupBounds.startsGroup, groupBounds.endsGroup),
-											bubbleFill(true)
-										)}
-										ondblclick={() => toggleReaction(message.id, HEART)}
-									>
-										{messageText(message)}
-										{#each message.parts as part, partIndex (partIndex)}
-											{#if part.type === 'file' && (part.url.startsWith('/api/coach/images/') || part.url.startsWith('data:image/'))}
-												<img
-													src={part.url}
-													alt="Your attachment"
-													class="mt-2 max-h-72 max-w-full rounded-xl object-contain"
-												/>
-											{:else if isCoachTextFilePart(part)}
-												<span
-													class="mt-2 inline-flex max-w-full items-center gap-1.5 rounded-lg border border-border/70 bg-muted/50 px-2.5 py-1 text-sm text-muted-foreground"
-												>
-													<PaperclipIcon class="size-3.5 shrink-0" aria-hidden="true" />
-													<span class="truncate">{part.filename?.trim() || 'Attached file'}</span>
-												</span>
-											{/if}
-										{/each}
-									</Bubble.Content>
-									{@render reactionBadge(true, reactions)}
-								</div>
-							</Bubble.Root>
-						</CoachMessageBubbleMenu>
-					</Message.Content>
-				{:else}
+							<PaperclipIcon class="size-3.5 shrink-0" aria-hidden="true" />
+							<span class="truncate">{part.filename?.trim() || 'Attached file'}</span>
+						</span>
+					{/if}
+				{/each}
+			</Message.Content>
+		{:else}
 			{@const activities = getToolActivities(message)}
-			{@const isCurrentAssistant = messageIndex === displayedMessages.length - 1}
-			<Message.Avatar class="overflow-visible bg-transparent">
-				<CoachAvatar
-					state={isCurrentAssistant
-						? streaming || composerHasText
-							? COACH_AVATAR_STATES.waiting
-							: activities.some((activity) => activity.state === 'error')
-								? COACH_AVATAR_STATES.correction
-								: activities.some((activity) => activity.state === 'running')
-									? COACH_AVATAR_STATES.progress
-									: COACH_AVATAR_STATES.waiting
-						: COACH_AVATAR_STATES.waiting}
-					expression={isCurrentAssistant
-						? streaming || composerHasText
-							? 'attentive'
-							: activities.some((activity) => activity.state === 'error')
-								? 'confused'
-								: activities.some((activity) => activity.state === 'running')
-									? 'curious'
-									: 'neutral'
-						: 'neutral'}
-					montage={isCurrentAssistant
-						? activities.some((activity) => activity.state === 'error')
-							? COACH_AVATAR_MONTAGES.correction
-							: hasCompletedPracticeQuestion(message)
-								? COACH_AVATAR_MONTAGES.success
-								: undefined
-						: undefined}
-					size={48}
-					paused={!isCurrentAssistant}
-					interactive={isCurrentAssistant}
-					label="Pip"
-				/>
-			</Message.Avatar>
-			<Message.Content>
+			{@const isCurrentAssistant = messageIndex === messages.length - 1}
+			<CoachAvatar
+				state={isCurrentAssistant
+					? isStreamingAnswer(message, messageIndex)
+						? COACH_AVATAR_STATES.waiting
+						: streaming
+							? COACH_AVATAR_STATES.thinking
+							: composerHasText
+								? COACH_AVATAR_STATES.waiting
+								: activities.some((activity) => activity.state === 'error')
+									? COACH_AVATAR_STATES.correction
+									: activities.some((activity) => activity.state === 'running')
+										? COACH_AVATAR_STATES.progress
+										: COACH_AVATAR_STATES.waiting
+					: COACH_AVATAR_STATES.waiting}
+				expression={isCurrentAssistant
+					? streaming || composerHasText
+						? 'attentive'
+						: activities.some((activity) => activity.state === 'error')
+							? 'confused'
+							: activities.some((activity) => activity.state === 'running')
+								? 'curious'
+								: 'neutral'
+					: 'neutral'}
+				montage={isCurrentAssistant
+					? activities.some((activity) => activity.state === 'error')
+						? COACH_AVATAR_MONTAGES.correction
+						: hasCompletedPracticeQuestion(message)
+							? COACH_AVATAR_MONTAGES.success
+							: undefined
+					: undefined}
+				size={48}
+				paused={!isCurrentAssistant}
+				interactive={isCurrentAssistant}
+				label="Pip"
+				class="@min-[32rem]:absolute @min-[32rem]:top-0 @min-[32rem]:left-0"
+			/>
 			{#each message.parts as part, index (`tool-${message.id}-${index}`)}
 				{@const toolPart = getToolPart(part)}
 				{#if toolPart}
@@ -734,12 +456,81 @@
 					{/if}
 				{/if}
 			{/each}
+			{#if activities.length}
+				<ChainOfThought.Root
+					class="mt-3 max-w-3xl"
+					open={isActivityOpen(message, messageIndex)}
+					onOpenChange={(open) => (activityOpen[activityStateKey(message)] = open)}
+				>
+					<ChainOfThought.Header
+						class="rounded-md py-1 font-medium focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+					>
+						{#if isCurrentAssistant && activities.some((activity) => activity.state === 'running')}
+							<Shimmer as="span" content_length={activitySummary(activities).length}>
+								{activitySummary(activities)}
+							</Shimmer>
+						{:else}
+							{activitySummary(activities)}
+						{/if}
+					</ChainOfThought.Header>
+					<ChainOfThought.Content class="py-1">
+						{#each activities as activity (activity.key)}
+							<ChainOfThought.Step
+								icon={activity.type === 'reasoning'
+									? StepBrainIcon
+									: (toolActivityIcons[activity.type] ??
+										(activity.type.startsWith('tool-update_') ? StepPencilIcon : StepFallbackIcon))}
+								label={activity.type === 'reasoning' ? undefined : activity.label}
+								status={activity.state === 'running' ? 'active' : 'complete'}
+								class={cn(
+									activity.state === 'running' && 'animate-pulse motion-reduce:animate-none',
+									activity.state === 'error' && 'text-destructive'
+								)}
+							>
+								{#if activity.reasoning}
+									<RichText
+										text={activity.reasoning}
+										blocks
+										class="max-w-2xl text-sm leading-6 text-muted-foreground"
+									/>
+								{/if}
+								{#if activity.sources.length}
+									<ChainOfThought.SearchResults class="flex-wrap gap-1.5">
+										{#each activity.sources as source (source.url)}
+											<ChainOfThought.SearchResult
+												href={source.url}
+												target="_blank"
+												rel="noopener noreferrer"
+												title={source.title}
+												class="max-w-full hover:bg-secondary/70 focus-visible:ring-2 focus-visible:ring-ring"
+											>
+												<img
+													src={source.faviconUrl}
+													alt=""
+													width="14"
+													height="14"
+													loading="lazy"
+													referrerpolicy="no-referrer"
+													class="size-3.5 rounded-sm object-contain"
+													onerror={(event) =>
+														((event.currentTarget as HTMLImageElement).hidden = true)}
+												/>
+												{source.hostname}
+											</ChainOfThought.SearchResult>
+										{/each}
+									</ChainOfThought.SearchResults>
+								{/if}
+							</ChainOfThought.Step>
+						{/each}
+					</ChainOfThought.Content>
+				</ChainOfThought.Root>
+			{/if}
 			{#each message.parts as part, index (`practice-${message.id}-${index}`)}
 				{@const toolPart = getToolPart(part)}
 				{#if toolPart?.type === 'tool-give_practice_question'}
 					{@const practiceQuestionResult = getCoachPracticeQuestionToolOutput(toolPart.output)}
 					{@const assignedQuestion = getCoachPracticeQuestionAssignment(toolPart)}
-					{#if isCoachPracticeQuestionPending(toolPart) && toolPart.toolCallId && (!isCurrentAssistant || !streaming)}
+					{#if isCoachPracticeQuestionPending(toolPart) && toolPart.toolCallId}
 						<CoachPracticeQuestionCard
 							input={toolPart.input}
 							toolCallId={toolPart.toolCallId}
@@ -764,144 +555,69 @@
 					{/if}
 				{/if}
 			{/each}
-				{@const textIndices = textPartIndices(message)}
-				{#if textIndices.length}
-					<CoachMessageBubbleMenu
-						messageId={message.id}
-						outgoing={false}
-						content={messageText(message)}
-						onReaction={(emoji) => toggleReaction(message.id, emoji)}
-						onReply={() => startReply(message)}
-						extraActions={[
-							{
-								label: 'Regenerate',
-								disabled: streaming,
-								onSelect: () => void regenerateMessage(message.id)
-							},
-							...(activities.length && (!isCurrentAssistant || !streaming)
-								? [{ label: 'View trace', onSelect: () => openTrace(message.id) }]
-								: [])
-						]}
-					>
-						<div class="relative">
-							{#each message.parts as part, index (`text-${message.id}-${index}`)}
-								{#if part.type === 'text' && part.text.trim()}
-									{@const textIdx = textIndices.indexOf(index)}
-									{@const partStarts = textIdx === 0 ? groupBounds.startsGroup : false}
-									{@const partEnds =
-										textIdx === textIndices.length - 1 ? groupBounds.endsGroup : false}
-									<div in:fly|global={entrance}>
-										<Bubble.Root variant="muted" align="start" class="max-w-full">
-											<Bubble.Content
-												class={cn(
-													'relative px-3.5 py-2 text-md w-full max-w-3xl min-w-0 leading-7',
-													bubbleShape(false, partStarts, partEnds),
-													bubbleFill(false)
-												)}
-												ondblclick={() => toggleReaction(message.id, HEART)}
-											>
-												<RichText
-													text={part.text}
-													blocks
-													citations={displayedMessages.slice(0, messageIndex + 1).flatMap(messageCitations)}
-												/>
-											</Bubble.Content>
-										</Bubble.Root>
-									</div>
-								{/if}
-							{/each}
-							{@render reactionBadge(false, reactions)}
-						</div>
-					</CoachMessageBubbleMenu>
+			{#each message.parts as part, index (`text-${message.id}-${index}`)}
+				{#if part.type === 'text' && part.text.trim()}
+					<Message.Content class="text-md w-full max-w-3xl min-w-0 leading-7">
+						<RichText
+							text={part.text}
+							blocks
+							citations={messages.slice(0, messageIndex + 1).flatMap(messageCitations)}
+						/>
+					</Message.Content>
 				{/if}
-			</Message.Content>
-				{/if}
-			</Message.Root>
-		</div>
-		{#if reactions.length > 0}
-			<div class="h-3" aria-hidden="true"></div>
-		{/if}
-	</div>
-{/each}
-
-{#if streaming}
-	<div in:fly|global={entrance}>
-		<Message.Root
-			align="start"
-			class={cn('max-w-3xl', activeAssistantId && displayedMessages.at(-1)?.id === activeAssistantId ? 'pl-14' : 'pt-2')}
-		>
-			{#if !activeAssistantId || displayedMessages.at(-1)?.id !== activeAssistantId}
-				<Message.Avatar class="overflow-visible bg-transparent">
-					<CoachAvatar state="idle" expression="attentive" size={48} label="Pip is thinking" />
-				</Message.Avatar>
-			{/if}
-			<Message.Content>
-				<Message.Typing />
-			</Message.Content>
-		</Message.Root>
-	</div>
-{/if}
-
-<Dialog.Root
-	open={traceMessageId !== null}
-	onOpenChange={(open) => {
-		if (!open) traceMessageId = null;
-	}}
->
-	<Dialog.Content class="max-h-[80dvh] overflow-y-auto sm:max-w-xl">
-		<Dialog.Header>
-			<Dialog.Title>Pip trace</Dialog.Title>
-			<Dialog.Description>Tool activity and reasoning summaries for this response.</Dialog.Description>
-		</Dialog.Header>
-		<div class="py-1">
-			{#each traceActivities as activity (activity.key)}
-				<ChainOfThought.Step
-					icon={activity.type === 'reasoning'
-						? StepBrainIcon
-						: (toolActivityIcons[activity.type] ??
-							(activity.type.startsWith('tool-update_') ? StepPencilIcon : StepFallbackIcon))}
-					label={activity.type === 'reasoning' ? 'Reasoning summary' : activity.label}
-					status={activity.state === 'running' ? 'active' : 'complete'}
+			{/each}
+			{#if messageText(message)}
+				<Message.Actions
 					class={cn(
-						activity.state === 'running' && 'animate-pulse motion-reduce:animate-none',
-						activity.state === 'error' && 'text-destructive'
+						'mt-0 transition-opacity',
+						messageIndex === messages.length - 1
+							? 'opacity-100'
+							: 'opacity-0 group-focus-within:opacity-100 group-hover:opacity-100'
 					)}
 				>
-					{#if activity.reasoning}
-						<RichText
-							text={activity.reasoning}
-							blocks
-							class="max-w-2xl text-sm leading-6 text-muted-foreground"
-						/>
-					{/if}
-					{#if activity.sources.length}
-						<ChainOfThought.SearchResults class="flex-wrap gap-1.5">
-							{#each activity.sources as source (source.url)}
-								<ChainOfThought.SearchResult
-									href={source.url}
-									target="_blank"
-									rel="noopener noreferrer"
-									title={source.title}
-									class="max-w-full hover:bg-secondary/70 focus-visible:ring-2 focus-visible:ring-ring"
-								>
-									<img
-										src={source.faviconUrl}
-										alt=""
-										width="14"
-										height="14"
-										loading="lazy"
-										referrerpolicy="no-referrer"
-										class="size-3.5 rounded-sm object-contain"
-										onerror={(event) =>
-											((event.currentTarget as HTMLImageElement).hidden = true)}
-									/>
-									{source.hostname}
-								</ChainOfThought.SearchResult>
-							{/each}
-						</ChainOfThought.SearchResults>
-					{/if}
-				</ChainOfThought.Step>
-			{/each}
-		</div>
-	</Dialog.Content>
-</Dialog.Root>
+					<Message.Action
+						tooltip="Regenerate response"
+						label="Regenerate response"
+						disabled={streaming}
+						onclick={() => void regenerateMessage(message.id)}
+					>
+						<RefreshCwIcon />
+					</Message.Action>
+					<Message.Action
+						tooltip="Copy response"
+						label="Copy response"
+						onclick={() => void copyMessage(message)}
+					>
+						<CopyIcon />
+					</Message.Action>
+					<Message.Action
+						tooltip="Helpful response"
+						label="Helpful response"
+						aria-pressed={messageFeedback(message.id) === 'helpful'}
+						class={cn(messageFeedback(message.id) === 'helpful' && 'bg-muted text-foreground')}
+						onclick={() => toggleMessageFeedback(message.id, 'helpful')}
+					>
+						{#if messageFeedback(message.id) === 'helpful'}
+							<ThumbUpFilledIcon />
+						{:else}
+							<ThumbUpIcon />
+						{/if}
+					</Message.Action>
+					<Message.Action
+						tooltip="Not helpful response"
+						label="Not helpful response"
+						aria-pressed={messageFeedback(message.id) === 'not_helpful'}
+						class={cn(messageFeedback(message.id) === 'not_helpful' && 'bg-muted text-foreground')}
+						onclick={() => openNotHelpfulFeedback(message.id)}
+					>
+						{#if messageFeedback(message.id) === 'not_helpful'}
+							<ThumbDownFilledIcon />
+						{:else}
+							<ThumbDownIcon />
+						{/if}
+					</Message.Action>
+				</Message.Actions>
+			{/if}
+		{/if}
+	</Message.Root>
+{/each}

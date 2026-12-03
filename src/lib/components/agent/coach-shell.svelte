@@ -24,6 +24,7 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Conversation from '#lib/components/ai-elements/conversation/index.js';
 
+	import * as Message from '#lib/components/ai-elements/message/index.js';
 	import * as PromptInput from '#lib/components/ai-elements/prompt-input/index.js';
 	import * as Popover from '#lib/components/ui/popover/index.js';
 
@@ -37,7 +38,7 @@
 		type CoachPracticeQuestionOutput
 	} from '#lib/agent/tools/practice.js';
 	import { persistCoachPracticeQuestionAssignment } from '#lib/agent/tools/practice.client.js';
-	import type { AgentUIMessage } from '#lib/agent/message.js';
+	import type { AgentUIMessage } from '#lib/agent/agent.server.js';
 	import { createAgentTransport } from '#lib/agent/transport.js';
 	import { useCoachPageToolbar } from '#lib/components/agent/coach-context.svelte.js';
 	import {
@@ -51,6 +52,7 @@
 	import type { ToolUIPartApproval } from '#lib/components/ai-elements/confirmation/confirmation-context.svelte.js';
 	import { getApprovalProposal } from '#lib/components/agent/approval.js';
 	import CoachQuestionCard from '#lib/components/agent/coach-question-card.svelte';
+	import CoachMessageFeedbackDialog from '#lib/components/agent/coach-message-feedback-dialog.svelte';
 	import type { CoachQuestionToolOutput } from '#lib/agent/tools/question.js';
 	import { toast } from 'svelte-sonner';
 
@@ -71,11 +73,13 @@
 	let selectedCoachActionIds = $state<CoachComposerActionId[]>([]);
 	let thinkingMode = $state<CoachThinkingMode>('quick');
 	let composerInputRef = $state<HTMLTextAreaElement | null>(null);
-	let replyToId = $state<string | undefined>(undefined);
 	let loadingConversationId = $state<string | null>(null);
 	let clientReady = $state(false);
 	let conversationLoadRequest = 0;
 	let pendingCoachActions: CoachComposerActionId[] = [];
+	let messageFeedbackById = $state<Record<string, CoachMessageFeedback>>({});
+	let notHelpfulFeedbackOpen = $state(false);
+	let notHelpfulFeedbackMessageId = $state<string | null>(null);
 	const asIcon = (icon: unknown) => icon as Component;
 
 	const coachActionIcons: Record<CoachComposerActionId, Component> = {
@@ -95,6 +99,8 @@
 		createdAt: string;
 		updatedAt: string;
 	};
+
+	type CoachMessageFeedback = 'helpful' | 'not_helpful';
 
 	const coach = new Chat<AgentUIMessage>({
 		messages: [],
@@ -147,21 +153,6 @@
 	let streaming = $derived(coach.status === 'submitted' || coach.status === 'streaming');
 	let composerHasText = $derived(input.trim().length > 0);
 	let hasMessages = $derived(coach.messages.length > 0);
-	const replyPreview = $derived.by(() => {
-		if (!replyToId) return null;
-		const message = coach.messages.find((item) => item.id === replyToId);
-		if (!message || (message.role !== 'user' && message.role !== 'assistant')) return null;
-		const content = message.parts
-			.filter((part) => part.type === 'text')
-			.map((part) => part.text)
-			.join('\n')
-			.trim();
-		return { role: message.role, content };
-	});
-
-	$effect(() => {
-		if (replyToId) void tick().then(() => composerInputRef?.focus());
-	});
 	let emptyChat = $derived(!hasMessages);
 	let pendingCoachQuestion = $derived.by(() => {
 		const lastMessage = coach.messages.at(-1);
@@ -211,6 +202,13 @@
 		return state === 'input-streaming' || state === 'input-available';
 	}
 
+	function messageText(message: AgentUIMessage): string {
+		return message.parts
+			.filter((part) => part.type === 'text')
+			.map((part) => part.text)
+			.join('\n');
+	}
+
 	function formatDate(value: unknown): string | null {
 		if (typeof value !== 'string') return null;
 		const date = /^\d{4}-\d{2}-\d{2}$/.test(value)
@@ -231,6 +229,14 @@
 			'No messages yet'
 		);
 	}
+
+	// Only show the floating thinking blob before an assistant message exists.
+	// Once the assistant row is present, its CoachAvatar owns the thinking state.
+	let showThinkingIndicator = $derived.by(() => {
+		if (!streaming) return false;
+		const last = coach.messages.at(-1);
+		return !last || last.role !== 'assistant';
+	});
 
 	onMount(() => {
 		void apiFetch('/api/coach/images')
@@ -345,6 +351,44 @@
 				? `You have ${remaining} Coach credits left this month.`
 				: `You have used ${warning}% of this month's Coach credits.`
 		);
+	}
+
+	async function copyText(text: string, successMessage: string): Promise<void> {
+		if (!text) return;
+		try {
+			await navigator.clipboard.writeText(text);
+			toast.success(successMessage);
+		} catch (error) {
+			toast.error(error instanceof Error ? error.message : 'Could not copy that text.');
+		}
+	}
+
+	async function copyMessage(message: AgentUIMessage): Promise<void> {
+		const text = messageText(message);
+		await copyText(text, 'Response copied.');
+	}
+
+	function toggleMessageFeedback(messageId: string, feedback: CoachMessageFeedback): void {
+		if (messageFeedbackById[messageId] === feedback) {
+			const rest = { ...messageFeedbackById };
+			delete rest[messageId];
+			messageFeedbackById = rest;
+			return;
+		}
+		messageFeedbackById = { ...messageFeedbackById, [messageId]: feedback };
+	}
+
+	function openNotHelpfulFeedback(messageId: string): void {
+		if (messageFeedbackById[messageId] === 'not_helpful') {
+			toggleMessageFeedback(messageId, 'not_helpful');
+			return;
+		}
+		notHelpfulFeedbackMessageId = messageId;
+		notHelpfulFeedbackOpen = true;
+	}
+
+	function handleNotHelpfulFeedbackSubmitted(messageId: string): void {
+		messageFeedbackById = { ...messageFeedbackById, [messageId]: 'not_helpful' };
 	}
 
 	async function regenerateMessage(messageId: string): Promise<void> {
@@ -607,19 +651,41 @@
 				>
 					<Conversation.Root class="min-h-0 min-w-0 flex-1">
 						<Conversation.Content
-							class="@container mx-auto no-scrollbar min-h-0 w-full max-w-3xl flex-1 gap-1.5 overflow-y-auto overscroll-contain px-4 pt-8 pb-12 [mask-image:linear-gradient(to_bottom,transparent,black_5rem)] sm:px-8 sm:pt-10 sm:pb-14"
+							class="@container mx-auto no-scrollbar min-h-0 w-full max-w-3xl flex-1 overflow-y-auto overscroll-contain px-4 pt-8 pb-6 sm:px-8 sm:pt-10"
 							aria-live="polite"
 						>
 							<CoachMessages
 								messages={coach.messages}
 								{streaming}
 								{composerHasText}
+								{messageFeedbackById}
 								{regenerateMessage}
+								{copyMessage}
+								{toggleMessageFeedback}
+								{openNotHelpfulFeedback}
 								{submitPracticeQuestionResult}
 								conversationId={conversationId || undefined}
 								{persistPracticeQuestionAssignment}
-								bind:replyToId
 							/>
+							{#if showThinkingIndicator}
+								<Message.Root from="assistant" class="max-w-3xl">
+									<div
+										class="flex items-center"
+										role="status"
+										aria-live="polite"
+										aria-label="Pip is thinking"
+									>
+										<CoachAvatar
+											state="thinking"
+											expression="attentive"
+											size={44}
+											interactive
+											label="Pip is thinking"
+											class="shrink-0"
+										/>
+									</div>
+								</Message.Root>
+							{/if}
 						</Conversation.Content>
 						<Conversation.ScrollButton aria-label="Scroll to latest message" />
 					</Conversation.Root>
@@ -639,7 +705,7 @@
 					out:fade={{ duration: motionMs * 0.7, easing: cubicOut }}
 				>
 					<CoachAvatar
-						state="idle"
+						state={streaming ? 'thinking' : 'idle'}
 						expression={streaming || composerHasText ? 'attentive' : 'neutral'}
 						size={128}
 						interactive
@@ -681,10 +747,12 @@
 						status={coach.status}
 						{send}
 						onStop={() => void coach.stop()}
-						{replyPreview}
-						onClearReply={() => (replyToId = undefined)}
 					/>
 				{/key}
+
+				<p class="mt-2 text-center text-[11px] text-muted-foreground">
+					Pip is an AI study assistant and can make mistakes.
+				</p>
 
 				{#if emptyChat}
 					<ul
@@ -712,4 +780,12 @@
 			{/if}
 		</div>
 	</div>
+
+	<CoachMessageFeedbackDialog
+		bind:open={notHelpfulFeedbackOpen}
+		messageId={notHelpfulFeedbackMessageId}
+		{conversationId}
+		messages={coach.messages}
+		onSubmitted={handleNotHelpfulFeedbackSubmitted}
+	/>
 </div>

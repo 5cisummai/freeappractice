@@ -1,21 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
-	openTurn: vi.fn(async () => 'test-eve-turn'),
-	streamEveTurn: vi.fn(),
-	closeEveTurn: vi.fn(async () => {}),
+	startStream: vi.fn(),
 	releaseLock: vi.fn(async () => {}),
 	releaseIfUnused: vi.fn(async () => {}),
 	finalize: vi.fn(async () => {})
 }));
 
-vi.mock('#lib/agent/eve-turn.server.js', () => ({
-	openEveTurn: mocks.openTurn,
-	closeEveTurn: mocks.closeEveTurn,
-	getEveSearchCount: async () => 0
-}));
-vi.mock('#lib/agent/eve-stream.server.js', () => ({ streamEveTurn: mocks.streamEveTurn }));
-vi.mock('#lib/agent/eve-tools.server.js', () => ({ eveToolNames: ['read_profile'] }));
+vi.mock('ai', () => ({ consumeStream: vi.fn(), createAgentUIStreamResponse: mocks.startStream }));
 vi.mock('#lib/agent/memory/service.server.js', () => ({
 	addTutorMemoryExchange: vi.fn(),
 	isTutorMemoryAvailable: vi.fn()
@@ -29,6 +21,7 @@ vi.mock('#lib/agent/usage/controls.server.js', () => ({
 	releaseLock: mocks.releaseLock,
 	refreshLock: vi.fn()
 }));
+vi.mock('#lib/agent/agent.server.js', () => ({ createAgent: () => ({}) }));
 vi.mock('#lib/agent/personalization/context.server.js', () => ({
 	buildAgentContext: async () => ({ text: '', memoryDegraded: false })
 }));
@@ -73,24 +66,26 @@ import { createAgentStreamResponse } from '#lib/agent/stream.server.js';
 
 afterEach(() => vi.useRealTimers());
 
-function runTurn(request = new Request('https://app.test/api/coach')) {
-	return createAgentStreamResponse({
-		event: { request, locals: {}, cookies: { get: () => undefined } },
-		userId: 'user-1',
-		sessionId: 'session-1',
-		accessReason: 'subscription',
-		context: { surface: 'coach', page: 'coach' },
-		messages: [{ role: 'user', parts: [{ type: 'text', text: 'Help me study' }] }]
-	} as unknown as Parameters<typeof createAgentStreamResponse>[0]);
-}
-
 describe('Coach stream startup', () => {
 	it('cleans up timers, the lock, the message on async rejection', async () => {
 		vi.useFakeTimers();
 		const failure = new Error('SDK stream initialization failed');
-		mocks.openTurn.mockRejectedValueOnce(failure);
+		mocks.startStream.mockRejectedValueOnce(failure);
 
-		await expect(runTurn()).rejects.toBe(failure);
+		await expect(
+			createAgentStreamResponse({
+				event: {
+					request: new Request('https://app.test/api/super/agent'),
+					locals: {},
+					cookies: { get: () => undefined }
+				},
+				userId: 'user-1',
+				sessionId: 'session-1',
+				accessReason: 'subscription',
+				context: { surface: 'coach', page: 'coach' },
+				messages: [{ role: 'user', parts: [{ type: 'text', text: 'Help me study' }] }]
+			} as unknown as Parameters<typeof createAgentStreamResponse>[0])
+		).rejects.toBe(failure);
 
 		expect(mocks.finalize).toHaveBeenCalledWith('user-1', 'message-1', {
 			content: '',
@@ -100,63 +95,5 @@ describe('Coach stream startup', () => {
 
 		expect(mocks.releaseLock).toHaveBeenCalledWith({ key: 'lock', token: 'token' });
 		expect(vi.getTimerCount()).toBe(0);
-	});
-
-	it('persists a reaction-only response and closes the Eve credential', async () => {
-		const reaction = {
-			type: 'data-coach-reaction',
-			id: 'call-1',
-			data: { targetId: 'user-message', emoji: '🎉' }
-		};
-		mocks.streamEveTurn.mockImplementationOnce(async ({ writer }) => writer.write(reaction));
-		const response = await runTurn();
-		expect(await response.text()).toContain('data-coach-reaction');
-		expect(mocks.finalize).toHaveBeenLastCalledWith('user-1', 'message-1', {
-			content: '',
-			parts: [{ type: 'step-start' }, reaction],
-			status: 'complete',
-			clientMessageId: 'message-1'
-		});
-		expect(mocks.closeEveTurn).toHaveBeenCalledWith('test-eve-turn');
-	});
-
-	it('releases the lock and revokes the tool credential when the upstream fails', async () => {
-		mocks.streamEveTurn.mockRejectedValueOnce(new Error('upstream error'));
-		const response = await runTurn();
-		expect(await response.text()).toContain('Please try again');
-		expect(mocks.finalize).toHaveBeenLastCalledWith('user-1', 'message-1', {
-			content: '',
-			parts: [],
-			status: 'error',
-			clientMessageId: 'message-1'
-		});
-		expect(mocks.closeEveTurn).toHaveBeenCalledWith('test-eve-turn');
-	});
-	it('aborts the Eve request and releases the lock when the browser cancels the stream', async () => {
-		const listener = vi.fn();
-		mocks.streamEveTurn.mockImplementationOnce(
-			({ signal }) =>
-				new Promise((_, reject) => {
-					signal.addEventListener(
-						'abort',
-						() => {
-							listener();
-							reject(signal.reason);
-						},
-						{ once: true }
-					);
-				})
-		);
-		const response = await runTurn();
-		await response.body?.cancel();
-		await vi.waitFor(() =>
-			expect(mocks.finalize).toHaveBeenLastCalledWith(
-				'user-1',
-				'message-1',
-				expect.objectContaining({ status: 'aborted' })
-			)
-		);
-		expect(listener).toHaveBeenCalledOnce();
-		expect(mocks.releaseLock).toHaveBeenCalled();
 	});
 });
