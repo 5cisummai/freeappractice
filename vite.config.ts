@@ -69,6 +69,7 @@ export default defineConfig({
 						'data:',
 						'blob:',
 						'https://public.assets.freeappractice.org',
+						'https://9shs7umfqlbmbtqw.public.blob.vercel-storage.com', // AP Art History reference images
 						'https://images.unsplash.com',
 						'https://*.googleapis.com',
 						'https://*.gstatic.com',
