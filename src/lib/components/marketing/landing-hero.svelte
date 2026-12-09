@@ -9,9 +9,13 @@
 	id="hero"
 	class="relative isolate z-0 -mt-14 flex min-h-svh flex-col items-center overflow-hidden bg-background px-5 pt-32 pb-20 sm:px-8 sm:pt-40 sm:pb-28 lg:px-10 lg:pt-44 lg:pb-32"
 >
-	<div class="pointer-events-none absolute inset-0 z-0" aria-hidden="true">
+	<div class="pointer-events-none absolute inset-0 z-0 christmas:hidden" aria-hidden="true">
 		<HalftoneBackground />
 	</div>
+	<div
+		class="christmas-hero-snow pointer-events-none absolute inset-0 z-2 hidden christmas:block"
+		aria-hidden="true"
+	></div>
 
 	<div
 		class="pointer-events-none absolute inset-0 z-1 bg-linear-to-b from-background/65 via-background/25 to-background/15"
@@ -50,7 +54,7 @@
 		</div>
 
 		{#if children}
-			<div class="mt-16 w-full sm:mt-20">
+			<div class="christmas-hero-card relative mt-16 w-full sm:mt-20">
 				{@render children()}
 			</div>
 		{/if}

@@ -1,4 +1,11 @@
-import { modeStorageKey, setMode, setTheme, theme, userPrefersMode } from 'mode-watcher';
+import {
+	modeStorageKey,
+	setMode,
+	setTheme,
+	theme,
+	themeStorageKey,
+	userPrefersMode
+} from 'mode-watcher';
 
 export type ModeTheme = 'light' | 'dark' | 'system';
 export type Theme = ModeTheme | 'christmas';
@@ -34,6 +41,9 @@ class ThemeController {
 		// Migrate the old app-owned preference once. mode-watcher is the sole
 		// persistence owner after this point.
 		try {
+			if (localStorage.getItem(themeStorageKey.current) === CHRISTMAS_THEME) {
+				setMode('light');
+			}
 			if (!localStorage.getItem(modeStorageKey.current)) {
 				const saved = localStorage.getItem(LEGACY_STORAGE_KEY);
 				const value = saved ? (JSON.parse(saved) as { theme?: unknown }).theme : undefined;
@@ -50,7 +60,7 @@ class ThemeController {
 	set(next: Theme): void {
 		if (next === 'christmas') {
 			setTheme(CHRISTMAS_THEME);
-			setMode('dark');
+			setMode('light');
 			return;
 		}
 
