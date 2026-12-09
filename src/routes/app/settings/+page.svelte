@@ -18,7 +18,12 @@
 	import { apiFetch, getResponseMessage, readJsonOrNull } from '#lib/client/api.js';
 	import { privacy } from '#lib/client/privacy.svelte.js';
 	import { accountActions } from '#lib/client/settings.svelte.js';
-	import { themeController } from '#lib/client/theme.svelte.js';
+	import {
+		getAppearancePreference,
+		isTheme,
+		THEME_LABELS,
+		themeController
+	} from '#lib/client/theme.svelte.js';
 	import { resetUiHints } from '#lib/client/ui-hints.svelte.js';
 	import { resetPostHogUser } from '#lib/client/posthog-analytics.js';
 	import { onboardingCourseGroups } from '#lib/onboarding-courses.js';
@@ -26,8 +31,8 @@
 	const APP_VERSION = '1.10.10';
 	import CheckIcon from '@tabler/icons-svelte/icons/check';
 	import SparklesIcon from '@tabler/icons-svelte/icons/sparkles-filled';
-	import { userPrefersMode } from 'mode-watcher';
 	import { toast } from 'svelte-sonner';
+	import ChristmasTreeIcon from '@tabler/icons-svelte/icons/christmas-tree-filled';
 	import LaptopIcon from '@tabler/icons-svelte/icons/device-laptop';
 	import MoonIcon from '@tabler/icons-svelte/icons/moon-filled';
 	import SunIcon from '@tabler/icons-svelte/icons/sun-filled';
@@ -36,7 +41,6 @@
 
 	type SettingsSection =
 		'practice' | 'appearance' | 'privacy' | 'super' | 'account' | 'advanced' | 'about';
-	type Theme = 'light' | 'dark' | 'system';
 
 	const SECTIONS: { id: SettingsSection; label: string }[] = [
 		{ id: 'practice', label: 'Practice' },
@@ -47,12 +51,6 @@
 		{ id: 'advanced', label: 'Advanced' },
 		{ id: 'about', label: 'About' }
 	];
-
-	const THEME_LABELS: Record<Theme, string> = {
-		light: 'Light',
-		dark: 'Dark',
-		system: 'System'
-	};
 
 	let activeSection = $state<SettingsSection>('practice');
 	let defaultMode = $state(untrack(() => data.defaultPracticeMode));
@@ -67,7 +65,7 @@
 	let billingBusy = $state(false);
 	let claimingFreeBeta = $state(false);
 
-	const theme = $derived(userPrefersMode.current ?? 'system');
+	const theme = $derived(getAppearancePreference());
 	const selectedCourses = $derived(new Set(data.selectedCourses));
 
 	function courseId(course: string): string {
@@ -98,7 +96,7 @@
 	});
 
 	function onThemeChange(value: string) {
-		if (value === 'light' || value === 'dark' || value === 'system') {
+		if (isTheme(value)) {
 			themeController.set(value);
 		}
 	}
@@ -406,7 +404,7 @@
 						<div class="flex min-w-0 flex-col gap-0.5">
 							<p class="text-sm font-medium text-foreground">Theme</p>
 							<p class="text-sm text-muted-foreground">
-								Light, dark, or match your system setting.
+								Light, dark, system, or a festive Christmas look.
 							</p>
 						</div>
 						<Select.Root type="single" value={theme} onValueChange={onThemeChange}>
@@ -424,6 +422,10 @@
 									<Select.Item value="system" label="System">
 										<LaptopIcon aria-hidden="true" />
 										System
+									</Select.Item>
+									<Select.Item value="christmas" label="Christmas">
+										<ChristmasTreeIcon aria-hidden="true" />
+										Christmas
 									</Select.Item>
 								</Select.Group>
 							</Select.Content>
