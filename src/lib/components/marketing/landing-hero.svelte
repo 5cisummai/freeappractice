@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import HalftoneBackground from '#lib/components/marketing/halftone-background.svelte';
+	import { heroSnow } from '#lib/components/marketing/hero-snow.js';
 
 	let { children }: { children?: Snippet } = $props();
 </script>
@@ -40,16 +41,11 @@
 	<div class="pointer-events-none absolute inset-0 z-0 christmas:hidden" aria-hidden="true">
 		<HalftoneBackground />
 	</div>
-	<div
-		class="christmas-hero-snow pointer-events-none absolute inset-0 z-2 hidden christmas:block"
+	<canvas
+		use:heroSnow
+		class="pointer-events-none absolute inset-0 z-20 hidden size-full christmas:motion-safe:block"
 		aria-hidden="true"
-	></div>
-	<div
-		class="pointer-events-none absolute right-3 bottom-5 z-21 hidden w-16 sm:right-6 sm:w-24 xl:right-12 xl:w-36 christmas:block"
-		aria-hidden="true"
-	>
-		{@render christmasTree()}
-	</div>
+	></canvas>
 
 	<div
 		class="pointer-events-none absolute inset-0 z-1 bg-linear-to-b from-background/65 via-background/25 to-background/15"
@@ -62,7 +58,7 @@
 				class="font-display text-[2.15rem] leading-[1.15] font-medium tracking-tight text-balance text-foreground sm:text-5xl lg:text-[3.5rem]"
 			>
 				Practice AP Exams
-				<span class="relative inline-block px-1">
+				<span class="relative inline-block px-1 christmas:text-[#206349]">
 					Free.<svg
 						class="pointer-events-none absolute -bottom-1 left-0 h-3 w-full text-primary"
 						viewBox="0 0 88 10"
@@ -88,7 +84,16 @@
 		</div>
 
 		{#if children}
-			<div class="christmas-hero-card relative mt-16 w-full sm:mt-20">
+			<div
+				data-snow-surface
+				class="relative mt-16 w-full sm:mt-20 christmas:rounded-xl christmas:ring-2 christmas:ring-[#2b7955]/30"
+			>
+				<div
+					class="pointer-events-none absolute right-3 bottom-full hidden w-12 sm:w-20 xl:top-4 xl:right-auto xl:bottom-auto xl:-left-28 xl:w-24 christmas:block"
+					aria-hidden="true"
+				>
+					{@render christmasTree()}
+				</div>
 				{@render children()}
 			</div>
 		{/if}
