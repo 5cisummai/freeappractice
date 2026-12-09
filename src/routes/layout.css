@@ -12,6 +12,7 @@
 @import 'shadcn-svelte/tailwind.css';
 
 @custom-variant dark (&:is(.dark *));
+@custom-variant christmas (&:is([data-theme='christmas'] *));
 
 :root {
 	--radius: 0.625rem;
@@ -88,6 +89,45 @@
 	--sidebar-accent-foreground: oklch(0.95 0.004 260);
 	--sidebar-border: var(--border);
 	--sidebar-ring: oklch(0.72 0.16 262);
+}
+
+.dark[data-theme='christmas'] {
+	/* Deep evergreen surfaces with holly red and soft gold accents. */
+	--brand-primary: oklch(0.58 0.2 25);
+	--background: #14261b;
+	--foreground: #f4efe4;
+	--card: #1a3022;
+	--card-foreground: var(--foreground);
+	--popover: #21402c;
+	--popover-foreground: var(--foreground);
+	--primary: oklch(0.62 0.2 25);
+	--primary-foreground: #140806;
+	--secondary: #1f3427;
+	--secondary-foreground: #e7e1d4;
+	--muted: #1c2e24;
+	--muted-foreground: #b0bfb2;
+	--accent: oklch(0.34 0.06 145);
+	--accent-foreground: #f4efe4;
+	--destructive: oklch(0.68 0.19 22);
+	--border: #2f4a38;
+	--input: #355540;
+	--ring: oklch(0.72 0.12 85);
+	--chart-1: oklch(0.62 0.2 25);
+	--chart-2: oklch(0.68 0.14 145);
+	--chart-3: oklch(0.78 0.12 85);
+	--chart-4: oklch(0.7 0.12 40);
+	--chart-5: oklch(0.64 0.08 200);
+	--chart-6: oklch(0.72 0.14 145);
+	--chart-7: oklch(0.62 0.2 25);
+	--chart-8: oklch(0.78 0.12 85);
+	--sidebar: #101c15;
+	--sidebar-foreground: var(--foreground);
+	--sidebar-primary: oklch(0.62 0.2 25);
+	--sidebar-primary-foreground: #140806;
+	--sidebar-accent: oklch(0.3 0.05 145);
+	--sidebar-accent-foreground: #f4efe4;
+	--sidebar-border: var(--border);
+	--sidebar-ring: oklch(0.72 0.12 85);
 }
 
 @theme inline {
