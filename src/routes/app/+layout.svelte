@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import { afterNavigate, goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
@@ -10,6 +10,7 @@
 	import * as Sidebar from '#lib/components/ui/sidebar/index.js';
 	import { SidebarTrigger } from '#lib/components/ui/sidebar/index.js';
 	import { setCoachPageToolbar } from '#lib/components/agent/coach-context.svelte.js';
+	import { setNotesState } from '#lib/components/notes/notes-context.svelte.js';
 	import {
 		captureAuthenticatedStudentReturnedIfNeeded,
 		captureSignupCompleted,
@@ -25,6 +26,7 @@
 
 	let { data, children } = $props();
 	const coachPageToolbar = setCoachPageToolbar();
+	const notesState = setNotesState(untrack(() => data.user.id));
 	const isOnboarding = $derived(page.url.pathname.endsWith('/app/onboarding'));
 	const isSettings = $derived(page.url.pathname.startsWith(resolve('app/settings')));
 	const isCoachPage = $derived.by(() => {
@@ -48,6 +50,7 @@
 	}
 
 	onMount(() => {
+		notesState.init();
 		layoutMounted = true;
 		if (data.user) {
 			identifyPostHogUser(data.user.id);

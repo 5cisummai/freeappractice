@@ -5,6 +5,8 @@
 	import NavUser from '#lib/components/layout/nav-user.svelte';
 	import OrgSwitcher from '#lib/components/layout/org-switcher.svelte';
 	import FeedbackDialog from '#lib/components/layout/feedback-dialog.svelte';
+	import CourseNav from '#lib/components/notes/course-nav.svelte';
+	import NewNoteButton from '#lib/components/notes/new-note-button.svelte';
 	import * as Sidebar from '#lib/components/ui/sidebar/index.js';
 
 	import SettingsIcon from '@tabler/icons-svelte/icons/settings-filled';
@@ -59,6 +61,11 @@
 
 	<Sidebar.Content>
 		<NavMain {assistantFeaturesEnabled} {showMembers} {isAdmin} />
+		<Sidebar.Group>
+			<Sidebar.GroupLabel>Your notes</Sidebar.GroupLabel>
+			<NewNoteButton />
+			<CourseNav />
+		</Sidebar.Group>
 	</Sidebar.Content>
 
 	<Sidebar.Footer class="border-t border-sidebar-border">

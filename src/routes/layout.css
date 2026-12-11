@@ -614,3 +614,121 @@
 .dark .hljs-strong {
 	font-weight: bold;
 }
+
+/* Notes editor */
+.note-view .ProseMirror {
+	@apply min-h-56 text-base leading-7 text-foreground outline-none;
+}
+
+.note-view .ProseMirror > * {
+	@apply my-2 first:mt-0 last:mb-0;
+}
+
+.note-view .ProseMirror h1 {
+	@apply font-display text-3xl font-medium tracking-tight text-balance;
+}
+
+.note-view .ProseMirror h2 {
+	@apply font-display text-2xl font-medium tracking-tight text-balance;
+}
+
+.note-view .ProseMirror h3 {
+	@apply font-display text-xl font-medium tracking-tight text-balance;
+}
+
+.note-view .ProseMirror ul,
+.note-view .ProseMirror ol {
+	@apply pl-6;
+}
+
+.note-view .ProseMirror ul:not([data-type='taskList']) {
+	list-style-type: disc;
+}
+
+.note-view .ProseMirror ol {
+	list-style-type: decimal;
+}
+
+.note-view .ProseMirror li {
+	@apply my-1;
+}
+
+.note-view .ProseMirror li p {
+	@apply m-0;
+}
+
+.note-view .ProseMirror ul[data-type='taskList'] {
+	@apply pl-0;
+	list-style-type: none;
+}
+
+.note-view .ProseMirror ul[data-type='taskList'] li {
+	@apply flex items-start gap-2;
+}
+
+.note-view .ProseMirror ul[data-type='taskList'] li > label {
+	@apply mt-1 shrink-0;
+}
+
+.note-view .ProseMirror ul[data-type='taskList'] li > label input {
+	accent-color: var(--primary);
+}
+
+.note-view .ProseMirror ul[data-type='taskList'] li[data-checked='true'] > div > p {
+	@apply text-muted-foreground line-through;
+}
+
+.note-view .ProseMirror blockquote {
+	@apply border-l-[3px] border-primary/60 pl-4 text-muted-foreground italic;
+}
+
+.note-view .ProseMirror pre {
+	@apply overflow-x-auto rounded-lg border border-border bg-muted p-4 font-mono text-sm leading-6;
+}
+
+.note-view .ProseMirror pre code {
+	@apply border-0 bg-transparent p-0 text-inherit;
+}
+
+.note-view .ProseMirror code {
+	@apply rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-[0.85em];
+}
+
+.note-view .ProseMirror a {
+	@apply text-primary underline underline-offset-2;
+}
+
+.note-view .ProseMirror hr {
+	@apply my-6 border-t border-border;
+}
+
+.note-view .ProseMirror mark {
+	@apply rounded-sm px-0.5;
+}
+
+.note-view .ProseMirror table {
+	@apply my-4 w-full border-collapse text-sm;
+}
+
+.note-view .ProseMirror th,
+.note-view .ProseMirror td {
+	@apply border border-border px-3 py-2 text-left align-top;
+}
+
+.note-view .ProseMirror th {
+	@apply bg-muted font-medium;
+}
+
+.note-view .ProseMirror .selectedCell {
+	background-color: color-mix(in srgb, var(--primary) 12%, transparent);
+}
+
+.note-view .ProseMirror .column-resize-handle {
+	@apply pointer-events-none absolute right-0 bottom-0 w-1 bg-primary;
+}
+
+.note-view .ProseMirror.is-editor-empty > *:first-child::before,
+.note-view .ProseMirror .is-empty::before {
+	content: attr(data-placeholder);
+	@apply pointer-events-none float-left h-0 text-muted-foreground;
+}
