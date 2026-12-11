@@ -1,5 +1,5 @@
 import { dev } from '$app/env';
-import { PUBLIC_BASE_URL } from '$app/env/public';
+import { PUBLIC_BASE_URL, PUBLIC_FREEAPNOTES_URL } from '$app/env/public';
 import {
 	APP_BASE_URL,
 	WEBSITE_URL,
@@ -27,6 +27,9 @@ function collectOriginsFromEnv(): Set<string> {
 
 	for (const value of [
 		PUBLIC_BASE_URL,
+		// Free AP Notes frontend: trusted so post-auth callbacks to the Notes
+		// origin are accepted, and so its server-side session checks pass.
+		PUBLIC_FREEAPNOTES_URL,
 		APP_BASE_URL,
 		WEBSITE_URL,
 		BETTER_AUTH_URL,
@@ -43,9 +46,11 @@ function collectOriginsFromEnv(): Set<string> {
 			'http://localhost:5173',
 			'http://localhost:4173',
 			'http://localhost:3000',
+			'http://localhost:5174',
 			'http://127.0.0.1:5173',
 			'http://127.0.0.1:4173',
-			'http://127.0.0.1:3000'
+			'http://127.0.0.1:3000',
+			'http://127.0.0.1:5174'
 		]) {
 			origins.add(origin);
 		}

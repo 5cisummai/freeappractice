@@ -6,6 +6,7 @@
 	import { Spinner } from '#lib/components/ui/spinner/index.js';
 	import { authClient } from '#lib/auth/client.js';
 	import { authCallbackUrl } from '#lib/auth/urls.js';
+	import { resolveExternalPostAuthRedirect } from '#lib/auth/external-post-auth-redirect.js';
 	import AuthSeoHead from '#lib/components/auth/auth-seo-head.svelte';
 
 	let status = $state<'loading' | 'success' | 'error'>('loading');
@@ -14,6 +15,11 @@
 	let destroyed = false;
 
 	const token = $derived(page.url.searchParams.get('token') ?? '');
+	// Set at send time for Notes-originated signups; only honored when it
+	// targets the configured Notes origin (see external-post-auth-redirect).
+	const externalRedirect = $derived(
+		resolveExternalPostAuthRedirect(page.url.searchParams.get('callbackURL'))
+	);
 	onDestroy(() => {
 		destroyed = true;
 		clearTimeout(redirectTimer);
@@ -29,7 +35,7 @@
 			const { error } = await authClient.verifyEmail({
 				query: {
 					token,
-					callbackURL: authCallbackUrl('app')
+					callbackURL: externalRedirect ?? authCallbackUrl('app')
 				}
 			});
 			if (error) {
@@ -39,6 +45,10 @@
 			}
 			if (destroyed) return;
 			status = 'success';
+			if (externalRedirect) {
+				window.location.assign(externalRedirect);
+				return;
+			}
 			redirectTimer = setTimeout(() => goto(resolve('app')), 2000);
 		} catch {
 			status = 'error';
