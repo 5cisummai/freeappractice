@@ -1,5 +1,6 @@
 import { withAuthedHandler } from '#lib/auth/route-helpers.server.js';
 import { assembleExamSections } from '#lib/exams/assemble.server.js';
+import { isFullLengthExamsEnabled } from '#lib/flags.js';
 import { resolveRequestPracticeContext } from '#lib/users/practice-context.server.js';
 import { createExamAttempt, listExamAttempts } from '#lib/users/exam-attempts.server.js';
 
@@ -13,6 +14,10 @@ export const GET = withAuthedHandler(
 
 export const POST = withAuthedHandler(
 	async (event, userId) => {
+		if (!(await isFullLengthExamsEnabled())) {
+			return Response.json({ error: 'Full-length exams are unavailable.' }, { status: 403 });
+		}
+
 		const body = await event.request.json().catch(() => null);
 		if (!body || typeof body !== 'object' || Array.isArray(body)) {
 			return Response.json({ error: 'A valid exam start payload is required.' }, { status: 400 });

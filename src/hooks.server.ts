@@ -11,6 +11,7 @@ import { createHandle } from 'flags/sveltekit';
 import {
 	stimulusQuestionsEnabled,
 	frqPracticeEnabled,
+	fullLengthExamsEnabled,
 	isSuperFreeBetaEnabled,
 	isSuperCheckoutEnabled,
 	superCheckoutEnabled,
@@ -305,6 +306,7 @@ export const handle = sequence(
 					secret: FLAGS_SECRET,
 					flags: {
 						frqPracticeEnabled,
+						fullLengthExamsEnabled,
 						stimulusQuestionsEnabled,
 						superFreeBetaEnabled,
 						superCheckoutEnabled
