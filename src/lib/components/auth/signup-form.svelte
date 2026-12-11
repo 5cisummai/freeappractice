@@ -10,10 +10,6 @@
 	import { authClient } from '#lib/auth/client.js';
 	import { requestVerificationEmail } from '#lib/auth/request-verification-email.js';
 	import { authCallbackUrl, authCallbackUrlForAppPath, safeAppPath } from '#lib/auth/urls.js';
-	import {
-		resolveExternalPostAuthRedirect,
-		withQueryParam
-	} from '#lib/auth/external-post-auth-redirect.js';
 	import { page } from '$app/state';
 	import { getSiteUrl } from '#lib/site-url.js';
 	import GoogleLogo from '#lib/components/auth/google-logo.svelte';
@@ -44,22 +40,15 @@
 	let loading = $state(false);
 	let googleLoading = $state(false);
 	const redirectPath = $derived(safeAppPath(page.url.searchParams.get('redirect')));
-	// Absolute Notes-frontend URL (validated against PUBLIC_FREEAPNOTES_URL):
-	// verification/Google callbacks should land back in the Notes app.
-	const externalRedirect = $derived(
-		resolveExternalPostAuthRedirect(page.url.searchParams.get('redirect'))
-	);
 	const googleCallbackURL = $derived.by(() => {
-		const url = new URL(externalRedirect ?? authCallbackUrlForAppPath(redirectPath));
+		const url = new URL(authCallbackUrlForAppPath(redirectPath));
 		url.searchParams.set('login', 'google');
 		return url.toString();
 	});
 	const googleNewUserCallbackURL = $derived(
-		externalRedirect
-			? withQueryParam(externalRedirect, 'signup', 'google')
-			: redirectPath.startsWith('/app/invite/') || redirectPath === '/app/mobile-auth'
-				? `${getSiteUrl()}${redirectPath}${redirectPath.includes('?') ? '&' : '?'}signup=google`
-				: `${authCallbackUrl('app')}?signup=google`
+		redirectPath.startsWith('/app/invite/') || redirectPath === '/app/mobile-auth'
+			? `${getSiteUrl()}${redirectPath}${redirectPath.includes('?') ? '&' : '?'}signup=google`
+			: `${authCallbackUrl('app')}?signup=google`
 	);
 
 	async function handleSubmit(e: SubmitEvent) {
@@ -83,7 +72,7 @@
 				name,
 				email,
 				password,
-				callbackURL: externalRedirect ?? authCallbackUrlForAppPath(redirectPath)
+				callbackURL: authCallbackUrlForAppPath(redirectPath)
 			});
 			if (error) {
 				errorMessage = error.message ?? 'Registration failed';
@@ -97,8 +86,7 @@
 			// Use Better Auth's awaited, rate-limited endpoint so delivery failures are recoverable.
 			const { deliveryId, error: verificationError } = await requestVerificationEmail(
 				email,
-				redirectPath,
-				externalRedirect ?? undefined
+				redirectPath
 			);
 			// Onboarding pending cookie is set server-side in databaseHooks.user.create.after.
 			const emailSentQuery = `email=${encodeURIComponent(email)}&delivery=${encodeURIComponent(deliveryId)}&redirect=${encodeURIComponent(redirectPath)}${verificationError ? '&send=failed' : ''}`;

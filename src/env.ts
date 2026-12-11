@@ -7,12 +7,6 @@ export const variables = defineEnvVars({
 	RESEND_WEBHOOK_SECRET: { schema: optional },
 	CRON_SECRET: { schema: optional },
 	PUBLIC_BASE_URL: { public: true, schema: optional },
-	PUBLIC_FREEAPNOTES_URL: {
-		public: true,
-		schema: optional,
-		description:
-			'Origin of the Free AP Notes frontend (sister product). After successful sign-in/up on this app, browsers may be redirected to this origin (validated against it in the auth forms and trusted for Better Auth callbacks/CORS). Locally http://localhost:5174; in production, the Notes domain.'
-	},
 	AI_GATEWAY_API_KEY: { schema: optional },
 	VERCEL_OIDC_TOKEN: { schema: optional },
 	POSTHOG_PERSONAL_API_KEY: { schema: optional },
