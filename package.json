@@ -108,7 +108,6 @@
 		"@tiptap/extension-task-list": "^3.35.2",
 		"@tiptap/extension-text-align": "^3.35.2",
 		"@tiptap/extension-text-style": "^3.35.2",
-		"@tiptap/markdown": "3.35.2",
 		"@tiptap/starter-kit": "^3.35.2",
 		"@upstash/ratelimit": "^2.2.0",
 		"@upstash/redis": "^1.40.0",

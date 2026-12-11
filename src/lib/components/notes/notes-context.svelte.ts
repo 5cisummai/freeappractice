@@ -38,7 +38,12 @@ class NotesState {
 		try {
 			const stored: NoteDetail[] = JSON.parse(localStorage.getItem(this.#storageKey) ?? '[]');
 			if (!Array.isArray(stored)) throw new Error('Invalid notes');
-			this.notes = stored;
+			// Notes saved as Markdown strings (briefly) have no JSON body; start them empty.
+			this.notes = stored.map((note) =>
+				typeof note.content === 'string'
+					? { ...note, content: { type: 'doc', content: [{ type: 'paragraph' }] } }
+					: note
+			);
 			this.storageAvailable = true;
 		} catch {
 			toast.error('Couldn’t open notes saved in this browser.');
@@ -63,7 +68,7 @@ class NotesState {
 				id: crypto.randomUUID(),
 				course,
 				title: 'Untitled',
-				content: ''
+				content: { type: 'doc', content: [{ type: 'paragraph' }] }
 			};
 			this.store([note, ...this.notes]);
 			this.activeNoteId = note.id;

@@ -2,7 +2,6 @@
 	import { onMount } from 'svelte';
 	import { Editor, type ChainedCommands, type JSONContent } from '@tiptap/core';
 	import StarterKit from '@tiptap/starter-kit';
-	import { Markdown } from '@tiptap/markdown';
 	import CharacterCount from '@tiptap/extension-character-count';
 	import Color from '@tiptap/extension-color';
 	import Highlight from '@tiptap/extension-highlight';
@@ -53,16 +52,14 @@
 	 * Notion-like template feature set (slash menu, floating selection
 	 * toolbar, block handle with turn-into/duplicate/move/delete) using free
 	 * Tiptap core extensions only — no collaboration, AI, or cloud services.
-	 * Content is stored as Markdown: `content` accepts a Markdown string (or
-	 * legacy Tiptap JSON, converted on first edit) and `onchange` always
-	 * emits Markdown serialized via @tiptap/markdown.
+	 * Content is exchanged as Tiptap JSON via the `content`/`onchange` props.
 	 */
 	type Props = {
-		content?: JSONContent | string | null;
+		content?: JSONContent | null;
 		placeholder?: string;
 		editable?: boolean;
 		autofocus?: boolean;
-		onchange?: (content: string) => void;
+		onchange?: (content: JSONContent) => void;
 		class?: string;
 	};
 
@@ -454,7 +451,6 @@
 					},
 					heading: { levels: [1, 2, 3] }
 				}),
-				Markdown,
 				Placeholder.configure({ placeholder }),
 				Highlight.configure({ multicolor: true }),
 				TextStyle,
@@ -468,13 +464,7 @@
 				TableCell,
 				CharacterCount.configure({ mode: 'textSize' })
 			],
-			content:
-				typeof content === 'string'
-					? content.trim()
-						? content
-						: undefined
-					: (content ?? undefined),
-			contentType: typeof content === 'string' ? 'markdown' : 'json',
+			content: content ?? undefined,
 			editable,
 			autofocus,
 			editorProps: {
@@ -502,7 +492,7 @@
 				}
 			},
 			onTransaction: syncFromEditor,
-			onUpdate: ({ editor: current }) => onchange?.(current.getMarkdown())
+			onUpdate: ({ editor: current }) => onchange?.(current.getJSON())
 		});
 
 		syncFromEditor();

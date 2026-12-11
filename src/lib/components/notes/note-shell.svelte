@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { toast } from 'svelte-sonner';
+	import type { JSONContent } from '@tiptap/core';
 	import PageShell from '#lib/components/layout/page-shell.svelte';
 	import NoteView from '#lib/components/notes/note-view.svelte';
 	import { getCoursePresentation } from '#lib/components/notes/course-icon.js';
@@ -34,7 +35,7 @@
 		}
 	}
 
-	function handleContentChange(content: string) {
+	function handleContentChange(content: JSONContent) {
 		latestContent = content;
 		save();
 	}
