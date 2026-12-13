@@ -2,7 +2,13 @@ import { describe, expect, it } from 'vitest';
 import {
 	isIgnoredSentryError,
 	isSvelteKitMissingComponentError,
-	sentryIgnoreErrors
+	sentryIgnoreErrors,
+	sentryOptions,
+	sentryTraceSampleRateForRoute,
+	sentryTracesSampler,
+	SENTRY_DEFAULT_TRACE_SAMPLE_RATE,
+	SENTRY_ERROR_SAMPLE_RATE,
+	SENTRY_LOW_VOLUME_TRACE_SAMPLE_RATE
 } from '#lib/sentry-ignore.js';
 
 describe('isIgnoredSentryError', () => {
@@ -128,5 +134,36 @@ describe('isSvelteKitMissingComponentError', () => {
 		expect(
 			isSvelteKitMissingComponentError(new TypeError('Cannot read properties of undefined'))
 		).toBe(false);
+	});
+});
+
+describe('sentry trace sampling', () => {
+	it('keeps error capture at 100% and does not forward logs', () => {
+		expect(sentryOptions.sampleRate).toBe(SENTRY_ERROR_SAMPLE_RATE);
+		expect(sentryOptions.enableLogs).toBe(false);
+		expect(sentryOptions.tracesSampler).toBe(sentryTracesSampler);
+	});
+
+	it.each([
+		['POST /api/question', SENTRY_LOW_VOLUME_TRACE_SAMPLE_RATE],
+		['GET /api/question/quiz', SENTRY_LOW_VOLUME_TRACE_SAMPLE_RATE],
+		['GET /api/cron/question-pool', SENTRY_LOW_VOLUME_TRACE_SAMPLE_RATE],
+		['https://freeappractice.org/api/cron/super-maintenance', SENTRY_LOW_VOLUME_TRACE_SAMPLE_RATE],
+		['POST /api/questions/batch', SENTRY_DEFAULT_TRACE_SAMPLE_RATE],
+		['GET /practice/ap-biology', SENTRY_DEFAULT_TRACE_SAMPLE_RATE]
+	])('samples %s at %s', (hint, rate) => {
+		expect(sentryTraceSampleRateForRoute(hint)).toBe(rate);
+	});
+
+	it('reads the path from the Sentry sampling context', () => {
+		expect(
+			sentryTracesSampler({
+				name: 'POST',
+				normalizedRequest: { url: 'https://freeappractice.org/api/question' }
+			})
+		).toBe(SENTRY_LOW_VOLUME_TRACE_SAMPLE_RATE);
+		expect(sentryTracesSampler({ name: 'pageload', location: { href: '/subjects' } })).toBe(
+			SENTRY_DEFAULT_TRACE_SAMPLE_RATE
+		);
 	});
 });
