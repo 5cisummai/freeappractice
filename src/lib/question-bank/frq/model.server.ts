@@ -67,16 +67,15 @@ function frqQuestionRow(row: typeof frqQuestions.$inferSelect): IFrqQuestion {
 	return { ...data, mainTopic, topicsCovered, ...metadata };
 }
 
-function frqPoolPredicates(
-	input: {
-		course: string;
-		unit: string;
-		excludeQuestionIds: string[];
-		pivot: number;
-		fromPivot: 'after' | 'before';
-	},
-	filter: ReturnType<typeof frqStoredPoolFilter>
-) {
+export async function findFrqQuestionByPool(input: {
+	course: string;
+	unit: string;
+	excludeQuestionIds: string[];
+	pivot: number;
+	fromPivot: 'after' | 'before';
+	onDatabaseInit?: (elapsedMs: number) => void;
+}): Promise<IFrqQuestion | null> {
+	const filter = frqStoredPoolFilter(input.course, input.unit);
 	const predicates = [
 		eq(courseField, input.course),
 		eq(unitField, filter.unit),
@@ -89,35 +88,13 @@ function frqPoolPredicates(
 	if (filter.formatId) predicates.push(eq(formatField, filter.formatId));
 	if (input.excludeQuestionIds.length)
 		predicates.push(notInArray(frqQuestions.questionId, input.excludeQuestionIds));
-	return predicates;
-}
-
-export async function findFrqQuestionByPool(input: {
-	course: string;
-	unit: string;
-	excludeQuestionIds: string[];
-	pivot: number;
-	fromPivot: 'after' | 'before';
-	onDatabaseInit?: (elapsedMs: number) => void;
-}): Promise<IFrqQuestion | null> {
-	const filter = frqStoredPoolFilter(input.course, input.unit);
-	const db = getNeonDatabase(input.onDatabaseInit);
-	const createQuery = (fromPivot: 'after' | 'before') =>
-		db
-			.select()
-			.from(frqQuestions)
-			.where(and(...frqPoolPredicates({ ...input, fromPivot }, filter)))
-			.orderBy(frqQuestions.randomKey)
-			.limit(1);
-
-	if (input.fromPivot === 'before') {
-		const rows = await createQuery('before');
-		return rows[0] ? frqQuestionRow(rows[0]) : null;
-	}
-
-	const [afterRows, beforeRows] = await db.batch([createQuery('after'), createQuery('before')]);
-	const row = afterRows[0] ?? beforeRows[0];
-	return row ? frqQuestionRow(row) : null;
+	const rows = await getNeonDatabase(input.onDatabaseInit)
+		.select()
+		.from(frqQuestions)
+		.where(and(...predicates))
+		.orderBy(frqQuestions.randomKey)
+		.limit(1);
+	return rows[0] ? frqQuestionRow(rows[0]) : null;
 }
 
 export async function findFrqQuestionById(questionId: string): Promise<IFrqQuestion | null> {

@@ -370,22 +370,13 @@ export async function findCachedQuestionByPool(input: {
 	allowStimulusQuestions?: boolean;
 }): Promise<McqPoolQuestion | null> {
 	const db = getNeonDatabase(input.onDatabaseInit);
-	const createQuery = (fromPivot: 'after' | 'before') =>
-		db
-			.select(poolQuestionSelection)
-			.from(mcqQuestions)
-			.where(and(...poolLookupPredicates({ ...input, fromPivot })))
-			.orderBy(mcqQuestions.randomKey)
-			.limit(1);
-
-	if (input.fromPivot === 'before') {
-		const rows = await createQuery('before');
-		return rows[0] ? poolQuestionFromRow(rows[0]) : null;
-	}
-
-	const [afterRows, beforeRows] = await db.batch([createQuery('after'), createQuery('before')]);
-	const row = afterRows[0] ?? beforeRows[0];
-	return row ? poolQuestionFromRow(row as McqPoolQuestionRow) : null;
+	const rows = await db
+		.select(poolQuestionSelection)
+		.from(mcqQuestions)
+		.where(and(...poolLookupPredicates(input)))
+		.orderBy(mcqQuestions.randomKey)
+		.limit(1);
+	return rows[0] ? poolQuestionFromRow(rows[0]) : null;
 }
 
 /** Select a batch around one random pivot in a single Neon HTTP batch. */
