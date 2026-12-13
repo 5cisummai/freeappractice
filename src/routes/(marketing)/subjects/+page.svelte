@@ -1,6 +1,4 @@
 <script lang="ts">
-	import { updated } from '$app/state';
-	import { onMount } from 'svelte';
 	import PublicPageHero from '#lib/components/marketing/public-page-hero.svelte';
 	import BackToHome from '#lib/components/layout/back-to-home.svelte';
 	import ArrowRightIcon from '@tabler/icons-svelte/icons/arrow-right';
@@ -8,12 +6,6 @@
 	import { getSubjectsBrowsePracticePages } from '#lib/catalog/practice-pages.js';
 
 	const subjects = getSubjectsBrowsePracticePages();
-
-	onMount(() => {
-		void updated.check().then((isUpdated) => {
-			if (isUpdated) window.location.reload();
-		});
-	});
 </script>
 
 <svelte:head>
