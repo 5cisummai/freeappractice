@@ -1,4 +1,11 @@
 import { QUESTION_POOL_CONFIG } from '#lib/question-bank/pool-constants.js';
+import {
+	getOrLoadPoolReadCache,
+	peekPoolReadCache,
+	pickFromPoolSlice,
+	POOL_READ_CACHE_LIMIT,
+	poolReadCacheKey
+} from '#lib/question-bank/pool-read-cache.server.js';
 import { logger } from '#lib/server/logger.js';
 
 export interface PoolDocument {
@@ -156,14 +163,46 @@ export class QuestionBank<TDoc extends PoolDocument, TCached> {
 		const queryStarted = Date.now();
 		try {
 			let exclusionsReset = false;
-			let doc = await selectRandomActiveDoc({
+			const cacheKey = poolReadCacheKey(
+				this.config.logScope,
+				course,
+				cacheUnit,
+				allowStimulusQuestions
+			);
+			const findAroundPivot = {
 				findRandom: this.config.findRandom,
 				course: course,
 				unit: cacheUnit,
-				excludeQuestionIds,
 				onDatabaseInit,
 				allowStimulusQuestions
-			});
+			};
+			const findRandomBatch = this.config.findRandomBatch;
+			const cachedSlice = peekPoolReadCache<TDoc>(cacheKey);
+			let loadedEmptySlice = false;
+			let doc = pickFromPoolSlice(cachedSlice ?? [], excludeQuestionIds);
+
+			if (!doc && findRandomBatch && cachedSlice === null) {
+				const slice = await getOrLoadPoolReadCache(cacheKey, () =>
+					findRandomBatch({
+						course: course,
+						unit: cacheUnit,
+						excludeQuestionIds: [],
+						pivot: Math.random(),
+						limit: POOL_READ_CACHE_LIMIT,
+						onDatabaseInit,
+						allowStimulusQuestions
+					})
+				);
+				loadedEmptySlice = slice.length === 0;
+				doc = pickFromPoolSlice(slice, excludeQuestionIds);
+			}
+
+			if (!doc && !loadedEmptySlice) {
+				doc = await selectRandomActiveDoc({
+					...findAroundPivot,
+					excludeQuestionIds
+				});
+			}
 
 			if (!doc && excludeQuestionIds.length) {
 				const activeCount = await this.config.countActive(
@@ -173,14 +212,12 @@ export class QuestionBank<TDoc extends PoolDocument, TCached> {
 				);
 				if (activeCount > 0) {
 					exclusionsReset = true;
-					doc = await selectRandomActiveDoc({
-						findRandom: this.config.findRandom,
-						course: course,
-						unit: cacheUnit,
-						excludeQuestionIds: [],
-						onDatabaseInit,
-						allowStimulusQuestions
-					});
+					doc =
+						pickFromPoolSlice(peekPoolReadCache<TDoc>(cacheKey) ?? [], []) ??
+						(await selectRandomActiveDoc({
+							...findAroundPivot,
+							excludeQuestionIds: []
+						}));
 				}
 			}
 

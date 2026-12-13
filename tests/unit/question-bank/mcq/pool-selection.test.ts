@@ -9,6 +9,7 @@ vi.mock('#lib/server/logger.js', () => ({
 
 import { QuestionBank, selectRandomActiveDoc } from '#lib/question-bank/runtime.server.js';
 import { QUESTION_POOL_CONFIG } from '#lib/question-bank/pool-constants.js';
+import { resetPoolReadCache } from '#lib/question-bank/pool-read-cache.server.js';
 
 type FakeDoc = { questionId: string; randomKey: number };
 
@@ -84,6 +85,7 @@ describe('QuestionBank selection boundary', () => {
 	beforeEach(() => {
 		countActivePoolRows.mockReset();
 		countActivePoolRows.mockResolvedValue(0);
+		resetPoolReadCache();
 	});
 
 	it('returns warming for an empty bucket and requests refill', async () => {
@@ -227,5 +229,73 @@ describe('QuestionBank selection boundary', () => {
 			exclusionsReset: false
 		});
 		expect(findRandomBatch).toHaveBeenCalledOnce();
+	});
+
+	it('reuses a cached pool slice across consecutive get() calls', async () => {
+		const findRandomBatch = vi.fn(async () => [
+			{ questionId: 'q-1', randomKey: 0.2 },
+			{ questionId: 'q-2', randomKey: 0.8 }
+		]);
+		const findRandom = vi.fn(async () => null);
+		const bank = new QuestionBank({
+			logScope: 'cache-test',
+			countActive: async () => 2,
+			findRandom,
+			findRandomBatch,
+			serveCached: (doc) => ({ cached: true, questionId: doc.questionId })
+		});
+
+		const first = await bank.get('AP Biology', 'Unit 1');
+		const second = await bank.get('AP Biology', 'Unit 1');
+
+		expect(first.status).toBe('found');
+		expect(second.status).toBe('found');
+		expect(findRandomBatch).toHaveBeenCalledOnce();
+		expect(findRandom).not.toHaveBeenCalled();
+	});
+
+	it('falls back to the live lookup when every cached id is excluded', async () => {
+		const findRandomBatch = vi.fn(async () => [{ questionId: 'cached', randomKey: 0.2 }]);
+		const findRandom = vi.fn(async (input: { excludeQuestionIds: string[] }) =>
+			input.excludeQuestionIds.includes('fresh') ? null : { questionId: 'fresh', randomKey: 0.9 }
+		);
+		const bank = new QuestionBank({
+			logScope: 'cache-fallback',
+			countActive: async () => 2,
+			findRandom,
+			findRandomBatch,
+			serveCached: (doc) => ({ cached: true, questionId: doc.questionId })
+		});
+
+		const warmed = await bank.get('AP Biology', 'Unit 1');
+		expect(warmed.status).toBe('found');
+		if (warmed.status === 'found') expect(warmed.result.questionId).toBe('cached');
+
+		const outcome = await bank.get('AP Biology', 'Unit 1', {
+			excludeQuestionIds: ['cached']
+		});
+		expect(outcome.status).toBe('found');
+		if (outcome.status === 'found') {
+			expect(outcome.exclusionsReset).toBe(false);
+			expect(outcome.result.questionId).toBe('fresh');
+		}
+		expect(findRandomBatch).toHaveBeenCalledOnce();
+		expect(findRandom).toHaveBeenCalled();
+	});
+
+	it('does not issue a follow-up lookup when the batch slice is empty', async () => {
+		const findRandomBatch = vi.fn(async (): Promise<FakeDoc[]> => []);
+		const findRandom = vi.fn(async () => null);
+		const bank = new QuestionBank({
+			logScope: 'empty-slice',
+			countActive: async () => 0,
+			findRandom,
+			findRandomBatch,
+			serveCached: (doc) => ({ cached: true, questionId: doc.questionId })
+		});
+
+		await expect(bank.get('AP Biology', 'Unit 1')).resolves.toMatchObject({ status: 'warming' });
+		expect(findRandomBatch).toHaveBeenCalledOnce();
+		expect(findRandom).not.toHaveBeenCalled();
 	});
 });
