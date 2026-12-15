@@ -8,11 +8,7 @@
 	import RichText from '#lib/components/content/rich-text.svelte';
 	import QuestionCard from '#lib/components/questions/question-card.svelte';
 	import { quizQuestionCardModel } from '#lib/question-bank/question-card-model.js';
-	import {
-		AP_SCORE_BANDS,
-		BIOLOGY_SCORE_REFERENCE,
-		estimateBiologyScore
-	} from '#lib/exams/score-estimate.js';
+	import { AP_SCORE_BANDS, estimateBiologyScore } from '#lib/exams/score-estimate.js';
 	import type { ExamResults } from '#lib/users/exam-results.server.js';
 
 	let {
@@ -358,7 +354,7 @@
 		<p id="score-estimate-note" class="scroll-mt-4 text-xs text-muted-foreground">
 			* Practice estimate based on the
 			<a
-				href={BIOLOGY_SCORE_REFERENCE}
+				href="https://apcentral.collegeboard.org/media/pdf/ap-biology-practice-exam-2013.pdf"
 				target="_blank"
 				rel="noopener noreferrer"
 				class="underline underline-offset-2">2013 Biology scoring worksheet</a

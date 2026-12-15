@@ -55,7 +55,8 @@
 	let error = $state('');
 	let fieldErrors = $state<BugReportFieldErrors>({});
 	let form = $state<BugReportForm>(emptyForm());
-	const stepsPlaceholder = '1. Open the question.\n2. Reproduce the issue.\n3. Describe what happened.';
+	const stepsPlaceholder =
+		'1. Open the question.\n2. Reproduce the issue.\n3. Describe what happened.';
 
 	function emptyForm(): BugReportForm {
 		return { title: '', description: '', steps: '', expected: '', severity: 'medium', email: '' };

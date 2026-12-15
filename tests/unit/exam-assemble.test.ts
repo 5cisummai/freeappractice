@@ -149,25 +149,24 @@ describe('assembleExamSections', () => {
 				{ id: 'dbq-and-leq', tasks: ['document-based-question', 'long-essay'] }
 			]
 		}
-	])('assembles $course with the required written tasks', async ({
-		course,
-		mcqCount,
-		writtenSections
-	}) => {
-		mocks.assembleMcqQuiz.mockResolvedValue({ questions: mcqQuestions(mcqCount), metrics: {} });
+	])(
+		'assembles $course with the required written tasks',
+		async ({ course, mcqCount, writtenSections }) => {
+			mocks.assembleMcqQuiz.mockResolvedValue({ questions: mcqQuestions(mcqCount), metrics: {} });
 
-		const result = await assembleExamSections({ userId: 'user', courseName: course });
-		expect(result.ok).toBe(true);
-		if (!result.ok) return;
+			const result = await assembleExamSections({ userId: 'user', courseName: course });
+			expect(result.ok).toBe(true);
+			if (!result.ok) return;
 
-		expect(result.sections.map(({ id, items }) => [id, items.length])).toEqual([
-			['multiple-choice', mcqCount],
-			...writtenSections.map(({ id, tasks }) => [id, tasks.length])
-		]);
-		expect(mocks.frqGet.mock.calls.map(([calledCourse, task]) => [calledCourse, task])).toEqual(
-			writtenSections.flatMap(({ tasks }) => tasks.map((task) => [course, task]))
-		);
-	});
+			expect(result.sections.map(({ id, items }) => [id, items.length])).toEqual([
+				['multiple-choice', mcqCount],
+				...writtenSections.map(({ id, tasks }) => [id, tasks.length])
+			]);
+			expect(mocks.frqGet.mock.calls.map(([calledCourse, task]) => [calledCourse, task])).toEqual(
+				writtenSections.flatMap(({ tasks }) => tasks.map((task) => [course, task]))
+			);
+		}
+	);
 
 	it('returns unsupported when FRQ practice is disabled', async () => {
 		const result = await assembleExamSections({ userId: 'user', courseName: 'AP Calculus AB' });
