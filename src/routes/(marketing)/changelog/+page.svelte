@@ -11,7 +11,7 @@
 				{
 					title: 'Improvements',
 					items: [
-						'Improved the accuracy and labeling of generated graphs and scientific diagrams in practice questions'
+						'Significantly improved the accuracy and labeling of generated graphs and scientific diagrams in practice questions'
 					]
 				}
 			]
