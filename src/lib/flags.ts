@@ -81,6 +81,20 @@ export async function isFrqPracticeEnabled(): Promise<boolean> {
 	}
 }
 
+export const fullLengthExamsEnabled = vercelFlag(
+	'full-length-exams',
+	'Allow starting new full-length practice exams',
+	false
+);
+
+export async function isFullLengthExamsEnabled(): Promise<boolean> {
+	try {
+		return Boolean(await fullLengthExamsEnabled());
+	} catch {
+		return false;
+	}
+}
+
 /**
  * Unified stimulus-question pilot, including semantic Examfig diagrams.
  * Managed in the Vercel Flags dashboard (`stimulus-questions`).

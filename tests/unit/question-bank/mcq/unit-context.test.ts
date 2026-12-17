@@ -38,24 +38,31 @@ describe('MCQ unit context (exact catalog keys)', () => {
 		expect(system).toMatch(/REQUIRED KEYWORDS\/CONSTRAINTS:|MAIN TOPIC OPTIONS:/);
 	});
 
-	it('embeds the local Examfig field reference into stimulus prompts', () => {
+	it('provides SVG tool guidance and course types in stimulus prompts', () => {
 		const { system } = buildStimulusSetGenerationPrompt({
 			course: 'AP Human Geography',
 			unit: 'Unit 1: Thinking Geographically',
 			childCount: 3,
 			mode: 'diagram'
 		});
-		expect(system).toContain('EXAMFIG DIAGRAM REFERENCE - FOLLOW THIS EXACTLY');
+		expect(system).toContain('describe_svg');
+		expect(system).toContain('Use Markdown in the question or stimulus text');
+		expect(system).toContain('Markdown is allowed inside JSON string fields');
 		expect(system).toContain(
-			'Allowed diagram types for AP Human Geography: map, table, data-plot, function-graph'
+			'Allowed diagram types for AP Human Geography: map, data-plot, function-graph'
 		);
-		expect(system).toContain('map: regions[] is REQUIRED');
-		expect(system).toContain('VALID MAP EXAMPLE');
 		expect(system).toContain('factual real-world context');
 		expect(system).toContain('anonymized subjects');
 		expect(system).toContain('identifiable living people');
 		expect(system).toContain('Do not add labels, titles, source disclaimers');
 		expect(system).toContain('Original practice material');
+	});
+
+	it('prefers Markdown for suitable content in diagram-enabled questions', () => {
+		const { system } = buildMcqGenerationPrompt({ course: 'AP Biology', diagramsEnabled: true });
+		expect(system).toContain('Use Markdown in the question or stimulus text');
+		expect(system).toContain('Markdown pipe tables');
+		expect(system).toContain('Markdown is allowed inside JSON string fields');
 	});
 
 	it('omits unavailable diagram guidance instead of describing it as disabled', () => {

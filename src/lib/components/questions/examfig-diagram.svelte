@@ -9,7 +9,14 @@
 		class?: string;
 	} = $props();
 
-	const renderResult = $derived(renderExamfigDiagram(spec));
+	const renderResult = $derived(
+		spec.type === 'svg' &&
+			typeof spec.svg === 'string' &&
+			typeof spec.width === 'number' &&
+			typeof spec.height === 'number'
+			? { valid: true as const, svg: spec.svg, width: spec.width, height: spec.height }
+			: renderExamfigDiagram(spec)
+	);
 	const imageSrc = $derived(
 		renderResult.valid
 			? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(renderResult.svg)}`

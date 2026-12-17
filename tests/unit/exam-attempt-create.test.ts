@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({
 	assembleExamSections: vi.fn(),
 	createExamAttempt: vi.fn(),
+	isFullLengthExamsEnabled: vi.fn(),
 	resolveRequestPracticeContext: vi.fn()
 }));
 
@@ -15,6 +16,10 @@ vi.mock('#lib/auth/route-helpers.server.js', () => ({
 
 vi.mock('#lib/exams/assemble.server.js', () => ({
 	assembleExamSections: mocks.assembleExamSections
+}));
+
+vi.mock('#lib/flags.js', () => ({
+	isFullLengthExamsEnabled: mocks.isFullLengthExamsEnabled
 }));
 
 vi.mock('#lib/users/exam-attempts.server.js', () => ({
@@ -42,8 +47,17 @@ function event(body: unknown) {
 describe('POST /api/me/exam-attempts', () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
+		mocks.isFullLengthExamsEnabled.mockResolvedValue(true);
 		mocks.resolveRequestPracticeContext.mockResolvedValue({ organizationId: null });
 		mocks.createExamAttempt.mockResolvedValue({ id: 'exam-1', course: 'AP Biology' });
+	});
+
+	it('blocks new attempts when the pilot is off', async () => {
+		mocks.isFullLengthExamsEnabled.mockResolvedValue(false);
+		const response = await POST(event({ course: 'AP Biology' }));
+		expect(response.status).toBe(403);
+		expect(mocks.assembleExamSections).not.toHaveBeenCalled();
+		expect(mocks.createExamAttempt).not.toHaveBeenCalled();
 	});
 
 	it('requires a course', async () => {

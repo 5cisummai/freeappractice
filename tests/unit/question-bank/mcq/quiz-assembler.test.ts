@@ -41,7 +41,7 @@ vi.mock('#lib/question-bank/mcq/stimulus-policy.js', () => ({
 		setSizeBasis: 'product-calibrated',
 		setsEnabled: true,
 		allowDiscreteDiagrams: true,
-		allowedDiscreteDiagramTypes: [],
+		allowedDiscreteDiagramTypes: ['data-plot'],
 		defaultProfileIds: ['shared'],
 		profiles: [
 			{
@@ -50,7 +50,7 @@ vi.mock('#lib/question-bank/mcq/stimulus-policy.js', () => ({
 				targetChildren: 4,
 				maxChildren: 4,
 				allowedModes: ['text'],
-				diagramTypes: [],
+				diagramTypes: ['data-plot'],
 				weight: 1
 			}
 		]
@@ -128,6 +128,28 @@ describe('assembleMcqQuiz', () => {
 		);
 		expect(result.questions[0]?.hasStimulus).toBe(true);
 		expect(result.metrics.stimulusSetCount).toBe(0);
+	});
+
+	it.each([
+		{ type: 'data-plot', accessibleDescription: 'A legacy graph.' },
+		{
+			type: 'svg',
+			diagramType: 'data-plot',
+			accessibleDescription: 'A generated graph.',
+			svg: '<svg />',
+			width: 400,
+			height: 200
+		}
+	])('serves supported old and new diagram formats', async (diagramSpec) => {
+		const base = question('diagram');
+		findActiveQuestionsForQuizMock.mockResolvedValue([
+			{ ...base, hasDiagram: true, stimulus: { ...base.stimulus, diagramSpec } }
+		]);
+		const result = await assembleMcqQuiz(
+			{ course: 'AP Biology', unit: 'Unit 1', count: 1 },
+			{ globalFlagEnabled: true }
+		);
+		expect(result.questions[0]?.questionId).toBe('diagram');
 	});
 
 	it('takes a contiguous ordered slice when a set is truncated', async () => {

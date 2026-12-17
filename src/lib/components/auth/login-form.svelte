@@ -16,6 +16,7 @@
 	import { authClient } from '#lib/auth/client.js';
 	import { requestVerificationEmail } from '#lib/auth/request-verification-email.js';
 	import { authCallbackUrl, authCallbackUrlForAppPath, safeAppPath } from '#lib/auth/urls.js';
+	import { resolveExternalPostAuthRedirect } from '#lib/auth/external-post-auth-redirect.js';
 	import { page } from '$app/state';
 	import { getSiteUrl } from '#lib/site-url.js';
 	import GoogleLogo from '#lib/components/auth/google-logo.svelte';
@@ -27,6 +28,11 @@
 	const id = $props.id();
 	const redirectPath = $derived(safeAppPath(page.url.searchParams.get('redirect')));
 	const callbackURL = $derived(authCallbackUrlForAppPath(redirectPath));
+	// Absolute Notes-frontend URL (validated against PUBLIC_FREEAPNOTES_URL):
+	// when present, a successful sign-in hands the browser back to Notes.
+	const externalRedirect = $derived(
+		resolveExternalPostAuthRedirect(page.url.searchParams.get('redirect'))
+	);
 
 	let email = $state('');
 	let password = $state('');
@@ -63,6 +69,10 @@
 				identifyPostHogUser(data.user.id);
 			}
 			captureUserLoggedIn('email');
+			if (externalRedirect) {
+				window.location.assign(externalRedirect);
+				return;
+			}
 			if (redirectPath === '/app/mobile-auth') {
 				window.location.assign(resolve('app/mobile-auth'));
 				return;
@@ -84,7 +94,11 @@
 		infoMessage = '';
 		resending = true;
 		try {
-			const { error: sendError } = await requestVerificationEmail(email, redirectPath);
+			const { error: sendError } = await requestVerificationEmail(
+				email,
+				redirectPath,
+				externalRedirect ?? undefined
+			);
 			if (sendError) {
 				errorMessage = sendError;
 				return;
@@ -100,12 +114,13 @@
 		errorMessage = '';
 		googleLoading = true;
 		try {
-			const googleCallback = new URL(callbackURL);
+			const googleCallback = new URL(externalRedirect ?? callbackURL);
 			googleCallback.searchParams.set('login', 'google');
 			const googleNewUserCallback = new URL(
-				redirectPath.startsWith('/app/invite/') || redirectPath === '/app/mobile-auth'
-					? `${getSiteUrl()}${redirectPath}`
-					: authCallbackUrl('app')
+				externalRedirect ??
+					(redirectPath.startsWith('/app/invite/') || redirectPath === '/app/mobile-auth'
+						? `${getSiteUrl()}${redirectPath}`
+						: authCallbackUrl('app'))
 			);
 			googleNewUserCallback.searchParams.set('signup', 'google');
 			const { error } = await authClient.signIn.social({
