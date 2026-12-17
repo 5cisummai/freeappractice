@@ -195,9 +195,9 @@
 			},
 			"browserRequirements": "Requires JavaScript",
 			"operatingSystem": "Any",
-			"softwareVersion": "1.10.11",
+			"softwareVersion": "1.10.12",
 			"datePublished": "2025-12-12",
-			"dateModified": "2026-12-15",
+			"dateModified": "2026-12-16",
 			"inLanguage": "en-US",
 			"isAccessibleForFree": true,
 			"educationalUse": [

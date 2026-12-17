@@ -254,8 +254,6 @@ export async function generateStimulusSetForPool(opts: {
 	return { ...generated, ...persisted };
 }
 
-
-
 /** Persist every child of one validated stimulus set atomically. */
 export async function persistStimulusSetToPool(
 	course: string,

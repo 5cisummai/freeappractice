@@ -130,7 +130,8 @@ export function sanitizeGeneratedSvg(input: string): {
 			const value = String(raw);
 			if (
 				!attributes.has(name) ||
-				/[\u0000-\u001f\\]/.test(value) ||
+				value.includes('\\') ||
+				Array.from(value).some((character) => character.charCodeAt(0) < 32) ||
 				(name === 'baseline-shift' &&
 					!/^(?:baseline|sub|super|[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:%|px|em|ex)?)$/.test(value)) ||
 				(/url\s*\(/i.test(value) && !/^url\(#[A-Za-z_][\w.-]*\)$/.test(value)) ||
