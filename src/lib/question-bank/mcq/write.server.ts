@@ -176,7 +176,13 @@ export async function generateQuestionForPool(
 	});
 	if (result.answer.diagram) {
 		const allowed = policy.profiles.some((profile) =>
-			profile.diagramTypes.includes(String(result.answer.diagram?.type ?? ''))
+			profile.diagramTypes.includes(
+				String(
+					result.answer.diagram?.type === 'svg'
+						? result.answer.diagram.diagramType
+						: (result.answer.diagram?.type ?? '')
+				)
+			)
 		);
 		if (!allowed)
 			throw new QuestionGenerationError('Generated diagram is not allowed for this course/unit.');
@@ -233,7 +239,11 @@ export async function generateStimulusSetForPool(opts: {
 		stimulusQuestionsEnabled
 	});
 	if (generated.answer.diagram) {
-		const diagramType = String(generated.answer.diagram.type ?? '');
+		const diagramType = String(
+			generated.answer.diagram.type === 'svg'
+				? generated.answer.diagram.diagramType
+				: (generated.answer.diagram.type ?? '')
+		);
 		if (!profile.diagramTypes.includes(diagramType)) {
 			throw new QuestionGenerationError(
 				'Generated stimulus diagram is not allowed for this course/unit.'
@@ -244,45 +254,7 @@ export async function generateStimulusSetForPool(opts: {
 	return { ...generated, ...persisted };
 }
 
-/** Persist a batch/sync-parsed MCQ into Neon (worker/batch collect only). */
-export async function persistParsedQuestionToPool(
-	course: string,
-	unit: string,
-	answer: APQuestionData
-): Promise<{ questionId: string; skippedDuplicate?: boolean }> {
-	const cacheUnit = unit?.trim() ?? '';
-	if (answer.diagram) {
-		const policy = getStimulusPolicy(course);
-		const allowed =
-			(await isStimulusQuestionsEnabled()) &&
-			policy.allowDiscreteDiagrams &&
-			isStimulusPolicyEnabledForUnit(policy, cacheUnit) &&
-			policy.profiles.some((profile) =>
-				profile.diagramTypes.includes(String(answer.diagram?.type ?? ''))
-			);
-		if (!allowed) {
-			throw new QuestionGenerationError('Generated diagram is not allowed for this course/unit.');
-		}
-	}
-	const questionId = randomUUID();
-	const inserted = await insertGeneratedQuestionIntoPool({
-		course,
-		unit: cacheUnit,
-		answer,
-		questionId,
-		generationMs: 0,
-		result: {
-			answer,
-			provider: 'ai',
-			model: 'batch',
-			questionId
-		}
-	});
-	return {
-		questionId,
-		skippedDuplicate: inserted.skippedDuplicate
-	};
-}
+
 
 /** Persist every child of one validated stimulus set atomically. */
 export async function persistStimulusSetToPool(
@@ -291,6 +263,11 @@ export async function persistStimulusSetToPool(
 	input: APStimulusSetData & { diagram: Record<string, unknown> | null }
 ): Promise<{ questionIds: string[]; skippedDuplicate?: boolean }> {
 	const parsed = parseGeneratedApStimulusSet(input, input.questions.length);
+	if (parsed.diagram) {
+		const validation = validateExamfigDiagram(parsed.diagram);
+		if (!validation.valid)
+			throw new Error(`Generated diagram failed validation: ${validation.errors.join('; ')}`);
+	}
 	assertNoNullCharacters(parsed, 'generated stimulus set');
 	const stimulusId = randomUUID();
 	const stimulus = {

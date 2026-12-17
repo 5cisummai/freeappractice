@@ -820,8 +820,7 @@ async function allocateDueRefillBudget(
 
 /**
  * Batch pre-LLM work only: one lease renew + grouped slot estimates + one budget reserve.
- * The leased cron path generates without per-job write locks; batch collectors still
- * serialize the final persist through `writePoolBucketBelowTarget`.
+ * The leased cron path generates without per-job write locks.
  */
 async function prepareDueRefillJobs(
 	due: Array<{ job: PoolRefillStateRow; observedCount: number }>,

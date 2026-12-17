@@ -21,9 +21,9 @@ import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { AP_DATA } from '#lib/catalog/courses.js';
 
-import { EXAMFIG_DIAGRAM_SKILL } from '#lib/question-bank/mcq/diagram-prompt.js';
+import { SVG_DIAGRAM_INSTRUCTIONS } from '#lib/question-bank/mcq/diagram-prompt.js';
 
-import { examfigTools } from '#lib/question-bank/mcq/diagram-tools.server.js';
+import { createSvgTools } from '#lib/question-bank/mcq/diagram-tools.server.js';
 import { validateExamfigDiagram } from '#lib/diagrams/validation.server.js';
 import { assertOpenAiCompatibleObjectSchema } from '#lib/question-bank/mcq/structured-schema.js';
 import {
@@ -140,9 +140,7 @@ const APQuestion = z.object({
 	diagram: z
 		.string()
 		.nullable()
-		.describe(
-			'Optional semantic examfig DiagramSpec encoded as a JSON string. Use null when a diagram does not add instructional value.'
-		)
+		.describe('A diagram reference returned by describe_svg, or null when no diagram is needed.')
 });
 
 const APQuestionDataSchema = z.object({
@@ -151,7 +149,7 @@ const APQuestionDataSchema = z.object({
 	diagram: z
 		.record(z.string(), z.unknown())
 		.nullable()
-		.describe('Parsed semantic examfig DiagramSpec, or null.')
+		.describe('Parsed diagram specification, or null.')
 });
 
 assertOpenAiCompatibleObjectSchema(APQuestion, { schemaName: 'ap_question' });
@@ -181,7 +179,7 @@ export type APStimulusSetData = Omit<z.infer<typeof APStimulusSet>, 'questions'>
 export const apQuestionSchema = APQuestion;
 export const apStimulusSetSchema = APStimulusSet;
 
-/** Parse the model/batch representation and decode its JSON DiagramSpec. */
+/** Parse the model response and decode its diagram representation. */
 export function parseGeneratedApQuestion(input: unknown): APQuestionData {
 	const parsed = APQuestion.extend(enrichmentFields).parse(input);
 	let diagram: Record<string, unknown> | null = null;
@@ -222,28 +220,6 @@ export function parseGeneratedApStimulusSet(
 	return { ...parsed, diagram };
 }
 
-/** JSON Schema for OpenAI Batch `/v1/responses` structured output. */
-export function apQuestionJsonSchema(): Record<string, unknown> {
-	const schema = z.toJSONSchema(APQuestion) as Record<string, unknown>;
-	delete schema.$schema;
-	return {
-		...schema,
-		type: 'object',
-		additionalProperties: false
-	};
-}
-
-/** JSON Schema for batch generation of a shared-stimulus set. */
-export function apStimulusSetJsonSchema(): Record<string, unknown> {
-	const schema = z.toJSONSchema(APStimulusSet) as Record<string, unknown>;
-	delete schema.$schema;
-	return {
-		...schema,
-		type: 'object',
-		additionalProperties: false
-	};
-}
-
 export type { APQuestionData };
 
 export interface GenerateTiming {
@@ -268,7 +244,7 @@ export interface GenerateStimulusSetResult {
 
 // ── MCQ generation ─────────────────────────────────────────────
 
-/** Build system/user prompts for one MCQ (shared by sync + Batch API paths). */
+/** Build system/user prompts for one MCQ. */
 export function buildMcqGenerationPrompt(opts: {
 	course: string;
 	unit?: string;
@@ -286,7 +262,11 @@ export function buildMcqGenerationPrompt(opts: {
 			'Pick a fresh angle, an under-tested concept, or a distinct real-world context that has NOT appeared in recent questions.'
 	});
 
-	const diagramSection = diagramsEnabled ? `\n${EXAMFIG_DIAGRAM_SKILL}` : '';
+	const diagramSection = !diagramsEnabled
+		? '\nDo not include a diagram; set diagram to null.'
+		: `\n${SVG_DIAGRAM_INSTRUCTIONS}\nAllowed diagram types: ${getStimulusPolicy(course)
+				.allowedDiscreteDiagramTypes.filter((type) => type !== 'table')
+				.join(', ')}.`;
 
 	const systemPrompt = `You are an independent AP-aligned practice question writer. Create one original, high-quality practice question for the requested AP course and unit. Do not reproduce or closely imitate any official question, passage, stimulus, rubric, or scoring guidance.
 
@@ -306,7 +286,7 @@ QUESTION QUALITY:
 
 WRITING AND FORMATTING:
 - For ALL math and science notation use LaTeX with these exact delimiters ONLY: $...$ for inline math, $$...$$ for display (block) math. Do NOT use \\(...\\), \\[...\\], \\begin{equation}, \\begin{align}, or any other LaTeX environment delimiters — they will not render.
-- For tabular data, use Markdown pipe tables in the stem (or explanation when needed). Prefer Markdown over an Examfig table diagram.
+- For tabular data, use Markdown pipe tables in the stem (or explanation when needed). Use Markdown lists and text formatting when they present information clearly.
 - For code blocks use the triple backtick syntax (\`\`\`) to enclose code.
 - Explain why the correct answer is right and why each distractor is incorrect.
 - Use a newline before each option letter (A, B, C, D) when discussing them
@@ -314,7 +294,7 @@ WRITING AND FORMATTING:
 
 OUTPUT CONTRACT:
 - Return only the JSON object matching the supplied schema.
-- Do not include markdown, commentary, or text before or after the JSON.`;
+- Markdown is allowed inside JSON string fields. Do not include code fences, commentary, or text before or after the JSON.`;
 
 	const userMessage = `Create an AP-level practice question for ${course}${unit ? ` covering ${unit}` : ''}.\n\nReturn ONLY the JSON object, no other text.`;
 
@@ -344,15 +324,15 @@ export function buildStimulusSetGenerationPrompt(opts: {
 		mode === 'text'
 			? 'STIMULUS FORMAT: Provide a substantive text stimulus.'
 			: mode === 'diagram'
-				? 'STIMULUS FORMAT: Provide a semantic Examfig DiagramSpec encoded as JSON in stimulus.diagram. Supporting text in stimulus.text is allowed.'
-				: 'STIMULUS FORMAT: Provide both a text stimulus and a semantic Examfig DiagramSpec.';
-	const diagramSection = mode === 'text' ? '' : `\n${EXAMFIG_DIAGRAM_SKILL}`;
+				? 'STIMULUS FORMAT: Call describe_svg and put its reference in stimulus.diagram. Supporting text in stimulus.text is allowed.'
+				: 'STIMULUS FORMAT: Provide both a text stimulus and a diagram generated by describe_svg.';
+	const diagramSection = mode === 'text' ? '' : `\n${SVG_DIAGRAM_INSTRUCTIONS}`;
 	const allowedDiagramTypes =
 		opts.allowedDiagramTypes ?? getStimulusPolicy(course).profiles[0]?.diagramTypes ?? [];
 	const diagramPolicy =
 		mode === 'text'
 			? ''
-			: `\nCOURSE-SPECIFIC DIAGRAM POLICY:\n- Allowed diagram types for ${course}: ${allowedDiagramTypes.join(', ')}\n- Use only one of these allowed types. Do not select any other type from the general Examfig reference.`;
+			: `\nCOURSE-SPECIFIC DIAGRAM POLICY:\n- Allowed diagram types for ${course}: ${allowedDiagramTypes.filter((type) => type !== 'table').join(', ')}\n- Pass one of these types as diagramType to describe_svg.`;
 	const system = `You write AP-aligned multiple-choice stimulus sets for ${course}. Create exactly ${childCount} independently answerable questions that share one stimulus. Do not reproduce or closely imitate official questions, passages, quotations, documents, authors, dates, or attributions.
 
 COURSE AND UNIT SCOPE:
@@ -371,7 +351,7 @@ QUESTION QUALITY:
 
 WRITING AND FORMATTING:
 - For ALL math and science notation use LaTeX with these exact delimiters ONLY: $...$ for inline math, $$...$$ for display math. Do not use other LaTeX delimiters or environments.
-- For tabular data, use Markdown pipe tables in stimulus.text. Prefer Markdown over an Examfig table diagram.
+- For tabular data, use Markdown pipe tables in stimulus.text. Use Markdown lists and text formatting when they present information clearly.
 - Use factual real-world context when it materially improves the stimulus, but write it in your own wording.
 - Do not reproduce source wording, quotes, official questions, or distinctive narrative details.
 - Prefer public facts, anonymized subjects, or clearly labeled composite scenarios.
@@ -380,9 +360,9 @@ WRITING AND FORMATTING:
 
 OUTPUT CONTRACT:
 - Return only JSON matching the supplied strict schema.
-- The stimulus diagram value is a JSON string or null, never a JSON object.
+- The stimulus diagram value is the reference returned by describe_svg, or null.
 - Begin directly with the stimulus content. Do not add labels, titles, source disclaimers, or phrases such as "Original practice material" to stimulus.text.
-- Do not include markdown, commentary, or text before or after the JSON.
+- Markdown is allowed inside JSON string fields. Do not include code fences, commentary, or text before or after the JSON.
 `;
 	const user = `Create a ${childCount}-question practice set for ${course}${unit ? ` covering ${unit}` : ''}. Return only the JSON object.`;
 	return { system, user };
@@ -397,6 +377,7 @@ async function generateAPQuestionBody(opts: {
 	const diagramsEnabled = opts.diagramsEnabled === true;
 	const { system, user } = buildMcqGenerationPrompt({ ...opts, diagramsEnabled });
 
+	const svgTools = createSvgTools(getStimulusPolicy(opts.course).allowedDiscreteDiagramTypes);
 	const result = await generateMcqObject({
 		callName: 'generateAPQuestion',
 		model: MCQ_GENERATION_MODEL,
@@ -405,10 +386,15 @@ async function generateAPQuestionBody(opts: {
 		schema: APQuestion,
 		schemaName: 'ap_question',
 		reasoningEffort: 'medium',
-		tools: diagramsEnabled ? examfigTools : undefined,
+		tools: diagramsEnabled ? svgTools.tools : undefined,
 		logContext: { course: opts.course, unit: opts.unit }
 	});
-	const parsed = parseGeneratedApQuestion(result.parsed);
+	const diagram = result.parsed.diagram ? svgTools.resolve(result.parsed.diagram) : null;
+	if (result.parsed.diagram && !diagram) throw new Error('Unknown generated diagram reference.');
+	const parsed = parseGeneratedApQuestion({
+		...result.parsed,
+		diagram: diagram ? JSON.stringify(diagram) : null
+	});
 	assertMcqSubtopic(opts.course, opts.unit ?? 'all-units', parsed.subtopicId);
 
 	if (!diagramsEnabled) {
@@ -454,6 +440,7 @@ export async function generateAPStimulusSet(opts: {
 		...opts,
 		allowedDiagramTypes: profile.diagramTypes
 	});
+	const svgTools = createSvgTools(profile.diagramTypes);
 	const result = await generateMcqObject({
 		callName: 'generateAPStimulusSet',
 		model: MCQ_GENERATION_MODEL,
@@ -462,7 +449,7 @@ export async function generateAPStimulusSet(opts: {
 		schema: APStimulusSet,
 		schemaName: 'ap_stimulus_set',
 		reasoningEffort: 'medium',
-		tools: opts.mode === 'text' ? undefined : examfigTools,
+		tools: opts.mode === 'text' ? undefined : svgTools.tools,
 		logContext: {
 			course: opts.course,
 			unit: opts.unit,
@@ -470,7 +457,16 @@ export async function generateAPStimulusSet(opts: {
 			mode: opts.mode
 		}
 	});
-	const parsed = parseGeneratedApStimulusSet(result.parsed, opts.childCount);
+	const reference = result.parsed.stimulus.diagram;
+	const diagram = reference ? svgTools.resolve(reference) : null;
+	if (reference && !diagram) throw new Error('Unknown generated stimulus diagram reference.');
+	const parsed = parseGeneratedApStimulusSet(
+		{
+			...result.parsed,
+			stimulus: { ...result.parsed.stimulus, diagram: diagram ? JSON.stringify(diagram) : null }
+		},
+		opts.childCount
+	);
 	for (const child of parsed.questions)
 		assertMcqSubtopic(opts.course, opts.unit ?? 'all-units', child.subtopicId);
 	if (opts.mode === 'text' && parsed.diagram)
@@ -481,7 +477,13 @@ export async function generateAPStimulusSet(opts: {
 		throw new Error('Mixed stimulus must include both text and a diagram.');
 	}
 	if (parsed.diagram) {
-		if (!profile.diagramTypes.includes(String(parsed.diagram.type ?? ''))) {
+		if (
+			!profile.diagramTypes.includes(
+				String(
+					parsed.diagram.type === 'svg' ? parsed.diagram.diagramType : (parsed.diagram.type ?? '')
+				)
+			)
+		) {
 			throw new Error('Generated stimulus diagram is not allowed for this course/unit.');
 		}
 		const validation = validateExamfigDiagram(parsed.diagram);

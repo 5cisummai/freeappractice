@@ -1,14 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { aiCallMock, generateMock, infoMock, ToolLoopAgentMock } = vi.hoisted(() => {
-	const aiCallMock = vi.fn(() => () => {});
-	const generateMock = vi.fn();
-	const infoMock = vi.fn();
-	const ToolLoopAgentMock = vi.fn(function (_settings: unknown) {
-		return { generate: generateMock };
-	});
-	return { aiCallMock, generateMock, infoMock, ToolLoopAgentMock };
-});
+const { aiCallMock, generateMock, generateSvgMock, infoMock, ToolLoopAgentMock } = vi.hoisted(
+	() => {
+		const aiCallMock = vi.fn(() => () => {});
+		const generateMock = vi.fn();
+		const generateSvgMock = vi.fn();
+		const infoMock = vi.fn();
+		const ToolLoopAgentMock = vi.fn(function (settings: unknown) {
+			const model = (settings as { model: string }).model;
+			return { generate: model === 'openai/gpt-6-luna' ? generateMock : generateSvgMock };
+		});
+		return { aiCallMock, generateMock, generateSvgMock, infoMock, ToolLoopAgentMock };
+	}
+);
 
 vi.mock('$app/env/private', async (importOriginal) => ({
 	...(await importOriginal<Record<string, unknown>>()),
@@ -32,6 +36,7 @@ vi.mock('#lib/server/logger.js', () => ({
 	}
 }));
 
+import { createSvgTools } from '#lib/question-bank/mcq/diagram-tools.server.js';
 import {
 	generateAPQuestion,
 	generateAPStimulusSet
@@ -54,6 +59,7 @@ describe('MCQ live generation pipeline', () => {
 	beforeEach(() => {
 		aiCallMock.mockClear();
 		generateMock.mockReset();
+		generateSvgMock.mockReset();
 		infoMock.mockClear();
 		ToolLoopAgentMock.mockClear();
 	});
@@ -94,55 +100,71 @@ describe('MCQ live generation pipeline', () => {
 		expect(result.timing?.persistenceMs).toBe(0);
 	});
 
-	it('generates diagram stimulus sets with supporting text and Examfig validation', async () => {
+	it('generates and attaches a sanitized SVG to a shared stimulus', async () => {
 		const child = {
-			question: 'Which condition has the greater measured rate?',
-			optionA: 'Condition A',
-			optionB: 'Condition B',
-			optionC: 'They are equal',
-			optionD: 'The rate cannot be determined',
+			question: 'Which condition has the greater rate?',
+			optionA: 'A',
+			optionB: 'B',
+			optionC: 'Equal',
+			optionD: 'Unknown',
 			correctAnswer: 'B' as const,
-			explanation: 'Condition B has the larger value in the table.',
+			explanation: 'B has a greater rate.',
 			mainTopic: 'Reaction rates',
-			topicsCovered: 'Comparing reaction rates from tabular evidence'
+			topicsCovered: 'Comparing reaction rates'
 		};
-		generateMock.mockResolvedValue({
-			output: {
-				stimulus: {
-					text: 'The table compares measured rates for two conditions.',
-					diagram: JSON.stringify({
-						type: 'table',
-						accessibleDescription: 'A table comparing reaction rates for two conditions.',
-						headers: ['Condition', 'Rate'],
-						rows: [
-							['A', '1'],
-							['B', '2']
-						]
-					})
-				},
-				questions: [child, child, child]
-			},
-			usage: { inputTokens: 10, outputTokens: 20 }
+		generateSvgMock.mockResolvedValue({
+			text: '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="200" viewBox="0 0 400 200"><text x="20" y="30">Rate</text></svg>'
 		});
-
-		await generateAPStimulusSet({
+		generateMock.mockImplementation(async () => {
+			const settings = ToolLoopAgentMock.mock.calls[0][0] as {
+				tools: { describe_svg: { execute: (input: unknown) => Promise<{ reference: string }> } };
+			};
+			const { reference } = await settings.tools.describe_svg.execute({
+				description: 'Graph of rate.',
+				accessibleDescription: 'A graph of rate.',
+				diagramType: 'data-plot'
+			});
+			return {
+				output: {
+					stimulus: { text: 'Compare the rates.', diagram: reference },
+					questions: [child, child, child]
+				},
+				usage: { inputTokens: 10, outputTokens: 20 }
+			};
+		});
+		const result = await generateAPStimulusSet({
 			course: 'AP Chemistry',
 			unit: 'Unit 1: Atomic Structure and Properties',
 			childCount: 3,
 			mode: 'diagram',
 			stimulusQuestionsEnabled: true
 		});
+		expect(result.answer.diagram).toMatchObject({
+			type: 'svg',
+			diagramType: 'data-plot',
+			accessibleDescription: 'A graph of rate.'
+		});
+		expect(ToolLoopAgentMock).toHaveBeenCalledWith(
+			expect.objectContaining({
+				model: 'openai/gpt-6.1-terra',
+				providerOptions: {
+					openai: { reasoningEffort: 'low', promptCacheOptions: { mode: 'explicit' } },
+					gateway: { only: ['openai'] }
+				}
+			})
+		);
+	});
 
-		const settings = ToolLoopAgentMock.mock.calls[0]?.[0] as
-			{ tools?: unknown; onStepEnd?: (event: unknown) => void } | undefined;
-		expect(settings?.tools).toEqual(
-			expect.objectContaining({ validateExamfigDiagram: expect.anything() })
-		);
-		expect(aiCallMock).toHaveBeenCalledWith(
-			'generateAPStimulusSet',
-			'openai/gpt-6-luna',
-			expect.objectContaining({ mode: 'diagram' })
-		);
+	it('fails without falling back to another model when SVG generation fails', async () => {
+		generateSvgMock.mockResolvedValue({ text: '<script />' });
+		const registry = createSvgTools(['data-plot']);
+		const result = await registry.tools.describe_svg.execute({
+			description: 'Graph of rate.',
+			accessibleDescription: 'A graph.',
+			diagramType: 'data-plot'
+		});
+		expect(result).toHaveProperty('error');
+		expect(generateSvgMock).toHaveBeenCalledTimes(1);
 	});
 
 	it('rejects a stimulus when Examfig cannot render its diagram', async () => {
@@ -179,6 +201,6 @@ describe('MCQ live generation pipeline', () => {
 				mode: 'diagram',
 				stimulusQuestionsEnabled: true
 			})
-		).rejects.toThrow('Generated stimulus diagram failed validation');
+		).rejects.toThrow('Unknown generated stimulus diagram reference');
 	});
 });

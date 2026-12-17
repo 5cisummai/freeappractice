@@ -6,7 +6,6 @@ import {
 import {
 	apQuestionSchema,
 	apStimulusSetSchema,
-	apStimulusSetJsonSchema,
 	parseGeneratedApStimulusSet,
 	parseGeneratedApQuestion
 } from '#lib/question-bank/mcq/generation.server.js';
@@ -41,9 +40,6 @@ describe('apQuestionSchema OpenAI structured-output compatibility', () => {
 
 	it('keeps stimulus-set structured output strict and enforces child count', () => {
 		expect(findOpenAiOptionalPropertyPaths(apStimulusSetSchema)).toEqual([]);
-		const schema = apStimulusSetJsonSchema();
-		expect(schema.additionalProperties).toBe(false);
-		expect(JSON.stringify(schema)).not.toContain('propertyNames');
 		const child = {
 			question: 'Which trend is shown?',
 			optionA: 'A',

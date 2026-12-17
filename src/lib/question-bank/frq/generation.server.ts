@@ -1,6 +1,5 @@
 export const FRQ_GENERATION_MODEL = 'openai/gpt-6-luna';
 import { randomUUID } from 'node:crypto';
-import { zodSchema } from 'ai';
 import { z } from 'zod';
 
 import { generateText, Output } from 'ai';
@@ -73,10 +72,6 @@ const GeneratedFrqSchema = z
 	.strict();
 
 type GeneratedFrq = z.infer<typeof GeneratedFrqSchema>;
-
-export function generatedFrqJsonSchema(): ReturnType<typeof zodSchema>['jsonSchema'] {
-	return zodSchema(GeneratedFrqSchema).jsonSchema;
-}
 
 export type FrqGenerateResult = {
 	question: FrqQuestion;
@@ -330,21 +325,6 @@ async function persistFrqQuestion(
 		skippedDuplicate,
 		timing: { generationMs, persistenceMs: Date.now() - persistenceStarted }
 	};
-}
-
-export async function persistGeneratedFrqToPool(
-	course: string,
-	unit: string,
-	generated: unknown,
-	model = 'batch',
-	formatId?: string
-): Promise<FrqGenerateResult> {
-	const resolved = resolveFrqPoolRequest(course, unit?.trim() ?? '', formatId);
-	return persistFrqQuestion(
-		parseGeneratedFrq(course, resolved.storedUnit, generated, resolved.formatId),
-		0,
-		model
-	);
 }
 
 /**

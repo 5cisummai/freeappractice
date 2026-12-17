@@ -14,6 +14,7 @@ export const variables = defineEnvVars({
 			'Origin of the Free AP Notes frontend (sister product). After successful sign-in/up on this app, browsers may be redirected to this origin (validated against it in the auth forms and trusted for Better Auth callbacks/CORS). Locally http://localhost:5174; in production, the Notes domain.'
 	},
 	AI_GATEWAY_API_KEY: { schema: optional },
+	SVG_GENERATION_MODEL: { schema: optional },
 	VERCEL_OIDC_TOKEN: { schema: optional },
 	POSTHOG_PERSONAL_API_KEY: { schema: optional },
 	POSTHOG_PROJECT_ID: { schema: optional },
