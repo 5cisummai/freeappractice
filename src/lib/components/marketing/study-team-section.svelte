@@ -206,7 +206,7 @@
 		</article>
 
 		<article class="{cardClass} min-h-72 lg:col-span-5">
-			<div class="relative min-h-0 flex-1 overflow-hidden p-4 sm:p-5" aria-hidden="true">
+			<div class="relative min-h-0 flex-1 overflow-hidden p-4 sm:p-5" inert>
 				<Card.Root class="rounded-2xl border border-border/60 py-0 shadow-sm ring-0">
 					<ul class="divide-y divide-border/70">
 						{#each mockSharedSets as quiz (quiz.id)}

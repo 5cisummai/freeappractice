@@ -1,9 +1,10 @@
-import { SVG_GENERATION_MODEL } from '$app/env/private';
 import { ToolLoopAgent, type ToolSet } from 'ai';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { sanitizeGeneratedSvg } from '#lib/diagrams/svg.server.js';
 import { logger } from '#lib/server/logger.js';
+
+export const SVG_GENERATION_MODEL = 'openai/gpt-6.1-terra';
 
 const inputSchema = z.object({
 	description: z
@@ -43,10 +44,9 @@ export function createSvgTools(allowedTypes: string[]) {
 			}: z.infer<typeof inputSchema>) => {
 				if (diagramType === 'table' || !allowedTypes.includes(diagramType))
 					return { error: 'Diagram type is not allowed for this course.' };
-				const model = SVG_GENERATION_MODEL || 'openai/gpt-6.1-terra';
 				try {
 					const agent = new ToolLoopAgent({
-						model,
+						model: SVG_GENERATION_MODEL,
 						instructions:
 							'Create a standalone, original AP exam-style SVG. Return only SVG markup, no Markdown. Use a white background, clear black lines, legible non-overlapping labels, accurate axes, units and values. Include the SVG namespace and numeric width, height and viewBox. Do not include an XML declaration. Use only basic SVG shapes and text; no CSS, scripts, external resources, images, links, or foreignObject. Escape XML characters. Do not draw tables.',
 						providerOptions: {
@@ -67,7 +67,7 @@ export function createSvgTools(allowedTypes: string[]) {
 					});
 					return { reference };
 				} catch (error) {
-					logger.warn('[ai] SVG generation failed', { model, error });
+					logger.warn('[ai] SVG generation failed', { model: SVG_GENERATION_MODEL, error });
 					return {
 						error: 'SVG generation failed. Choose a text-only question or try a different diagram.'
 					};

@@ -63,7 +63,7 @@
 		class="grid min-h-[52svh] items-stretch gap-4 sm:gap-5 lg:min-h-152 lg:grid-cols-12 lg:grid-rows-2"
 	>
 		<article class="{coachCardClass} min-h-112 lg:col-span-7 lg:row-span-2 {twAnimateInViewSubtle}">
-			<div class="{wellClass} bg-background" aria-hidden="true">
+			<div class="{wellClass} bg-background" inert>
 				<CoachChatDemo />
 			</div>
 		</article>
