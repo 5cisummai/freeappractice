@@ -8,10 +8,15 @@ export type VerificationEmailRequestResult = {
 	error: string | null;
 };
 
-/** Request a verification email and return the ID used by the Resend webhook flow. */
+/**
+ * Request a verification email and return the ID used by the Resend webhook flow.
+ * `callbackURL` overrides the internal post-verification landing page (used for
+ * the validated Free AP Notes external redirect).
+ */
 export async function requestVerificationEmail(
 	email: string,
-	redirectPath?: string
+	redirectPath?: string,
+	callbackURL?: string
 ): Promise<VerificationEmailRequestResult> {
 	const deliveryId = crypto.randomUUID();
 
@@ -19,7 +24,7 @@ export async function requestVerificationEmail(
 		const { error } = await authClient.sendVerificationEmail(
 			{
 				email,
-				callbackURL: authCallbackUrlForAppPath(redirectPath)
+				callbackURL: callbackURL ?? authCallbackUrlForAppPath(redirectPath)
 			},
 			{
 				headers: { [EMAIL_DELIVERY_HEADER]: deliveryId }

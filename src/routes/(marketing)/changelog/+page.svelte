@@ -5,6 +5,22 @@
 
 	const changelog = [
 		{
+			version: '1.10.11',
+			date: 'December 15, 2026',
+			sections: [
+				{
+					title: 'Improvements',
+					items: ['Free AP Notes returns you to Notes after signing in or signing up']
+				},
+				{
+					title: 'Changes',
+					items: [
+						'Starting new full-length exams is temporarily unavailable while we prepare improvements'
+					]
+				}
+			]
+		},
+		{
 			version: '1.10.10',
 			date: 'November 24, 2026',
 			sections: [
@@ -1790,7 +1806,7 @@
 		<PublicPageHero
 			title="Changelog"
 			description="Release notes and updates for Free AP Practice."
-			meta="Last Updated: November 24, 2026"
+			meta="Last Updated: December 15, 2026"
 		/>
 
 		<div class="space-y-12 pt-8">
