@@ -1,6 +1,4 @@
 import type { PageServerLoad } from './$types';
-import { isSuperFreeBetaEnabled } from '#lib/flags.js';
 
-export const load: PageServerLoad = async ({ request }) => ({
-	superFreeBetaEnabled: await isSuperFreeBetaEnabled(request)
-});
+// Keep the homepage in free-beta mode until we are ready to show pricing again.
+export const load: PageServerLoad = () => ({ superFreeBetaEnabled: true });

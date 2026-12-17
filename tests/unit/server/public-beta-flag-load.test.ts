@@ -30,12 +30,18 @@ describe('public Super beta flag loading', () => {
 		expect(readFlag).not.toHaveBeenCalled();
 	});
 
-	it.each([true, false])('keeps the flag value (%s) on public pages that use it', async (value) => {
-		readFlag.mockResolvedValue(value);
+	it('keeps the homepage in free beta without evaluating the flag', async () => {
+		readFlag.mockResolvedValue(false);
 		const request = new Request('https://freeappractice.org');
 		expect(await homePage({ request } as Parameters<typeof homePage>[0])).toEqual({
-			superFreeBetaEnabled: value
+			superFreeBetaEnabled: true
 		});
+		expect(readFlag).not.toHaveBeenCalled();
+	});
+
+	it.each([true, false])('keeps the flag value (%s) on public pages that still use it', async (value) => {
+		readFlag.mockResolvedValue(value);
+		const request = new Request('https://freeappractice.org');
 		expect(await marketingLayout({ request } as Parameters<typeof marketingLayout>[0])).toEqual({
 			superFreeBetaEnabled: value
 		});
@@ -48,6 +54,6 @@ describe('public Super beta flag loading', () => {
 				params: { slug: 'ap-physics-1' }
 			} as Parameters<typeof practicePage>[0])
 		).toMatchObject({ superFreeBetaEnabled: value, sampleQuestions: [] });
-		expect(readFlag.mock.calls).toEqual([[request], [request], [request], [request]]);
+		expect(readFlag.mock.calls).toEqual([[request], [request], [request]]);
 	});
 });
