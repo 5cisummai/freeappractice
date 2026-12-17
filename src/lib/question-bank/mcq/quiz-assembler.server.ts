@@ -130,7 +130,8 @@ function hasStructuredStimulus(question: IQuestion): boolean {
 function hasAllowedDiagram(question: IQuestion, policy: StimulusPolicy): boolean {
 	if (!question.diagramSpec && !question.stimulus?.diagramSpec) return true;
 	const spec = question.diagramSpec ?? question.stimulus?.diagramSpec;
-	const type = typeof spec?.type === 'string' ? spec.type : '';
+	const type = spec?.type === 'svg' ? spec.diagramType : spec?.type;
+	if (typeof type !== 'string') return false;
 	if (question.stimulus?.diagramSpec) {
 		return policy.profiles.some((profile) => profile.diagramTypes.includes(type));
 	}

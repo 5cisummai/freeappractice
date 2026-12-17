@@ -5,6 +5,18 @@
 
 	const changelog = [
 		{
+			version: '1.10.12',
+			date: 'December 16, 2026',
+			sections: [
+				{
+					title: 'Improvements',
+					items: [
+						'Significantly improved the accuracy and labeling of generated graphs and scientific diagrams in practice questions'
+					]
+				}
+			]
+		},
+		{
 			version: '1.10.11',
 			date: 'December 15, 2026',
 			sections: [
@@ -1806,7 +1818,7 @@
 		<PublicPageHero
 			title="Changelog"
 			description="Release notes and updates for Free AP Practice."
-			meta="Last Updated: December 15, 2026"
+			meta="Last Updated: December 16, 2026"
 		/>
 
 		<div class="space-y-12 pt-8">

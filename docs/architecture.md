@@ -54,7 +54,7 @@ MCQ attempts, quizzes, exams, FRQ responses/grades, bookmarks, and practice sess
 
 Available operational commands in `package.json` include:
 
-- `pool:fill`, `pool:reconcile`, `pool:batch-submit`, and `pool:batch-collect` for inventory operations.
+- `pool:fill` and `pool:reconcile` for inventory operations.
 - `pool:retire` for explicit retirement, with an impact report and confirmation token.
 - `questions:preview`, `quality`, and `quality:eval` for generation previews and quality workflows.
 - `classroom:access`, `classroom:audit`, and `classroom:verify` for classroom administration and integrity checks.
