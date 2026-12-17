@@ -39,7 +39,7 @@ describe('public Super beta flag loading', () => {
 		expect(readFlag).not.toHaveBeenCalled();
 	});
 
-	it.each([true, false])('keeps the flag value (%s) on public pages that still use it', async (value) => {
+	it.each([true, false])('passes the flag value (%s) to pages that need it', async (value) => {
 		readFlag.mockResolvedValue(value);
 		const request = new Request('https://freeappractice.org');
 		expect(await marketingLayout({ request } as Parameters<typeof marketingLayout>[0])).toEqual({
