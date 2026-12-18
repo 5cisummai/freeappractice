@@ -44,11 +44,7 @@ export const GET = withAuthedHandler(
 export const POST = withAuthedHandler(
 	async (_event, userId) => {
 		const denial = await getMemoryDisclosureDenial(userId);
-		if (denial)
-			return Response.json(
-				{ error: denial.error },
-				{ status: denial.reason === 'unavailable' ? 503 : 403 }
-			);
+		if (denial) return Response.json({ error: denial.error }, { status: 403 });
 		await markMemoryDisclosureSeen(userId);
 		const profile = await getTutorProfileView(userId);
 		return Response.json({

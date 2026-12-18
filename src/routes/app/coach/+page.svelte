@@ -23,14 +23,6 @@
 			</Card.Content>
 		</Card.Root>
 	</div>
-{:else if !data.coachEnabled}
-	<div class="mx-auto max-w-2xl p-4 sm:p-8">
-		<Card.Root>
-			<Card.Content class="p-6 text-sm text-muted-foreground">
-				Pip is temporarily unavailable. Your saved profile and study plan are unaffected.
-			</Card.Content>
-		</Card.Root>
-	</div>
 {:else if !data.profile.ageConfirmedAt}
 	<div class="mx-auto max-w-2xl p-4 sm:p-8">
 		<Card.Root>

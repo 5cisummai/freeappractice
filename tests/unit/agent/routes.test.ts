@@ -16,7 +16,6 @@ const mocks = vi.hoisted(() => ({
 	resolveTutorMemoryId: vi.fn(),
 	deleteAllTutorMemories: vi.fn(),
 	deleteTutorMemory: vi.fn(),
-	isSuperMemoryEnabled: vi.fn(),
 	authorizeFeatureRequest: vi.fn(),
 	claimIdempotencyKey: vi.fn(),
 	findAudit: vi.fn()
@@ -40,9 +39,6 @@ vi.mock('#lib/agent/memory/service.server.js', async (importOriginal) => ({
 	resolveTutorMemoryId: mocks.resolveTutorMemoryId,
 	deleteAllTutorMemories: mocks.deleteAllTutorMemories,
 	deleteTutorMemory: mocks.deleteTutorMemory
-}));
-vi.mock('#lib/flags.js', () => ({
-	isSuperMemoryEnabled: mocks.isSuperMemoryEnabled
 }));
 vi.mock('#lib/agent/access.server.js', () => ({
 	authorizeFeatureRequest: mocks.authorizeFeatureRequest,
@@ -71,7 +67,6 @@ import {
 	PATCH as profilePatch
 } from '../../../src/routes/api/super/profile/+server';
 import { POST as coachActionUndoPost } from '../../../src/routes/api/coach/actions/[id]/undo/+server';
-import { POST as coachUndoPost } from '../../../src/routes/api/coach/undo/+server';
 
 const profile = {
 	ageConfirmedAt: null,
@@ -110,7 +105,6 @@ describe('Super API routes', () => {
 		]);
 		mocks.getTutorMemoryPublicId.mockResolvedValue('memory-token');
 		mocks.resolveTutorMemoryId.mockResolvedValue('mem0-secret-id');
-		mocks.isSuperMemoryEnabled.mockResolvedValue(true);
 		mocks.authorizeFeatureRequest.mockResolvedValue({ allowed: true });
 		mocks.claimIdempotencyKey.mockResolvedValue(true);
 		mocks.findAudit.mockResolvedValue([]);
@@ -134,7 +128,7 @@ describe('Super API routes', () => {
 		expect(mocks.findAudit).toHaveBeenCalledWith(1);
 	});
 
-	it('enforces Coach access and idempotency for both undo routes', async () => {
+	it('enforces Coach access and idempotency for Coach undo', async () => {
 		mocks.authorizeFeatureRequest.mockResolvedValueOnce({
 			allowed: false,
 			message: 'Forbidden',
@@ -147,8 +141,8 @@ describe('Super API routes', () => {
 		expect(mocks.claimIdempotencyKey).not.toHaveBeenCalled();
 
 		mocks.claimIdempotencyKey.mockResolvedValue(false);
-		const duplicate = await coachUndoPost(
-			event({ auditId: '0123456789abcdef01234567' }) as Parameters<typeof coachUndoPost>[0]
+		const duplicate = await coachActionUndoPost(
+			event({}, { id: '0123456789abcdef01234567' }) as Parameters<typeof coachActionUndoPost>[0]
 		);
 		expect(duplicate.status).toBe(409);
 		expect(mocks.findAudit).not.toHaveBeenCalled();

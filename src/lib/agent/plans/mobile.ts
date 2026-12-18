@@ -1,6 +1,6 @@
 import type { StudyPlanView, StudyTask } from '#lib/agent/plans/types.js';
 
-/** Native-safe practice destination. Do not treat web `practiceHref` as a native route. */
+/** Structured practice destination for study-plan API responses. */
 export type StudyTaskPracticeDestination = {
 	kind: 'practice';
 	course: string;

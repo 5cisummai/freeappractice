@@ -213,7 +213,7 @@ These routes require an active Better Auth session:
 
 | Method | Route                                    | Description                                               |
 | ------ | ---------------------------------------- | --------------------------------------------------------- |
-| `POST` | `/api/tutor/chat`, `/api/tutor/greeting` | AI tutor assistant                                        |
+| `POST` | `/api/tutor/chat`, `/api/tutor/frq` | AI tutor assistant                                        |
 | `POST` | `/api/bug-report`                        | Submit bug reports as GitHub Issues (rate-limited per IP) |
 | `GET`  | `/health`                                | Health check                                              |
 

@@ -6,7 +6,7 @@ Internal engineering reference reviewed against the working tree on 2026-11-03. 
 
 [Better Auth configuration](../src/lib/auth/server.ts) uses Neon/Drizzle for accounts and sessions. Email/password sign-in requires email verification. Passwords use bcrypt with cost 12 and application length checks. Reset and verification tokens expire after 15 minutes, password reset revokes sessions, and OAuth tokens are configured for encryption. Google sign-in and One Tap are available when configured.
 
-Web requests use session cookies; native clients can use bearer authentication. The mobile handoff exchanges a single-use code and verifier for a separate session after validating the browser session. Treat native session tokens as credentials.
+Web requests use session cookies. Treat session tokens as credentials.
 
 [Server hooks](../src/hooks.server.ts) resolve sessions except on the public paths listed in [request policy](../src/lib/server/request-policy.server.ts). Authenticated API helpers reuse the resolved identity or perform their own lookup. Authorization remains a domain/route responsibility: a valid session alone does not establish ownership or Super access.
 

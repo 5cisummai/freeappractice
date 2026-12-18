@@ -5,7 +5,10 @@ const mocks = vi.hoisted(() => ({
 	getAssistantFeaturesEnabledForRequest: vi.fn(),
 	resolveTutorQuestion: vi.fn(),
 	limitGenericTutor: vi.fn(),
-	createTutorStreamResponse: vi.fn(),
+	streamText: vi.fn(),
+	convertToModelMessages: vi.fn(),
+	toUIMessageStream: vi.fn(),
+	createUIMessageStreamResponse: vi.fn(),
 	getFrqQuestionById: vi.fn(),
 	getFrqCourseProfile: vi.fn(),
 	getFrqAttemptForUser: vi.fn(),
@@ -24,13 +27,18 @@ vi.mock('#lib/users/assistant-preferences.server.js', () => ({
 vi.mock('#lib/tutor/service.server.js', () => ({
 	resolveTutorQuestion: mocks.resolveTutorQuestion,
 	buildMcqTutorSystem: vi.fn(() => 'system'),
-	buildFrqTutorSystem: vi.fn(() => 'system')
+	buildFrqTutorSystem: vi.fn(() => 'system'),
+	TUTOR_MODEL: 'test-model'
 }));
 vi.mock('#lib/tutor/rate-limit.server.js', () => ({
 	limitGenericTutor: mocks.limitGenericTutor
 }));
-vi.mock('#lib/tutor/chat-response.server.js', () => ({
-	createTutorStreamResponse: mocks.createTutorStreamResponse
+vi.mock('ai', async (importOriginal) => ({
+	...(await importOriginal<typeof import('ai')>()),
+	streamText: mocks.streamText,
+	convertToModelMessages: mocks.convertToModelMessages,
+	toUIMessageStream: mocks.toUIMessageStream,
+	createUIMessageStreamResponse: mocks.createUIMessageStreamResponse
 }));
 vi.mock('#lib/question-bank/frq/model.server.js', () => ({
 	getFrqQuestionById: mocks.getFrqQuestionById
@@ -45,7 +53,7 @@ vi.mock('#lib/question-bank/frq/gate.server.js', () => ({
 	requireFrqPracticeEnabled: mocks.requireFrqPracticeEnabled
 }));
 vi.mock('#lib/server/posthog.js', () => ({ capturePostHogServerEvent: vi.fn() }));
-vi.mock('#lib/server/logger.js', () => ({ logger: { error: vi.fn() } }));
+vi.mock('#lib/server/logger.js', () => ({ logger: { error: vi.fn(), aiCall: vi.fn(() => vi.fn()) } }));
 
 import { POST as tutorChatPost } from '../../../src/routes/api/tutor/chat/+server';
 import { POST as tutorFrqPost } from '../../../src/routes/api/tutor/frq/+server';
@@ -72,10 +80,47 @@ beforeEach(() => {
 	mocks.getAssistantFeaturesEnabledForRequest.mockResolvedValue(true);
 	mocks.limitGenericTutor.mockResolvedValue({ allowed: true, retryAt: null });
 	mocks.requireFrqPracticeEnabled.mockResolvedValue(null);
-	mocks.createTutorStreamResponse.mockResolvedValue(new Response(null, { status: 200 }));
+	mocks.streamText.mockReturnValue({ stream: new ReadableStream() });
+	mocks.convertToModelMessages.mockResolvedValue([]);
+	mocks.createUIMessageStreamResponse.mockReturnValue(new Response(null, { status: 200 }));
 });
 
 describe('generic tutor routes', () => {
+	it.each([
+		['MCQ', tutorChatPost],
+		['FRQ', tutorFrqPost]
+	] as const)('rejects disabled assistant access for %s', async (_kind, post) => {
+		mocks.getAssistantFeaturesEnabledForRequest.mockResolvedValue(false);
+		const response = await post({
+			request: new Request('https://app.test/api/tutor/chat', { method: 'POST' }),
+			locals: {}
+		} as Parameters<typeof tutorChatPost>[0]);
+		expect(response.status).toBe(403);
+		expect(mocks.limitGenericTutor).not.toHaveBeenCalled();
+	});
+
+	it.each([
+		['MCQ', tutorChatPost],
+		['FRQ', tutorFrqPost]
+	] as const)('returns 429 before streaming for %s', async (kind, post) => {
+		mocks.resolveTutorQuestion.mockResolvedValue({
+			question: 'Q', correctAnswer: 'A', explanation: 'E', course: 'AP Biology', unit: 'Unit 1'
+		});
+		mocks.getFrqQuestionById.mockResolvedValue({ course: 'AP Biology', unit: 'Unit 1' });
+		mocks.getFrqCourseProfile.mockReturnValue({});
+		mocks.limitGenericTutor.mockResolvedValue({ allowed: false, retryAt: null });
+		const response = await post({
+			request: new Request('https://app.test/api/tutor/chat', {
+				method: 'POST',
+				body: JSON.stringify({ questionId, messages: tutorMessages }),
+				headers: { 'content-type': 'application/json' }
+			}),
+			locals: {}
+		} as Parameters<typeof tutorChatPost>[0]);
+		expect(response.status, kind).toBe(429);
+		expect(mocks.streamText).not.toHaveBeenCalled();
+	});
+
 	it('rejects Super Agent bodies on /api/tutor/chat', async () => {
 		const response = await tutorChatPost({
 			request: new Request('https://app.test/api/tutor/chat', {
@@ -87,7 +132,7 @@ describe('generic tutor routes', () => {
 		} as Parameters<typeof tutorChatPost>[0]);
 
 		expect(response.status).toBe(400);
-		expect(mocks.createTutorStreamResponse).not.toHaveBeenCalled();
+		expect(mocks.streamText).not.toHaveBeenCalled();
 	});
 
 	it('rejects Super Agent bodies on /api/tutor/frq', async () => {
@@ -107,7 +152,7 @@ describe('generic tutor routes', () => {
 		} as Parameters<typeof tutorFrqPost>[0]);
 
 		expect(response.status).toBe(400);
-		expect(mocks.createTutorStreamResponse).not.toHaveBeenCalled();
+		expect(mocks.streamText).not.toHaveBeenCalled();
 	});
 
 	it('accepts generic tutor chat bodies', async () => {
@@ -136,7 +181,7 @@ describe('generic tutor routes', () => {
 		} as Parameters<typeof tutorChatPost>[0]);
 
 		expect(response.status).toBe(200);
-		expect(mocks.createTutorStreamResponse).toHaveBeenCalled();
+		expect(mocks.streamText).toHaveBeenCalled();
 	});
 });
 
@@ -163,8 +208,8 @@ describe('standard tutoring for every plan', () => {
 		} as Parameters<typeof tutorChatPost>[0]);
 		expect(response.status).toBe(200);
 		expect(mocks.limitGenericTutor).toHaveBeenCalledWith(expect.any(Request), 'user-1');
-		expect(mocks.createTutorStreamResponse.mock.calls[0][0]).not.toHaveProperty(
-			'personalizationContext'
+		expect(mocks.streamText).toHaveBeenCalledWith(
+			expect.objectContaining({ instructions: 'system', maxOutputTokens: 500 })
 		);
 	});
 	it.each(['free', 'super'])('uses standard FRQ tutoring for a %s user', async (plan) => {
@@ -179,8 +224,8 @@ describe('standard tutoring for every plan', () => {
 			locals: { planAccess: Promise.resolve({ plan }) }
 		} as Parameters<typeof tutorFrqPost>[0]);
 		expect(response.status).toBe(200);
-		expect(mocks.createTutorStreamResponse.mock.calls[0][0]).not.toHaveProperty(
-			'personalizationContext'
+		expect(mocks.streamText).toHaveBeenCalledWith(
+			expect.objectContaining({ instructions: 'system', maxOutputTokens: 500 })
 		);
 	});
 });

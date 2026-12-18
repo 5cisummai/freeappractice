@@ -531,35 +531,6 @@
 				}
 			}
 		},
-		"/api/tutor/greeting": {
-			"post": {
-				"tags": ["tutor"],
-				"summary": "Get an AI tutor greeting for a question",
-				"description": "Public endpoint. Authentication is optional.",
-				"requestBody": {
-					"required": true,
-					"content": {
-						"application/json": {
-							"schema": {
-								"type": "object",
-								"required": ["questionId"],
-								"properties": {
-									"questionId": { "type": "string", "format": "uuid" }
-								}
-							}
-						}
-					}
-				},
-				"responses": {
-					"200": { "description": "Greeting message" },
-					"400": { "description": "Invalid request" },
-					"403": { "description": "Assistant features disabled for this account" },
-					"404": { "description": "Question not found" },
-					"429": { "description": "Rate limited" },
-					"500": { "description": "Greeting failed (may include fallback message)" }
-				}
-			}
-		},
 		"/api/tutor/frq": {
 			"post": {
 				"tags": ["tutor"],
@@ -631,49 +602,11 @@
 				}
 			}
 		},
-		"/api/coach/undo": {
-			"post": {
-				"tags": ["coach"],
-				"summary": "Undo a Coach action",
-				"security": [{ "sessionCookie": [] }],
-				"parameters": [
-					{
-						"name": "Idempotency-Key",
-						"in": "header",
-						"required": true,
-						"schema": { "type": "string", "maxLength": 200 }
-					}
-				],
-				"requestBody": {
-					"required": true,
-					"content": {
-						"application/json": {
-							"schema": {
-								"type": "object",
-								"required": ["auditId"],
-								"properties": {
-									"auditId": { "type": "string" }
-								}
-							}
-						}
-					}
-				},
-				"responses": {
-					"200": { "description": "Change undone" },
-					"400": { "description": "Invalid undo request or missing idempotency key" },
-					"401": { "description": "Not authenticated" },
-					"403": { "description": "Coach is not available for this account" },
-					"404": { "description": "Coach change was not found" },
-					"409": { "description": "Undo already requested" },
-					"503": { "description": "Undo temporarily unavailable" }
-				}
-			}
-		},
 		"/api/coach/actions/{id}/undo": {
 			"post": {
 				"tags": ["coach"],
 				"summary": "Undo a Coach action by id",
-				"description": "Alias of POST /api/coach/undo with auditId taken from the path.",
+				"description": "Undo a Coach action using its audit ID.",
 				"security": [{ "sessionCookie": [] }],
 				"parameters": [
 					{

@@ -1,15 +1,8 @@
 import type { RequestEvent } from '@sveltejs/kit';
-import { isSuperCoachEnabled, isSuperMemoryEnabled } from '#lib/flags.js';
 import { getAssistantFeaturesEnabledForRequest } from '#lib/users/assistant-preferences.server.js';
 import { hasPaidCapability, type PaidCapability, type PlanAccess } from '#lib/billing/types.js';
 import { type TutorProfileView } from '#lib/agent/personalization/types.js';
 export type SuperFeature = 'coach' | 'studyPlans' | 'memory';
-
-const FEATURE_FLAGS: Partial<Record<SuperFeature, () => Promise<boolean>>> = {
-	coach: isSuperCoachEnabled,
-	studyPlans: isSuperCoachEnabled,
-	memory: isSuperMemoryEnabled
-};
 
 const FEATURE_CAPABILITIES: Record<SuperFeature, PaidCapability> = {
 	coach: 'coach',
@@ -28,7 +21,7 @@ export type FeatureAccessDecision =
 	| {
 			allowed: false;
 			status: 403 | 503;
-			code: 'feature_disabled' | 'assistant_disabled' | 'subscription_required' | 'age_required';
+			code: 'assistant_disabled' | 'subscription_required' | 'age_required';
 			message: string;
 	  };
 
@@ -74,22 +67,12 @@ export function getAgeConfirmedAtForRequest(
 	));
 }
 
-/** Resolve request-path access in flag, plan, and age order. */
+/** Resolve request-path access in preferences, plan, and age order. */
 export async function authorizeFeatureRequest(
 	event: Pick<RequestEvent, 'locals'>,
 	userId: string,
 	feature: SuperFeature
 ): Promise<FeatureAccessDecision> {
-	const flag = FEATURE_FLAGS[feature];
-	if (flag && !(await flag())) {
-		return {
-			allowed: false,
-			status: 503,
-			code: 'feature_disabled',
-			message: featureUnavailableMessage(feature)
-		};
-	}
-
 	if (
 		feature !== 'memory' &&
 		!(await getAssistantFeaturesEnabledForRequest(event.locals, userId))
@@ -127,10 +110,4 @@ export async function authorizeFeatureRequest(
 		planAccess,
 		profile: await getTutorProfileViewForRequest(event.locals, userId)
 	};
-}
-
-function featureUnavailableMessage(feature: SuperFeature): string {
-	if (feature === 'coach' || feature === 'studyPlans') return 'Pip is temporarily unavailable.';
-	if (feature === 'memory') return 'Tutor memory is temporarily unavailable.';
-	return 'Pip is temporarily unavailable.';
 }

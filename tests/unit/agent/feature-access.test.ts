@@ -1,8 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
-	isSuperCoachEnabled: vi.fn(),
-	isSuperMemoryEnabled: vi.fn(),
 	getPlanAccess: vi.fn(),
 	getStripeClient: vi.fn(() => null),
 	getTutorProfileView: vi.fn(),
@@ -10,10 +8,6 @@ const mocks = vi.hoisted(() => ({
 	getAssistantFeaturesEnabledForRequest: vi.fn()
 }));
 
-vi.mock('#lib/flags.js', () => ({
-	isSuperCoachEnabled: mocks.isSuperCoachEnabled,
-	isSuperMemoryEnabled: mocks.isSuperMemoryEnabled
-}));
 vi.mock('#lib/billing/subscriptions.server.js', () => ({
 	getPlanAccess: mocks.getPlanAccess,
 	getStripeClient: mocks.getStripeClient
@@ -35,8 +29,6 @@ const profile = {
 describe('authorizeFeatureRequest', () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
-		mocks.isSuperCoachEnabled.mockResolvedValue(true);
-		mocks.isSuperMemoryEnabled.mockResolvedValue(true);
 		mocks.getPlanAccess.mockResolvedValue({
 			plan: 'super',
 			accessReason: 'subscription'
@@ -44,18 +36,6 @@ describe('authorizeFeatureRequest', () => {
 		mocks.getTutorProfileView.mockResolvedValue(profile);
 		mocks.getAgeConfirmedAt.mockResolvedValue(new Date(profile.ageConfirmedAt));
 		mocks.getAssistantFeaturesEnabledForRequest.mockResolvedValue(true);
-	});
-
-	it('checks the kill switch before billing', async () => {
-		mocks.isSuperCoachEnabled.mockResolvedValue(false);
-		const result = await authorizeFeatureRequest({ locals: {} }, 'user-1', 'coach');
-
-		expect(result).toMatchObject({
-			allowed: false,
-			status: 503,
-			code: 'feature_disabled'
-		});
-		expect(mocks.getPlanAccess).not.toHaveBeenCalled();
 	});
 
 	it('denies unpaid access without reading the profile', async () => {

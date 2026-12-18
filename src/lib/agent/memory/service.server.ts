@@ -15,7 +15,6 @@ import {
 	isGatewayCredentialConfigured,
 	requireGatewayCredential
 } from '#lib/server/gateway-credentials.server.js';
-import { isSuperMemoryEnabled } from '#lib/flags.js';
 import { MAX_TUTOR_MEMORY_EXCHANGE_CHARS } from '#lib/agent/request.js';
 import { getMem0UserId, getTutorProfileView } from '#lib/agent/personalization/profile.server.js';
 import { installNeonHttpPGVector } from '#lib/agent/memory/neon-http-pgvector.server.js';
@@ -58,9 +57,6 @@ function getTutorMemoryFilters(userId: string): Record<string, string> {
 
 /** Opaque per-user token used by the UI instead of exposing Mem0's memory identifier. */
 export async function getMemoryDisclosureDenial(userId: string) {
-	if (!(await isSuperMemoryEnabled())) {
-		return { error: 'Tutor memory is temporarily unavailable.', reason: 'unavailable' } as const;
-	}
 	const profile = await getTutorProfileView(userId);
 	if (!profile.ageConfirmedAt) {
 		return {
@@ -148,7 +144,7 @@ export function isTutorMemoryConfigured(): boolean {
 }
 
 export async function isTutorMemoryAvailable(): Promise<boolean> {
-	return getMemoryClient() !== null && (await isSuperMemoryEnabled());
+	return getMemoryClient() !== null;
 }
 
 function toTutorMemory(memory: {
@@ -179,7 +175,7 @@ export async function searchTutorMemories(
 	loadedProfile?: TutorProfileView
 ): Promise<TutorMemory[]> {
 	const client = getMemoryClient();
-	if (!client || !query.trim() || !(await isSuperMemoryEnabled())) return [];
+	if (!client || !query.trim()) return [];
 	const profile = loadedProfile ?? (await getTutorProfileView(userId));
 	if (!profile.memoryEnabled || !profile.memoryDisclosureSeenAt) return [];
 	const mem0UserId = await getMem0UserId(userId);
@@ -198,7 +194,7 @@ export async function addTutorMemoryExchange(
 	options?: { surface?: 'tutor' | 'coach' }
 ): Promise<boolean> {
 	const client = getMemoryClient();
-	if (!client || !(await isSuperMemoryEnabled())) return false;
+	if (!client) return false;
 	const profile = await getTutorProfileView(userId);
 	if (!profile.memoryEnabled || !profile.memoryDisclosureSeenAt) return false;
 	const mem0UserId = await getMem0UserId(userId);

@@ -4,7 +4,6 @@ import { tool } from 'ai';
 import { z } from 'zod';
 import { getNeonDatabase } from '#lib/server/neon/db.js';
 import { coachImages } from '#lib/server/neon/schema.js';
-import { isCoachImagesEnabled } from '#lib/flags.js';
 import { COACH_IMAGE_TYPES, coachImageId, coachImageUrl } from '#lib/agent/attachments/images.js';
 import {
 	CoachImageError,
@@ -49,7 +48,6 @@ export async function getOwnedCoachImage(userId: string, id: string, conversatio
 }
 
 export async function coachImageManifest(userId: string, conversationId: string): Promise<string> {
-	if (!(await isCoachImagesEnabled())) return '';
 	const rows = await getNeonDatabase()
 		.select({ id: coachImages.id, createdAt: coachImages.createdAt })
 		.from(coachImages)
@@ -78,8 +76,6 @@ export async function prepareCoachImageParts(
 		.map((part) => ({ type: 'text', text: part.text as string }));
 	let upload: { id: string; bytes: Buffer } | undefined;
 	if (files.length) {
-		if (!(await isCoachImagesEnabled()))
-			throw new CoachImageError('Coach file input is currently unavailable.');
 		const file = files[0];
 		const existingId = coachImageId(file.url);
 		const textMediaType = resolveCoachTextMediaType({
@@ -206,7 +202,6 @@ export function inspectCoachImageTool(userId: string, conversationId?: string) {
 		execute: async ({ imageId }, { toolCallId }) => {
 			if (
 				!conversationId ||
-				!(await isCoachImagesEnabled()) ||
 				!(await getOwnedCoachImage(userId, imageId, conversationId))
 			)
 				return { imageId, available: false };

@@ -57,10 +57,6 @@ export const tutorChatRequestSchema = z
 
 export type TutorChatRequest = z.infer<typeof tutorChatRequestSchema>;
 
-export const tutorGreetingRequestSchema = z.object({ questionId: z.string().uuid() }).strict();
-
-export type TutorGreetingRequest = z.infer<typeof tutorGreetingRequestSchema>;
-
 export const frqTutorChatRequestSchema = z
 	.object({
 		questionId: z.string().uuid(),

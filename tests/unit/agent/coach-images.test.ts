@@ -8,10 +8,8 @@ const mocks = vi.hoisted(() => ({
 	updated: vi.fn(),
 	read: vi.fn(),
 	remove: vi.fn(),
-	enabled: true,
 	query: null as unknown
 }));
-vi.mock('#lib/flags.js', () => ({ isCoachImagesEnabled: async () => mocks.enabled }));
 vi.mock('#lib/server/neon/db.js', () => ({
 	getNeonDatabase: () => ({
 		select: () => ({
@@ -65,7 +63,6 @@ function textFile(text: string, mediaType = 'text/plain', filename = 'note.txt')
 beforeEach(() => {
 	vi.clearAllMocks();
 	mocks.rows = [];
-	mocks.enabled = true;
 });
 
 describe('Coach image validation', () => {
@@ -225,12 +222,8 @@ describe('Coach image history and access', () => {
 			value: [{ type: 'image-data', data: 'cGl4ZWxz' }]
 		});
 	});
-	it('denies inspection when missing or disabled', async () => {
+	it('denies inspection when missing', async () => {
 		const imageTool = inspectCoachImageTool('user', 'chat');
-		expect(
-			await imageTool.execute!({ imageId: id }, { toolCallId: 'call', messages: [], context: {} })
-		).toEqual({ imageId: id, available: false });
-		mocks.enabled = false;
 		expect(
 			await imageTool.execute!({ imageId: id }, { toolCallId: 'call', messages: [], context: {} })
 		).toEqual({ imageId: id, available: false });

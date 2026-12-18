@@ -4,12 +4,11 @@ Reviewed against the working tree on 2026-11-03. This document describes the mai
 
 ## Application structure
 
-Free AP Practice is a Bun/TypeScript application built with SvelteKit, Svelte 5, and Tailwind CSS, deployed to Vercel. Web pages and mobile HTTP APIs share domain functions. Neon PostgreSQL is the application database, accessed through Drizzle and the Neon HTTP adapter.
+Free AP Practice is a Bun/TypeScript application built with SvelteKit, Svelte 5, and Tailwind CSS, deployed to Vercel. Web pages and HTTP APIs share domain functions. Neon PostgreSQL is the application database, accessed through Drizzle and the Neon HTTP adapter.
 
 ```mermaid
 flowchart TD
     Web[Web pages] --> Routes[SvelteKit loaders, actions, and API routes]
-    Mobile[Mobile client] --> Routes
     Routes --> Auth[Better Auth and access checks]
     Routes --> Domains[Domain functions]
     Domains --> Neon[(Neon PostgreSQL)]
@@ -24,8 +23,8 @@ flowchart TD
 | Location                | Responsibility                                                                                           |
 | ----------------------- | -------------------------------------------------------------------------------------------------------- |
 | `src/routes`            | Marketing pages, authenticated product pages, loaders, actions, APIs, and cron/webhook entry points      |
-| `src/lib/auth`          | Better Auth, session helpers, and mobile sign-in handoff |
-| `src/lib/catalog`       | Course data, source provenance, practice pages, and mobile catalog views                                 |
+| `src/lib/auth`          | Better Auth and session helpers |
+| `src/lib/catalog`       | Course data, source provenance, and practice pages                                 |
 | `src/lib/question-bank` | MCQ/FRQ inventory, serving, generation, refill, and quality review                                       |
 | `src/lib/grading/frq`   | FRQ submissions and grading                                                                              |
 | `src/lib/users`         | Profiles, attempts, practice sessions, progress, history, and practice context                           |
@@ -34,13 +33,13 @@ flowchart TD
 | `src/lib/billing`       | Super access, subscriptions, grants, and billing maintenance                                             |
 | `src/lib/server/neon`   | Database adapter and Drizzle schemas                                                                     |
 
-Domain functions enforce business rules and resource permissions and access Drizzle directly. Route wrappers resolve identity, parse inputs, map outcomes to HTTP/form responses, and handle cookies, streaming, and request analytics. Keep ordinary domain functions independent of a SvelteKit request event where practical. See the [web/mobile business logic map](mobile-business-logic-map.md) for the detailed endpoint inventory.
+Domain functions enforce business rules and resource permissions and access Drizzle directly. Route wrappers resolve identity, parse inputs, map outcomes to HTTP/form responses, and handle cookies, streaming, and request analytics. Keep ordinary domain functions independent of a SvelteKit request event where practical.
 
 ## Requests and identity
 
-[Server hooks](../src/hooks.server.ts) compose Sentry, Vercel Flags, the PostHog proxy, session resolution, API rate limiting, account age gates, response headers, and request logging. Better Auth supports web sessions and bearer authentication for native clients. The mobile handoff exchanges a single-use code plus verifier for a separate session, allowing native sign-out without ending the browser session.
+[Server hooks](../src/hooks.server.ts) compose Sentry, Vercel Flags, the PostHog proxy, session resolution, API rate limiting, account age gates, response headers, and request logging. Better Auth supports web sessions using cookies.
 
-[Request policy](../src/lib/server/request-policy.server.ts) skips eager session lookup for public marketing GETs, the public course catalog, email-delivery status reads, Resend webhooks, and anonymous MCQ POSTs at `/api/question` and `/api/questions/batch`. The MCQ POSTs and Resend webhook also skip the global API limiter. Route-level authentication and authorization still apply where required; authenticated route helpers can resolve a session when hooks skipped lookup.
+[Request policy](../src/lib/server/request-policy.server.ts) skips eager session lookup for public marketing GETs, email-delivery status reads, Resend webhooks, and anonymous MCQ POSTs at `/api/question` and `/api/questions/batch`. The MCQ POSTs and Resend webhook also skip the global API limiter. Route-level authentication and authorization still apply where required; authenticated route helpers can resolve a session when hooks skipped lookup.
 
 Account surfaces require a stored 13+ confirmation, with explicit onboarding/auth exemptions. The app layout handles authenticated navigation and onboarding. API responses passing through the hook receive private, no-store cache headers; the public homepage has separate CDN caching rules. Inspect hooks before relying on an endpoint's cache behavior.
 

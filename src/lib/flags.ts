@@ -133,7 +133,3 @@ async function readSuperKillSwitch(feature: ReturnType<typeof superKillSwitch>):
 }
 
 export const isSuperCheckoutEnabled = () => readSuperKillSwitch(superCheckoutEnabled);
-// Established features are always enabled; billing and authorization still apply.
-export const isSuperCoachEnabled = async (): Promise<boolean> => true;
-export const isSuperMemoryEnabled = async (): Promise<boolean> => true;
-export const isCoachImagesEnabled = async (): Promise<boolean> => true;

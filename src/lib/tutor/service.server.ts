@@ -1,7 +1,5 @@
 export const TUTOR_MODEL = 'openai/gpt-6-luna';
-import { generateText } from 'ai';
 
-import { logger } from '#lib/server/logger.js';
 import type { FrqAttemptView, FrqQuestion } from '#lib/question-bank/frq/types.js';
 import { getQuestionById, type StoredQuestion } from '#lib/question-bank/mcq/repository.server.js';
 import { DEMO_TUTOR_QUESTION, isDemoTutorQuestionId } from '#lib/tutor/demo-question.js';
@@ -85,22 +83,4 @@ export function buildFrqTutorSystem(opts: {
 	]
 		.filter(Boolean)
 		.join('\n');
-}
-
-export async function getGreeting(question: string): Promise<string> {
-	const doneAiCall = logger.aiCall('getGreeting', TUTOR_MODEL);
-	try {
-		const { text, usage } = await generateText({
-			model: TUTOR_MODEL,
-			instructions:
-				'Your name is Tutor. You are a friendly AP exam tutor. Greet the student and let them know you can help them understand the current question. Keep it very brief (1-2 sentences). NEVER give the answer to the question, but guide the student to think critically.',
-			messages: [{ role: 'user', content: `The current question is: ${question}` }],
-			maxOutputTokens: 150
-		});
-		doneAiCall({ completionTokens: usage.outputTokens });
-		return text || "Hi! I'm here to help you understand this question.";
-	} catch (err) {
-		logger.error('[ai] getGreeting failed', { model: TUTOR_MODEL, error: err });
-		throw err;
-	}
 }

@@ -61,7 +61,6 @@
 	let sessionId = $state('');
 	let conversationId = $state('');
 	let input = $state('');
-	let imageInputEnabled = $state(false);
 	let attachments = $state<PromptInput.PromptInputAttachmentData[]>([]);
 	let approving = $state(false);
 	let lastUsageWarning = $state<number | null>(null);
@@ -239,12 +238,6 @@
 	});
 
 	onMount(() => {
-		void apiFetch('/api/coach/images')
-			.then(readJsonOrNull)
-			.then((result) => {
-				imageInputEnabled = Boolean((result as { enabled?: boolean } | null)?.enabled);
-			})
-			.catch(() => undefined);
 		clientReady = true;
 		const url = new URL(window.location.href);
 		const query = url.searchParams.get('q')?.trim() ?? '';
@@ -494,7 +487,7 @@
 		try {
 			await coach.sendMessage({
 				text: message,
-				...(imageInputEnabled && files?.length ? { files } : {})
+				...(files?.length ? { files } : {})
 			});
 			attachments = [];
 		} catch (error) {
@@ -743,7 +736,6 @@
 						{sessionId}
 						{streaming}
 						pendingQuestion={Boolean(pendingCoachQuestion)}
-						{imageInputEnabled}
 						status={coach.status}
 						{send}
 						onStop={() => void coach.stop()}

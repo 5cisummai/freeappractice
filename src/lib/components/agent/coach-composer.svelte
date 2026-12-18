@@ -42,7 +42,6 @@
 		sessionId,
 		streaming,
 		pendingQuestion,
-		imageInputEnabled,
 		status,
 		send,
 		onStop
@@ -55,7 +54,6 @@
 		sessionId: string;
 		streaming: boolean;
 		pendingQuestion: boolean;
-		imageInputEnabled: boolean;
 		status: ChatStatus;
 		send: (text: string, files?: FileUIPart[]) => Promise<void>;
 		onStop: () => void;
@@ -70,7 +68,7 @@
 			!pendingQuestion &&
 			(input.trim().length > 0 ||
 				selectedCoachActionIds.length > 0 ||
-				(imageInputEnabled && attachments.length > 0))
+				attachments.length > 0)
 	);
 	const coachActionIcons: Record<CoachComposerActionId, Component> = {
 		'study-next': asIcon(BookOpenIcon),
@@ -145,8 +143,8 @@
 		if (!dictating) return send(text, files);
 	}}
 	bind:attachments
-	accept={imageInputEnabled ? COACH_ATTACHMENT_ACCEPT : 'application/x-disabled'}
-	maxFiles={imageInputEnabled ? 1 : 0}
+	accept={COACH_ATTACHMENT_ACCEPT}
+	maxFiles={1}
 	maxFileSize={COACH_ATTACHMENT_MAX_BYTES}
 	onError={({ message }) => toast.error(message)}
 	clearOnSubmit={false}
@@ -199,7 +197,7 @@
 					sideOffset={8}
 					class="w-[min(18rem,calc(100vw-2rem))] p-1"
 				>
-					{#if imageInputEnabled}<PromptInput.ActionAddAttachments label="Add file" />{/if}
+					<PromptInput.ActionAddAttachments label="Add file" />
 					{#each ['physics-sim', 'study-plan'] as const as actionId (actionId)}
 						{@const Icon = coachActionIcons[actionId]}
 						{@const selected = selectedCoachActionIds.includes(actionId)}
