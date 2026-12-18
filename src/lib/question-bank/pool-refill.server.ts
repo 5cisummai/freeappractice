@@ -752,11 +752,11 @@ async function releaseLeasesGenerated(
 			last_success_at = ${now},
 			next_attempt_at = CASE
 				WHEN incoming."observedCount" >= target.target THEN NULL
-				ELSE ${now}
+				ELSE ${now}::timestamptz
 			END,
 			requested_at = CASE
 				WHEN incoming."observedCount" >= target.target THEN incoming."requestedAt"
-				ELSE ${now}
+				ELSE ${now}::timestamptz
 			END,
 			generated_count = target.generated_count + incoming."generatedDelta",
 			updated_at = ${now}
