@@ -1,4 +1,5 @@
-import { getUnitsForCourse } from '#lib/catalog/courses.js';
+import { STANDALONE_SVG_DIAGRAM_TYPES } from '#lib/question-bank/mcq/diagram-prompt.js';
+import { getUnitsForCourse, isMcqPracticeCourse } from '#lib/catalog/courses.js';
 import { requestPoolRefill } from '#lib/question-bank/pool-refill-queue.server.js';
 import { resolveQuestionMainTopic } from '#lib/question-bank/main-topic.js';
 import {
@@ -128,14 +129,28 @@ function hasStructuredStimulus(question: IQuestion): boolean {
 }
 
 function hasAllowedDiagram(question: IQuestion, policy: StimulusPolicy): boolean {
-	if (!question.diagramSpec && !question.stimulus?.diagramSpec) return true;
-	const spec = question.diagramSpec ?? question.stimulus?.diagramSpec;
-	const type = spec?.type === 'svg' ? spec.diagramType : spec?.type;
-	if (typeof type !== 'string') return false;
-	if (question.stimulus?.diagramSpec) {
-		return policy.profiles.some((profile) => profile.diagramTypes.includes(type));
+	const stimulusSpec = question.stimulus?.diagramSpec;
+	if (stimulusSpec) {
+		const type = stimulusSpec.type === 'svg' ? stimulusSpec.diagramType : stimulusSpec.type;
+		return (
+			typeof type === 'string' &&
+			policy.profiles.some((profile) => profile.diagramTypes.includes(type))
+		);
 	}
-	return policy.allowDiscreteDiagrams && policy.allowedDiscreteDiagramTypes.includes(type);
+	const spec = question.diagramSpec;
+	if (!spec) return true;
+	if (spec.type === 'svg') {
+		return (
+			isMcqPracticeCourse(question.course) &&
+			typeof spec.diagramType === 'string' &&
+			STANDALONE_SVG_DIAGRAM_TYPES.includes(spec.diagramType)
+		);
+	}
+	return (
+		policy.allowDiscreteDiagrams &&
+		typeof spec.type === 'string' &&
+		policy.allowedDiscreteDiagramTypes.includes(spec.type)
+	);
 }
 
 function buildBlocks(
@@ -149,7 +164,7 @@ function buildBlocks(
 	for (const question of questions) {
 		if (
 			globalFlagEnabled &&
-			(question.diagramSpec || question.hasDiagram) &&
+			(question.diagramSpec || question.hasDiagram || question.stimulus?.diagramSpec) &&
 			!hasAllowedDiagram(question, policy)
 		)
 			continue;

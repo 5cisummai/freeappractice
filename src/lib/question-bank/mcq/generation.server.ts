@@ -21,7 +21,10 @@ import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { AP_DATA } from '#lib/catalog/courses.js';
 
-import { SVG_DIAGRAM_INSTRUCTIONS } from '#lib/question-bank/mcq/diagram-prompt.js';
+import {
+	STANDALONE_SVG_DIAGRAM_TYPES,
+	SVG_DIAGRAM_INSTRUCTIONS
+} from '#lib/question-bank/mcq/diagram-prompt.js';
 
 import { createSvgTools } from '#lib/question-bank/mcq/diagram-tools.server.js';
 import { validateExamfigDiagram } from '#lib/diagrams/validation.server.js';
@@ -264,9 +267,7 @@ export function buildMcqGenerationPrompt(opts: {
 
 	const diagramSection = !diagramsEnabled
 		? '\nDo not include a diagram; set diagram to null.'
-		: `\n${SVG_DIAGRAM_INSTRUCTIONS}\nAllowed diagram types: ${getStimulusPolicy(course)
-				.allowedDiscreteDiagramTypes.filter((type) => type !== 'table')
-				.join(', ')}.`;
+		: `\n${SVG_DIAGRAM_INSTRUCTIONS}\nAllowed diagram types: ${STANDALONE_SVG_DIAGRAM_TYPES.join(', ')}.`;
 
 	const systemPrompt = `You are an independent AP-aligned practice question writer. Create one original, high-quality practice question for the requested AP course and unit. Do not reproduce or closely imitate any official question, passage, stimulus, rubric, or scoring guidance.
 
@@ -377,7 +378,7 @@ async function generateAPQuestionBody(opts: {
 	const diagramsEnabled = opts.diagramsEnabled === true;
 	const { system, user } = buildMcqGenerationPrompt({ ...opts, diagramsEnabled });
 
-	const svgTools = createSvgTools(getStimulusPolicy(opts.course).allowedDiscreteDiagramTypes);
+	const svgTools = createSvgTools(STANDALONE_SVG_DIAGRAM_TYPES);
 	const result = await generateMcqObject({
 		callName: 'generateAPQuestion',
 		model: MCQ_GENERATION_MODEL,

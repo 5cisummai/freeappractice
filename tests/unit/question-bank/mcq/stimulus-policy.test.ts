@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { getUnitsForCourse } from '#lib/catalog/courses.js';
 import {
 	getStimulusPolicy,
 	getSupportedStimulusCourseNames,
@@ -6,7 +7,7 @@ import {
 } from '#lib/question-bank/mcq/stimulus-policy.js';
 
 describe('stimulus pilot policy', () => {
-	it('defines the five pilot courses with conservative profiles', () => {
+	it('enables diagrams and stimulus sets in every unit of the five supported courses', () => {
 		expect(getSupportedStimulusCourseNames()).toEqual([
 			'AP Biology',
 			'AP Chemistry',
@@ -17,7 +18,10 @@ describe('stimulus pilot policy', () => {
 		for (const course of getSupportedStimulusCourseNames()) {
 			const policy = getStimulusPolicy(course);
 			expect(policy).not.toHaveProperty('enabled');
-			expect(policy.enabledUnits).toHaveLength(3);
+			expect(policy.allowDiscreteDiagrams).toBe(true);
+			for (const unit of getUnitsForCourse(course)) {
+				expect(isStimulusPolicyEnabledForUnit(policy, unit)).toBe(true);
+			}
 			expect(policy.profiles.length).toBeGreaterThan(0);
 			expect(policy.profiles[0]!.minChildren).toBeGreaterThan(1);
 		}
