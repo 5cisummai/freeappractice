@@ -25,7 +25,7 @@
 
 <main id="main-content" class="flex-1 py-12">
 	<div class="mx-auto w-full max-w-3xl space-y-8 px-5 sm:px-8">
-		<PublicPageHero title="Privacy Policy" meta="Last Updated: November 19, 2026" />
+		<PublicPageHero title="Privacy Policy" meta="Last Updated: December 17, 2026" />
 
 		<div class="prose prose-neutral dark:prose-invert max-w-none space-y-8 text-base leading-7">
 			<section>
@@ -251,15 +251,23 @@
 					</li>
 					<li>
 						<strong>PostHog (opt-in):</strong> product analytics, feature usage, masked session replay,
-						client-side error tracking, and a pseudonymous account identifier after sign-in. Detailed
-						events are sent through a first-party proxy host; rejected consent still permits limited cookieless
-						page-view measurement
+						client-side error tracking, and a pseudonymous account identifier after sign-in. Browser events
+						use a first-party proxy host. Limited cookieless page-view measurement may continue if you
+						decline consent.
 					</li>
 					<li>
 						<strong>Sentry:</strong> production error and performance monitoring, which may receive error,
 						request, browser, device, and diagnostic metadata
 					</li>
 				</ul>
+				<p class="mt-2">
+					If you accept optional analytics, we use PostHog to understand how people create and join
+					study groups, request invite links, create email invitations, open group overviews, and
+					share or complete group quizzes. These events may include your internal account ID,
+					internal group and shared quiz IDs, how you joined, and the quiz course and question
+					count. These specific analytics events omit group names, invite links and tokens, email
+					addresses, and quiz answers.
+				</p>
 				<p class="mt-2">
 					Until you accept PostHog (or if you reject it), it may still load in a cookieless mode for
 					limited anonymous page-view and page-leave measurement. It does not set PostHog cookies,
