@@ -1,3 +1,4 @@
+import { capturePostHogServerEvent } from '#lib/server/posthog.js';
 import { withAuthedHandler } from '#lib/auth/route-helpers.server.js';
 import { inviteLinkForOrganization } from '#lib/auth/organizations.server.js';
 import { getSiteUrl } from '#lib/site-url.js';
@@ -20,6 +21,11 @@ export const POST = withAuthedHandler(
 				{ status: 403 }
 			);
 		}
+		capturePostHogServerEvent(event.request, {
+			distinctId: userId,
+			event: 'study_group_invite_link_requested',
+			properties: { group_id: organizationId }
+		});
 		return Response.json({ url });
 	},
 	{ logLabel: 'org invite link', errorMessage: 'Could not create an invite link.' }

@@ -1,3 +1,5 @@
+import { getRequestEvent } from '$app/server';
+import { capturePostHogServerEvent } from '#lib/server/posthog.js';
 import { APIError } from 'better-auth/api';
 import { organization } from 'better-auth/plugins';
 import { MAX_FREE_GROUP_ORGS, parseOrgType } from '#lib/auth/organization-types.js';
@@ -21,6 +23,25 @@ import {
 	practiceActivityAudiences,
 	practiceActivityEvents
 } from '#lib/server/neon/schema.js';
+
+function captureStudyGroupMembershipEvent(
+	event: 'study_group_created' | 'study_group_joined' | 'study_group_email_invite_created',
+	userId: string,
+	groupId: string
+): void {
+	try {
+		capturePostHogServerEvent(getRequestEvent().request, {
+			distinctId: userId,
+			event,
+			properties: {
+				group_id: groupId,
+				...(event === 'study_group_joined' ? { join_method: 'email_invite' } : {})
+			}
+		});
+	} catch {
+		// Background auth calls can run without a request and its consent cookie.
+	}
+}
 
 const organizationAdditionalFields = {
 	orgType: {
@@ -153,6 +174,10 @@ export function createOrganizationPlugin() {
 					}
 				};
 			},
+			afterCreateOrganization: async ({ organization: org, user }) => {
+				if (parseOrgType(org.orgType) === 'group')
+					captureStudyGroupMembershipEvent('study_group_created', user.id, org.id);
+			},
 			beforeUpdateOrganization: async ({ member }) => {
 				const orgType = await getOrganizationType(member.organizationId);
 				if (orgType === 'personal') {
@@ -189,6 +214,10 @@ export function createOrganizationPlugin() {
 						});
 					}
 				}
+			},
+			afterCreateInvitation: async ({ organization: org, inviter }) => {
+				if (parseOrgType(org.orgType) === 'group')
+					captureStudyGroupMembershipEvent('study_group_email_invite_created', inviter.id, org.id);
 			},
 			beforeAddMember: async ({ organization: org, member, user }) => {
 				const orgType = parseOrgType(org.orgType) ?? (await getOrganizationType(org.id));
@@ -229,6 +258,8 @@ export function createOrganizationPlugin() {
 			},
 			afterAcceptInvitation: async ({ organization: org, member }) => {
 				await recordOrganizationMemberJoin(org, member);
+				if (parseOrgType(org.orgType) === 'group')
+					captureStudyGroupMembershipEvent('study_group_joined', member.userId, org.id);
 			},
 			afterUpdateMemberRole: async ({ organization: org, member }) => {
 				if (parseOrgType(org.orgType) !== 'school') return;
