@@ -61,10 +61,8 @@ export function captureAnonymousServerMetric(event: string, properties?: Record<
 		getPostHogClient().captureImmediate({
 			distinctId: ANONYMOUS_SERVER_DISTINCT_ID,
 			event,
-			properties: {
-				...properties,
-				$process_person_profile: false
-			}
+			properties,
+			options: { process_person_profile: false }
 		})
 	);
 }
