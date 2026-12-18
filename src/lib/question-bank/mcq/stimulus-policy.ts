@@ -39,7 +39,6 @@ const scienceDiagramTypes = [
 const policies: Record<string, StimulusPolicy> = {
 	'AP Biology': {
 		version: 1,
-		enabledUnits: ['Unit 1: Chemistry of Life', 'Unit 2: Cells', 'Unit 3: Cellular Energetics'],
 		quizTargetQuestionPercent: 25,
 		targetBasis: 'product-calibrated',
 		setSizeBasis: 'official',
@@ -62,11 +61,6 @@ const policies: Record<string, StimulusPolicy> = {
 	},
 	'AP Chemistry': {
 		version: 1,
-		enabledUnits: [
-			'Unit 1: Atomic Structure and Properties',
-			'Unit 2: Compound Structure and Properties',
-			'Unit 3: Properties of Substances and Mixtures'
-		],
 		quizTargetQuestionPercent: 25,
 		targetBasis: 'product-calibrated',
 		setSizeBasis: 'product-calibrated',
@@ -93,11 +87,6 @@ const policies: Record<string, StimulusPolicy> = {
 	},
 	'AP Physics 1': {
 		version: 1,
-		enabledUnits: [
-			'Unit 1: Kinematics',
-			'Unit 2: Force and Translational Dynamics',
-			'Unit 3: Work, Energy, and Power'
-		],
 		quizTargetQuestionPercent: 25,
 		targetBasis: 'product-calibrated',
 		setSizeBasis: 'product-calibrated',
@@ -142,11 +131,6 @@ const policies: Record<string, StimulusPolicy> = {
 	},
 	'AP Human Geography': {
 		version: 1,
-		enabledUnits: [
-			'Unit 1: Thinking Geographically',
-			'Unit 2: Population and Migration Patterns and Processes',
-			'Unit 3: Cultural Patterns and Processes'
-		],
 		quizTargetQuestionPercent: 35,
 		targetBasis: 'official-derived',
 		setSizeBasis: 'product-calibrated',
@@ -172,11 +156,6 @@ const policies: Record<string, StimulusPolicy> = {
 	},
 	'AP World History': {
 		version: 1,
-		enabledUnits: [
-			'Unit 1: The Global Tapestry',
-			'Unit 2: Networks of Exchange',
-			'Unit 3: Land-Based Empires'
-		],
 		quizTargetQuestionPercent: 75,
 		targetBasis: 'product-calibrated',
 		setSizeBasis: 'official',

@@ -1,3 +1,4 @@
+import { capturePostHogServerEvent } from '#lib/server/posthog.js';
 import { withAuthedHandler } from '#lib/auth/route-helpers.server.js';
 import { isShareToken } from '#lib/auth/organization-types.js';
 import { joinOrganization } from '#lib/auth/join-organization.server.js';
@@ -11,6 +12,13 @@ export const POST = withAuthedHandler(
 		}
 		const result = await joinOrganization(token, userId, event.request.headers);
 		if ('error' in result) return Response.json({ error: result.error }, { status: 404 });
+		if (!result.alreadyMember) {
+			capturePostHogServerEvent(event.request, {
+				distinctId: userId,
+				event: 'study_group_joined',
+				properties: { group_id: result.organizationId, join_method: 'invite_link' }
+			});
+		}
 		return Response.json(result);
 	},
 	{ logLabel: 'org join', errorMessage: 'Could not join that organization.' }

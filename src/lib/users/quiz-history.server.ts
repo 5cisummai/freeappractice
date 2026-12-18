@@ -46,6 +46,7 @@ export type PersistQuizAttemptResult =
 			answeredCount: number;
 			correctCount: number;
 			scorePercent: number;
+			studyGroupQuiz?: { groupId: string; sharedQuizId: string; course: string };
 	  }
 	| {
 			ok: false;
@@ -390,7 +391,11 @@ export async function persistQuizAttempt(
 		requestedCount: items.length,
 		answeredCount,
 		correctCount,
-		scorePercent
+		scorePercent,
+		studyGroupQuiz:
+			insertedQuiz && sharedQuiz?.status === 'ready' && sharedQuiz.studyGroupId
+				? { groupId: sharedQuiz.studyGroupId, sharedQuizId: sharedQuiz.id, course: resolvedApClass }
+				: undefined
 	};
 }
 

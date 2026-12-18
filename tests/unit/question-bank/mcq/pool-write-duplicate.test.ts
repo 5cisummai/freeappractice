@@ -23,6 +23,11 @@ vi.mock('#lib/server/logger.js', () => ({
 	logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() }
 }));
 
+vi.mock('#lib/flags.js', () => ({
+	isStimulusQuestionsEnabled: vi.fn()
+}));
+
+import { isStimulusQuestionsEnabled } from '#lib/flags.js';
 import { generateQuestionForPool } from '#lib/question-bank/mcq/write.server.js';
 
 const sampleAnswer = {
@@ -72,6 +77,24 @@ describe('generateQuestionForPool duplicate insertion', () => {
 
 		await expect(generateQuestionForPool('AP Biology', 'Unit 1')).rejects.toThrow(
 			'pool write failed'
+		);
+	});
+
+	it.each([true, false])('uses the SVG flag (%s) outside the stimulus pilot', async (enabled) => {
+		vi.mocked(isStimulusQuestionsEnabled).mockResolvedValueOnce(enabled);
+		generateAPQuestion.mockResolvedValueOnce({
+			answer: sampleAnswer,
+			questionId: 'q-calculus',
+			provider: 'openai',
+			model: 'test',
+			timing: { generationMs: 10, persistenceMs: 5 }
+		});
+		createCanonicalMcqQuestion.mockResolvedValueOnce({ questionId: 'q-calculus' });
+
+		await generateQuestionForPool('AP Calculus AB', 'Unit 1', []);
+
+		expect(generateAPQuestion).toHaveBeenCalledWith(
+			expect.objectContaining({ diagramsEnabled: enabled })
 		);
 	});
 

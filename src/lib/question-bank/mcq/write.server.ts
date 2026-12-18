@@ -1,3 +1,5 @@
+import { isMcqPracticeCourse } from '#lib/catalog/courses.js';
+import { STANDALONE_SVG_DIAGRAM_TYPES } from '#lib/question-bank/mcq/diagram-prompt.js';
 import { assertMcqSubtopic, normalizeMcqEnrichment } from './enrichment.js';
 import { randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';
@@ -163,29 +165,22 @@ export async function generateQuestionForPool(
 	const topics =
 		recentTopics ??
 		(await getRecentTopics({ kind: 'mcq', course: course, unit: cacheUnit }).catch(() => []));
-	const policy = getStimulusPolicy(course);
-	const diagramsEnabled =
-		(await isStimulusQuestionsEnabled()) &&
-		policy.allowDiscreteDiagrams &&
-		isStimulusPolicyEnabledForUnit(policy, cacheUnit);
+	const diagramsEnabled = isMcqPracticeCourse(course) && (await isStimulusQuestionsEnabled());
 	const result = await generateAPQuestion({
 		course,
 		unit,
 		recentTopics: topics,
 		diagramsEnabled
 	});
-	if (result.answer.diagram) {
-		const allowed = policy.profiles.some((profile) =>
-			profile.diagramTypes.includes(
-				String(
-					result.answer.diagram?.type === 'svg'
-						? result.answer.diagram.diagramType
-						: (result.answer.diagram?.type ?? '')
-				)
-			)
-		);
-		if (!allowed)
-			throw new QuestionGenerationError('Generated diagram is not allowed for this course/unit.');
+	const diagram = result.answer.diagram;
+	if (
+		diagram &&
+		(!diagramsEnabled ||
+			diagram.type !== 'svg' ||
+			typeof diagram.diagramType !== 'string' ||
+			!STANDALONE_SVG_DIAGRAM_TYPES.includes(diagram.diagramType))
+	) {
+		throw new QuestionGenerationError('Generated standalone diagram is not an allowed SVG.');
 	}
 	const { answer, questionId } = result;
 	if (!questionId) {

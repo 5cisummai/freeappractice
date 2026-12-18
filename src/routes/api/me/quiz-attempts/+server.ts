@@ -1,3 +1,4 @@
+import { capturePostHogServerEvent } from '#lib/server/posthog.js';
 import { withAuthedHandler } from '#lib/auth/route-helpers.server.js';
 import { persistQuizAttempt } from '#lib/users/quiz-history.server.js';
 
@@ -17,6 +18,18 @@ export const POST = withAuthedHandler(
 				invalid_metadata: 422
 			}[result.code];
 			return Response.json({ error: result.error }, { status });
+		}
+		if (result.studyGroupQuiz) {
+			capturePostHogServerEvent(event.request, {
+				distinctId: userId,
+				event: 'study_group_quiz_completed',
+				properties: {
+					group_id: result.studyGroupQuiz.groupId,
+					shared_quiz_id: result.studyGroupQuiz.sharedQuizId,
+					course: result.studyGroupQuiz.course,
+					question_count: result.requestedCount
+				}
+			});
 		}
 		return Response.json({
 			message: 'Quiz saved to history.',

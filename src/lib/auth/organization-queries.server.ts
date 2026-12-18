@@ -798,7 +798,7 @@ const LEADERBOARD_MIN_ACCURACY_ATTEMPTS = 20;
 export async function assertCanAttachSharedSetToOrganization(
 	userId: string,
 	organizationId: string
-): Promise<void> {
+): Promise<'group' | 'school'> {
 	const orgType = await getOrganizationTypeForUser(organizationId, userId);
 	if (orgType !== 'group' && orgType !== 'school') {
 		throw new OrganizationPermissionError(
@@ -813,6 +813,7 @@ export async function assertCanAttachSharedSetToOrganization(
 			'You do not have permission to share quizzes with this organization.'
 		);
 	}
+	return orgType;
 }
 
 export async function listOrganizationSharedSets(

@@ -5,6 +5,19 @@
 
 	const changelog = [
 		{
+			version: '1.10.13',
+			date: 'December 17, 2026',
+			sections: [
+				{
+					title: 'Improvements',
+					items: [
+						'Multiple-choice practice can now include diagrams in every unit across all 25 supported courses',
+						'New diagram formats include slope fields, optics ray diagrams, molecular structures, and robot grids'
+					]
+				}
+			]
+		},
+		{
 			version: '1.10.12',
 			date: 'December 16, 2026',
 			sections: [
@@ -1818,7 +1831,7 @@
 		<PublicPageHero
 			title="Changelog"
 			description="Release notes and updates for Free AP Practice."
-			meta="Last Updated: December 16, 2026"
+			meta="Last Updated: December 17, 2026"
 		/>
 
 		<div class="space-y-12 pt-8">

@@ -1,3 +1,34 @@
+export const STANDALONE_SVG_DIAGRAM_TYPES = [
+	'function-graph',
+	'slope-field',
+	'data-plot',
+	'geometry-diagram',
+	'number-line',
+	'probability-diagram',
+	'map',
+	'timeline',
+	'flowchart',
+	'tree-diagram',
+	'network-diagram',
+	'robot-grid',
+	'process-diagram',
+	'concept-diagram',
+	'anatomy-diagram',
+	'cross-section',
+	'experimental-setup',
+	'particle-diagram',
+	'molecular-structure',
+	'apparatus-schematic',
+	'free-body',
+	'inclined-plane',
+	'circuit',
+	'field-map',
+	'motion-map',
+	'vector-scene',
+	'wave-diagram',
+	'ray-diagram'
+];
+
 export const SVG_DIAGRAM_INSTRUCTIONS = `
 DIAGRAMS:
 - Use Markdown in the question or stimulus text for content it can represent clearly, such as tables, lists, and formatted text. Use LaTeX for mathematical and scientific notation.

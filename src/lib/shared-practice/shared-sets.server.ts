@@ -193,11 +193,11 @@ export async function resolveSharedQuiz(slug: string): Promise<SharedQuizResolve
 	return quiz ? { status: 'ready', quiz } : { status: 'unavailable' };
 }
 
-export async function resolveSharedQuizForUser(
+async function resolveAuthorizedSharedQuiz(
 	slug: string,
 	userId: string | null,
 	activeOrganizationId: string | null
-): Promise<SharedQuizResolveResult> {
+): Promise<SharedQuizResolveResult & { studyGroupId?: string }> {
 	const result = await resolveSharedQuiz(slug);
 	if (result.status !== 'ready') return result;
 	const set = await findSet(slug);
@@ -207,7 +207,16 @@ export async function resolveSharedQuizForUser(
 	if (!orgType || (orgType === 'school' && activeOrganizationId !== set.organizationId)) {
 		return { status: 'unavailable' };
 	}
-	return result;
+	return orgType === 'group' ? { ...result, studyGroupId: set.organizationId } : result;
+}
+
+export async function resolveSharedQuizForUser(
+	slug: string,
+	userId: string | null,
+	activeOrganizationId: string | null
+): Promise<SharedQuizResolveResult> {
+	const result = await resolveAuthorizedSharedQuiz(slug, userId, activeOrganizationId);
+	return result.status === 'ready' ? { status: 'ready', quiz: result.quiz } : result;
 }
 
 async function getSharedSetById(setId: string): Promise<SharedSetRow | null> {
@@ -223,8 +232,11 @@ export async function attachSharedQuizToOrganization(input: {
 	setId: string;
 	organizationId: string;
 	userId: string;
-}): Promise<void> {
-	await assertCanAttachSharedSetToOrganization(input.userId, input.organizationId);
+}): Promise<{ newlyAttached: boolean; organizationType: 'group' | 'school' }> {
+	const organizationType = await assertCanAttachSharedSetToOrganization(
+		input.userId,
+		input.organizationId
+	);
 	const set = await getSharedSetById(input.setId);
 	if (!set || set.status !== 'active' || set.expiresAt.getTime() <= Date.now()) {
 		throw new SharedQuizValidationError('This shared quiz is no longer available.');
@@ -232,7 +244,8 @@ export async function attachSharedQuizToOrganization(input: {
 	if (set.organizationId && set.organizationId !== input.organizationId) {
 		throw new OrganizationPermissionError('This quiz is already shared with another group.');
 	}
-	if (set.organizationId === input.organizationId) return;
+	if (set.organizationId === input.organizationId)
+		return { newlyAttached: false, organizationType };
 	if (set.creatorUserId !== input.userId) {
 		throw new OrganizationPermissionError('Only the quiz creator can share this quiz.');
 	}
@@ -251,6 +264,7 @@ export async function attachSharedQuizToOrganization(input: {
 	if (updated.length === 0) {
 		throw new OrganizationPermissionError('This quiz was already shared with another group.');
 	}
+	return { newlyAttached: true, organizationType };
 }
 
 export async function detachSharedQuizFromOrganization(input: {
@@ -286,16 +300,18 @@ export async function getSharedQuizForCompletion(
 			course: string;
 			unit: string;
 			questionIds: string[];
+			studyGroupId?: string;
 	  }
 	| { status: 'missing' | 'expired' | 'revoked' | 'unavailable' }
 > {
-	const result = userId
-		? await resolveSharedQuizForUser(slug, userId, activeOrganizationId ?? null)
+	const result: SharedQuizResolveResult & { studyGroupId?: string } = userId
+		? await resolveAuthorizedSharedQuiz(slug, userId, activeOrganizationId ?? null)
 		: await resolveSharedQuiz(slug);
 	if (result.status !== 'ready') return result;
 	return {
 		status: 'ready',
 		id: result.quiz.id,
+		studyGroupId: result.studyGroupId,
 		course: result.quiz.course,
 		unit: result.quiz.unit,
 		questionIds: result.quiz.questions.map((question) => question.questionId!).filter(Boolean)

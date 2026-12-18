@@ -1,3 +1,4 @@
+import { capturePostHogServerEvent } from '#lib/server/posthog.js';
 import { type RequestHandler } from '@sveltejs/kit';
 import { OrganizationPermissionError } from '#lib/auth/organization-types.js';
 import { withAuthedHandler } from '#lib/auth/route-helpers.server.js';
@@ -31,7 +32,14 @@ export const PATCH: RequestHandler = withAuthedHandler(
 		}
 
 		try {
-			await attachSharedQuizToOrganization({ setId, organizationId, userId });
+			const result = await attachSharedQuizToOrganization({ setId, organizationId, userId });
+			if (result.newlyAttached && result.organizationType === 'group') {
+				capturePostHogServerEvent(event.request, {
+					distinctId: userId,
+					event: 'study_group_quiz_shared',
+					properties: { group_id: organizationId, shared_quiz_id: setId }
+				});
+			}
 			return Response.json({ attached: true });
 		} catch (error) {
 			if (error instanceof SharedQuizValidationError) {

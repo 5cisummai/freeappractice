@@ -152,6 +152,31 @@ describe('assembleMcqQuiz', () => {
 		expect(result.questions[0]?.questionId).toBe('diagram');
 	});
 
+	it('serves a standalone SVG type outside the shared stimulus profile', async () => {
+		const base = question('standalone-svg');
+		findActiveQuestionsForQuizMock.mockResolvedValue([
+			{
+				...base,
+				course: 'AP Calculus AB',
+				stimulus: null,
+				hasDiagram: true,
+				diagramSpec: {
+					type: 'svg',
+					diagramType: 'geometry-diagram',
+					accessibleDescription: 'A rectangle under a curve.',
+					svg: '<svg />',
+					width: 400,
+					height: 200
+				}
+			}
+		]);
+		const result = await assembleMcqQuiz(
+			{ course: 'AP Calculus AB', unit: 'Unit 1', count: 1 },
+			{ globalFlagEnabled: true }
+		);
+		expect(result.questions[0]?.questionId).toBe('standalone-svg');
+	});
+
 	it('takes a contiguous ordered slice when a set is truncated', async () => {
 		findActiveQuestionsForQuizMock.mockResolvedValue([
 			question('q0', 0),

@@ -7,6 +7,7 @@ import {
 } from '#lib/shared-practice/shared-sets.server.js';
 import { limitSharedPracticeSetCreation } from '#lib/shared-practice/rate-limit.server.js';
 import { getSiteUrl } from '#lib/site-url.js';
+import { capturePostHogServerEvent } from '#lib/server/posthog.js';
 import { logger } from '#lib/server/logger.js';
 
 export const POST: RequestHandler = async ({ request, locals, url }) => {
@@ -43,9 +44,10 @@ export const POST: RequestHandler = async ({ request, locals, url }) => {
 		if (organizationId && !locals.userId) {
 			return Response.json({ error: 'Sign in to share with an organization.' }, { status: 401 });
 		}
-		if (organizationId && locals.userId) {
-			await assertCanAttachSharedSetToOrganization(locals.userId, organizationId);
-		}
+		const organizationType =
+			organizationId && locals.userId
+				? await assertCanAttachSharedSetToOrganization(locals.userId, organizationId)
+				: null;
 
 		const sharedQuiz = await createSharedQuiz({
 			questionIds: raw.questionIds,
@@ -53,6 +55,13 @@ export const POST: RequestHandler = async ({ request, locals, url }) => {
 			creatorUserId: locals.userId,
 			organizationId: organizationId || undefined
 		});
+		if (organizationType === 'group' && locals.userId) {
+			capturePostHogServerEvent(request, {
+				distinctId: locals.userId,
+				event: 'study_group_quiz_shared',
+				properties: { group_id: organizationId, shared_quiz_id: sharedQuiz.id }
+			});
+		}
 		return Response.json({
 			sharedQuiz: {
 				...sharedQuiz,
