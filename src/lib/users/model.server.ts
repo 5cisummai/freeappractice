@@ -11,8 +11,6 @@ import {
 	userProgress,
 	userCourses
 } from '#lib/server/neon/schema.js';
-import type { PracticeContext } from '#lib/users/practice-context.server.js';
-
 /** Persist only the user's selected courses instead of rewriting their full profile. */
 export async function updateUserCourses(userId: string, courses: string[]): Promise<void> {
 	const validatedCourses = selectValidCourses(courses, true);
@@ -73,17 +71,11 @@ export async function getUserCourses(userId: string): Promise<string[]> {
 	return rows.map((row) => row.course);
 }
 
-export async function getUserProgress(
-	userId: string,
-	context: PracticeContext = { organizationId: null }
-): Promise<IProgress[]> {
+export async function getUserProgress(userId: string): Promise<IProgress[]> {
 	const rows = await getNeonDatabase()
 		.select()
 		.from(userProgress)
-		.where(
-			sql`${userProgress.userId} = ${userId}
-				AND ${userProgress.organizationId} IS NOT DISTINCT FROM ${context.organizationId}`
-		);
+		.where(eq(userProgress.userId, userId));
 	return rows.map((row) => ({
 		course: row.course,
 		unit: row.unit,
@@ -99,10 +91,7 @@ export async function getUserProgress(
 export type UserDashboardProfile = Pick<IUserProfile, 'courses' | 'progress' | 'createdAt'>;
 
 /** Read the small profile base used by dashboard aggregate queries. */
-export async function getUserDashboardProfile(
-	userId: string,
-	context: PracticeContext = { organizationId: null }
-): Promise<UserDashboardProfile | null> {
+export async function getUserDashboardProfile(userId: string): Promise<UserDashboardProfile | null> {
 	const db = getNeonDatabase();
 	const [profiles, courses, progress] = await Promise.all([
 		db
@@ -113,7 +102,7 @@ export async function getUserDashboardProfile(
 			.where(eq(userProfiles.userId, userId))
 			.limit(1),
 		getUserCourses(userId),
-		getUserProgress(userId, context)
+		getUserProgress(userId)
 	]);
 	const profile = profiles[0];
 	if (!profile) return null;

@@ -5,7 +5,7 @@ const mocks = vi.hoisted(() => ({
 	updated: null as unknown,
 	set: vi.fn(),
 	getQuestionsByIds: vi.fn(),
-	publishPersonalPracticeActivity: vi.fn()
+
 }));
 vi.mock('#lib/auth/route-helpers.server.js', () => ({
 	withAuthedHandler:
@@ -14,11 +14,7 @@ vi.mock('#lib/auth/route-helpers.server.js', () => ({
 			handler(event, event.locals.userId)
 }));
 vi.mock('#lib/users/practice-context.server.js', () => ({
-	assertPracticeContextAccess: vi.fn(),
 	requirePracticeSession: vi.fn()
-}));
-vi.mock('#lib/auth/organization-queries.server.js', () => ({
-	publishPersonalPracticeActivity: mocks.publishPersonalPracticeActivity
 }));
 vi.mock('#lib/server/neon/schema.js', () => ({
 	examAttempts: { id: {}, userId: {}, status: {}, revision: {} }
@@ -76,11 +72,9 @@ describe('exam section saves', () => {
 		mocks.updated = {
 			id: 'exam',
 			course: 'AP Biology',
-			organizationId: null,
 			responses: {},
 			submittedAt: new Date()
 		};
-		mocks.publishPersonalPracticeActivity.mockResolvedValue(undefined);
 	});
 	it('loads the persisted MCQ batch without answers or explanations', async () => {
 		mocks.getQuestionsByIds.mockResolvedValue([
@@ -145,7 +139,6 @@ describe('exam section saves', () => {
 		expect(
 			(await PATCH(event({ action: 'save', revision: 0, responses: { q: 'A' } }))).status
 		).toBe(409);
-		expect(mocks.publishPersonalPracticeActivity).not.toHaveBeenCalled();
 	});
 	it('refuses access when the owned attempt is not found', async () => {
 		mocks.row = null;

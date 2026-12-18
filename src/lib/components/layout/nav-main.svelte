@@ -7,21 +7,10 @@
 	import BarChart3IconComponent from '@tabler/icons-svelte/icons/chart-pie-filled';
 	import CalendarIconComponent from '@tabler/icons-svelte/icons/calendar-week-filled';
 	import ShieldIconComponent from '@tabler/icons-svelte/icons/shield-filled';
-	import UsersIconComponent from '@tabler/icons-svelte/icons/user-filled';
-	import LayersIconComponent from '@tabler/icons-svelte/icons/stack-filled';
 	import PipIcon from '#lib/components/agent/pip-icon.svelte';
 	import type { Component } from 'svelte';
 
-	type NavHref =
-		| '/app'
-		| '/app/practice'
-		| '/app/progress'
-		| '/app/plan'
-		| '/app/resources'
-		| '/app/coach'
-		| '/app/members'
-		| '/app/materials'
-		| '/app/admin';
+	type NavHref = '/app' | '/app/practice' | '/app/progress' | '/app/plan' | '/app/coach' | '/app/admin';
 
 	type NavItem = {
 		href: NavHref;
@@ -35,16 +24,12 @@
 	const CalendarIcon = CalendarIconComponent as unknown as Component;
 	const ShieldIcon = ShieldIconComponent as unknown as Component;
 	const PipNavIcon = PipIcon as unknown as Component;
-	const UsersIcon = UsersIconComponent as unknown as Component;
-	const LayersIcon = LayersIconComponent as unknown as Component;
 
 	let {
 		assistantFeaturesEnabled = true,
-		showMembers = false,
 		isAdmin = false
 	}: {
 		assistantFeaturesEnabled?: boolean;
-		showMembers?: boolean;
 		isAdmin?: boolean;
 	} = $props();
 
@@ -67,26 +52,15 @@
 		return items;
 	});
 
-	const organizationItems = $derived.by((): NavItem[] => {
-		const items: NavItem[] = [];
-
-		if (showMembers) {
-			items.push({ href: '/app/materials', label: 'Materials', icon: LayersIcon });
-			items.push({ href: '/app/members', label: 'Members', icon: UsersIcon });
-		}
-
-		if (isAdmin) {
-			items.push({ href: '/app/admin', label: 'Admin', icon: ShieldIcon });
-		}
-
-		return items;
+	const adminItems = $derived.by((): NavItem[] => {
+		return isAdmin ? [{ href: '/app/admin', label: 'Admin', icon: ShieldIcon }] : [];
 	});
 
 	const navGroups = $derived(
 		[
 			{ label: 'Overview', items: overviewItems },
 			{ label: 'Practice', items: practiceItems },
-			organizationItems.length > 0 ? { label: 'Organization', items: organizationItems } : null
+			adminItems.length > 0 ? { label: 'Admin', items: adminItems } : null
 		].filter((group): group is { label: string; items: NavItem[] } => group !== null)
 	);
 

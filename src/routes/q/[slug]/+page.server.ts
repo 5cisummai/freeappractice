@@ -1,15 +1,11 @@
 import { error } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
-import { resolveSharedQuizForUser } from '#lib/shared-practice/shared-sets.server.js';
+import { resolveSharedQuiz } from '#lib/shared-practice/shared-sets.server.js';
 
 export const prerender = false;
 
 export const load: PageServerLoad = async ({ locals, params, url }) => {
-	const result = await resolveSharedQuizForUser(
-		params.slug,
-		locals.userId ?? null,
-		locals.session?.activeOrganizationId ?? null
-	);
+	const result = await resolveSharedQuiz(params.slug);
 
 	const authAndStart = {
 		isAuthenticated: Boolean(locals.userId),

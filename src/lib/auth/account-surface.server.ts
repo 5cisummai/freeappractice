@@ -11,7 +11,6 @@ const ACCOUNT_API_PREFIXES = [
 	'/api/tutor',
 	'/api/question/frq',
 	'/api/question/feedback',
-	'/api/orgs',
 	'/api/shared-practice-sets'
 ] as const;
 

@@ -2,13 +2,7 @@ import { and, desc, eq, sql } from 'drizzle-orm';
 import { getNeonDatabase } from '#lib/server/neon/db.js';
 import { examAttempts } from '#lib/server/neon/schema.js';
 import type { ExamSection } from '#lib/exams/session.js';
-import {
-	assertPracticeContextAccess,
-	requirePracticeSession,
-	startPracticeSession,
-	type PracticeContext
-} from '#lib/users/practice-context.server.js';
-import { publishPersonalPracticeActivity } from '#lib/auth/organization-queries.server.js';
+import { requirePracticeSession, startPracticeSession } from '#lib/users/practice-context.server.js';
 const notFound = () => ({ kind: 'not_found' as const });
 const conflict = () => ({ kind: 'conflict' as const });
 export type ExamMutation = {
@@ -19,23 +13,20 @@ export type ExamMutation = {
 
 export async function createExamAttempt(
 	userId: string,
-	context: PracticeContext,
 	input: { course: string; sections: ExamSection[] }
 ) {
-	await assertPracticeContextAccess(userId, context);
 	const questionRefs = input.sections.flatMap((section) =>
 		section.items.map((item) => ({
 			questionId: item.questionId,
 			questionType: section.kind
 		}))
 	);
-	const session = await startPracticeSession(userId, 'exam', context, questionRefs, input.course);
+	const session = await startPracticeSession(userId, 'exam', questionRefs, input.course);
 	const [attempt] = await getNeonDatabase()
 		.insert(examAttempts)
 		.values({
 			id: crypto.randomUUID(),
 			userId,
-			organizationId: context.organizationId,
 			practiceSessionId: session.id,
 			course: input.course,
 			sections: input.sections,
@@ -53,8 +44,7 @@ export async function createExamAttempt(
 	return attempt;
 }
 
-export async function listExamAttempts(userId: string, organizationId: string | null) {
-	await assertPracticeContextAccess(userId, { organizationId });
+export async function listExamAttempts(userId: string) {
 	return getNeonDatabase()
 		.select({
 			id: examAttempts.id,
@@ -65,9 +55,7 @@ export async function listExamAttempts(userId: string, organizationId: string | 
 			score: examAttempts.score
 		})
 		.from(examAttempts)
-		.where(
-			sql`${examAttempts.userId} = ${userId} AND ${examAttempts.organizationId} IS NOT DISTINCT FROM ${organizationId}`
-		)
+		.where(eq(examAttempts.userId, userId))
 		.orderBy(desc(examAttempts.startedAt))
 		.limit(100);
 }
@@ -78,8 +66,6 @@ export async function getExamAttempt(userId: string, id: string) {
 		.from(examAttempts)
 		.where(and(eq(examAttempts.id, id), eq(examAttempts.userId, userId)))
 		.limit(1);
-	if (attempt)
-		await assertPracticeContextAccess(userId, { organizationId: attempt.organizationId });
 	return attempt
 		? { kind: 'success' as const, value: { attempt, serverTime: new Date().toISOString() } }
 		: notFound();
@@ -95,7 +81,6 @@ export async function mutateExamAttempt(userId: string, id: string, input: ExamM
 	if (!current) return notFound();
 	if (current.practiceSessionId)
 		await requirePracticeSession(userId, current.practiceSessionId, 'exam');
-	else await assertPracticeContextAccess(userId, { organizationId: current.organizationId });
 	if (current.status !== 'in_progress' || current.revision !== input.revision) return conflict();
 	const section = current.sections[current.sectionIndex];
 	if (!section) return conflict();
@@ -146,19 +131,6 @@ export async function mutateExamAttempt(userId: string, id: string, input: ExamM
 			)
 		)
 		.returning();
-	if (attempt && final && !attempt.organizationId) {
-		await publishPersonalPracticeActivity({
-			userId,
-			sourceType: 'exam',
-			sourceId: attempt.id,
-			course: attempt.course,
-			unit: 'Exam',
-			scorePercent: null,
-			questionsAnswered: 0,
-			correctQuestions: 0,
-			completedAt: attempt.submittedAt ?? new Date()
-		});
-	}
 	return attempt
 		? { kind: 'success' as const, value: { attempt, serverTime: new Date().toISOString() } }
 		: conflict();

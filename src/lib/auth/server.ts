@@ -44,8 +44,6 @@ import {
 } from '#lib/auth/password-policy.js';
 import { classifyAccountCreationMethod } from '#lib/auth/analytics.js';
 import { captureAnonymousServerMetric } from '#lib/server/posthog.js';
-import { createOrganizationPlugin } from '#lib/auth/organization-plugin.server.js';
-import { ensurePersonalOrganization } from '#lib/auth/organization-queries.server.js';
 import { limitNameLength } from '#lib/auth/name-policy.js';
 import { ONBOARDING_COOKIE_NAME, ONBOARDING_PENDING_COOKIE_OPTIONS } from '#lib/onboarding.js';
 
@@ -91,7 +89,6 @@ export const auth = betterAuth({
 				before: async (user) => ({ data: { ...user, name: limitNameLength(user.name) } }),
 				after: async (user, context) => {
 					await createUserProfile(user.id);
-					await ensurePersonalOrganization(user.id);
 					if (user.emailVerified) waitUntil(syncResendContact(user));
 					// Mark every new account for onboarding via httpOnly cookie.
 					// Covers email signup, Google OAuth, and One Tap through one Better Auth hook.
@@ -272,7 +269,6 @@ export const auth = betterAuth({
 		bearer(),
 		...(GOOGLE_CLIENT_ID && GOOGLE_CLIENT_SECRET ? [oneTap()] : []),
 		admin({ adminUserIds: getAdminUserIds() }),
-		createOrganizationPlugin(),
 		...(superStripePlugin ? [superStripePlugin] : []),
 		sveltekitCookies(getRequestEvent)
 	]

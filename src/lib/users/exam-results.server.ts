@@ -2,7 +2,6 @@ import { createHash } from 'node:crypto';
 import { and, eq, sql } from 'drizzle-orm';
 import { getNeonDatabase } from '#lib/server/neon/db.js';
 import { examAttempts } from '#lib/server/neon/schema.js';
-import { assertPracticeContextAccess } from '#lib/users/practice-context.server.js';
 import {
 	gradeFrqAttempt,
 	FrqAttemptInProgressError,
@@ -54,7 +53,6 @@ export async function getExamResults(userId: string, id: string) {
 		.where(and(eq(examAttempts.id, id), eq(examAttempts.userId, userId)))
 		.limit(1);
 	if (!attempt) return { kind: 'not_found' as const };
-	await assertPracticeContextAccess(userId, { organizationId: attempt.organizationId });
 	if (attempt.status !== 'submitted') return { kind: 'not_submitted' as const };
 	const [questions, frqQuestions] = await Promise.all([
 		getQuestionsLookupMap(
@@ -125,7 +123,6 @@ export async function gradeExamItem(userId: string, id: string, itemId: string) 
 		.where(and(eq(examAttempts.id, id), eq(examAttempts.userId, userId)))
 		.limit(1);
 	if (!attempt) return { kind: 'not_found' as const };
-	await assertPracticeContextAccess(userId, { organizationId: attempt.organizationId });
 	if (attempt.status !== 'submitted') return { kind: 'not_submitted' as const };
 	const item = attempt.sections
 		.filter((section) => section.kind === 'frq')
@@ -149,13 +146,9 @@ export async function gradeExamItem(userId: string, id: string, itemId: string) 
 		});
 		if (!request.success) return { kind: 'invalid_response' as const };
 		try {
-			const existing = await findFrqAttemptBySubmission(
-				userId,
-				request.data.submissionId,
-				attempt.organizationId
-			);
+			const existing = await findFrqAttemptBySubmission(userId, request.data.submissionId);
 			if (existing?.status === 'graded') {
-				result = (await getFrqAttemptForUser(userId, existing.id, attempt.organizationId))?.grade;
+				result = (await getFrqAttemptForUser(userId, existing.id))?.grade;
 				if (!result) throw new Error('Graded response unavailable');
 			} else {
 				if (existing && !(await deleteStaleFrqGradingClaim(userId, existing.id))) {
@@ -163,11 +156,7 @@ export async function gradeExamItem(userId: string, id: string, itemId: string) 
 				}
 				const rate = await limitFrqGrading(userId, item.questionId);
 				if (!rate.allowed) return { kind: 'rate_limited' as const, retryAt: rate.retryAt };
-				result = (
-					await gradeFrqAttempt(userId, request.data, {
-						organizationId: attempt.organizationId
-					})
-				).grade;
+				result = (await gradeFrqAttempt(userId, request.data)).grade;
 			}
 		} catch (error) {
 			if (error instanceof FrqAttemptInProgressError)

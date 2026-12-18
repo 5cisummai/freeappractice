@@ -10,7 +10,6 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import EmptyState from '#lib/components/app/empty-state.svelte';
 	import FirstUseHint from '#lib/components/onboarding/first-use-hint.svelte';
-	import OrgGroupDashboard from '#lib/components/layout/org-group-dashboard.svelte';
 	import PageShell from '#lib/components/layout/page-shell.svelte';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import type { StudyTask } from '#lib/agent/plans/types.js';
@@ -116,7 +115,6 @@
 	const shellDescription = $derived(
 		hasActivity ? "Let's keep your momentum going." : "You're all set. Your courses are ready."
 	);
-	const showOrgFeatures = $derived(data.activeOrganization?.orgType === 'group');
 
 	function formatLastPracticed(iso: string | null): string {
 		if (!iso) return 'Never';
@@ -414,14 +412,6 @@
 	{/if}
 
 	{@render myPlanSection()}
-
-	{#if showOrgFeatures}
-		<OrgGroupDashboard
-			orgActivity={data.orgActivity ?? []}
-			orgSharedSets={data.orgSharedSets ?? []}
-			orgLeaderboard={data.orgLeaderboard ?? []}
-		/>
-	{/if}
 
 	{#if courseCards.length > 0 && recommendation}
 		{#if planAccess?.plan !== 'super'}

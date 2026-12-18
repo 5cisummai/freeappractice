@@ -16,7 +16,6 @@ export const GET = withAuthedHandler(
 		const session = await requirePracticeSession(userId, id);
 		return Response.json({
 			practiceSessionId: session.id,
-			organizationId: session.organizationId,
 			mode: session.mode,
 			course: session.course,
 			status: session.status,

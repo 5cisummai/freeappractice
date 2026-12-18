@@ -41,8 +41,7 @@
 			value === 'password_reset' ||
 			value === 'email_change' ||
 			value === 'account_deletion' ||
-			value === 'existing_signup' ||
-			value === 'organization_invitation'
+			value === 'existing_signup'
 		);
 	}
 

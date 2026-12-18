@@ -1,7 +1,7 @@
 import { type RequestEvent, type RequestHandler } from '@sveltejs/kit';
 import { auth } from '#lib/auth/server.js';
 import { logger } from '#lib/server/logger.js';
-import { OrganizationPermissionError } from '#lib/auth/organization-types.js';
+import { PracticeAccessError } from '#lib/users/practice-context.server.js';
 
 type AuthedHandler = (event: RequestEvent, userId: string) => Promise<Response>;
 
@@ -46,7 +46,7 @@ export function withAuthedHandler(
 			return await handler(event, userId);
 		} catch (err) {
 			if (err instanceof Response) return err;
-			if (err instanceof OrganizationPermissionError) {
+			if (err instanceof PracticeAccessError) {
 				return Response.json({ error: err.message }, { status: 403 });
 			}
 			logger.error(options.logLabel, { error: err });

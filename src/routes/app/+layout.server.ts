@@ -2,7 +2,6 @@ import { redirect } from '@sveltejs/kit';
 import type { LayoutServerLoad } from './$types';
 import { APP_LAYOUT_DEPENDENCY } from '#lib/client/invalidate-data.js';
 import { isAdminUser } from '#lib/auth/admin.server.js';
-import { loadAppOrganizations } from '#lib/auth/organizations.server.js';
 import { isSuperFreeBetaEnabled } from '#lib/flags.js';
 import { getPlanAccessForRequest } from '#lib/agent/access.server.js';
 import { hasClaimedSuperFreeBeta } from '#lib/agent/personalization/profile.server.js';
@@ -13,7 +12,7 @@ import {
 } from '#lib/onboarding.js';
 import { getAssistantFeaturesEnabledForRequest } from '#lib/users/assistant-preferences.server.js';
 
-export const load: LayoutServerLoad = async ({ cookies, depends, locals, request, url }) => {
+export const load: LayoutServerLoad = async ({ cookies, depends, locals, url }) => {
 	depends(APP_LAYOUT_DEPENDENCY);
 
 	if (!locals.session) {
@@ -21,32 +20,23 @@ export const load: LayoutServerLoad = async ({ cookies, depends, locals, request
 	}
 
 	const isOnboarding = url.pathname.endsWith('/onboarding');
-	const isInvite = url.pathname.startsWith('/app/invite/');
 
 	if (url.searchParams.get('signup') === 'google') {
 		// Idempotent: user.create.after already set this; keep for older sessions / race safety.
 		cookies.set(ONBOARDING_COOKIE_NAME, 'pending', ONBOARDING_PENDING_COOKIE_OPTIONS);
-		if (!isInvite && !isOnboarding) {
+		if (!isOnboarding) {
 			throw redirect(303, '/app/onboarding?signup=google');
 		}
 	}
 
 	const onboardingState = readOnboardingState(cookies.get(ONBOARDING_COOKIE_NAME));
-	if (onboardingState.status === 'pending' && !isOnboarding && !isInvite) {
+	if (onboardingState.status === 'pending' && !isOnboarding) {
 		const authQuery = url.searchParams.get('login') === 'google' ? '?login=google' : '';
 		throw redirect(303, `/app/onboarding${authQuery}`);
 	}
 
 	const userId = locals.userId!;
 	const assistantFeaturesEnabled = await getAssistantFeaturesEnabledForRequest(locals, userId);
-	const organizations = await loadAppOrganizations(
-		userId,
-		locals.session.activeOrganizationId,
-		request.headers
-	);
-	if (organizations.activeOrganization) {
-		locals.activeOrganizationType = organizations.activeOrganization.orgType;
-	}
 
 	const freeBetaEnabled = await isSuperFreeBetaEnabled();
 	let showFreeBetaClaimDialog = false;
@@ -64,9 +54,6 @@ export const load: LayoutServerLoad = async ({ cookies, depends, locals, request
 		isAdmin: isAdminUser(locals.user),
 		freeBetaEnabled,
 		assistantFeaturesEnabled,
-		showFreeBetaClaimDialog,
-		organizations: organizations.organizations,
-		activeOrganization: organizations.activeOrganization,
-		ownedGroupCount: organizations.ownedGroupCount
+		showFreeBetaClaimDialog
 	};
 };

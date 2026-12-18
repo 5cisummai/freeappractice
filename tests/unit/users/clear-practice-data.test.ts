@@ -24,7 +24,6 @@ describe('clearPracticeDataForUser', () => {
 			.mockReturnValueOnce({ kind: 'bookmarks' })
 			.mockReturnValueOnce({ kind: 'frq-attempts' })
 			.mockReturnValueOnce({ kind: 'practice-sessions' })
-			.mockReturnValueOnce({ kind: 'practice-activity-events' })
 			.mockReturnValueOnce({ kind: 'seen-questions' });
 		mocks.batch.mockResolvedValue([]);
 	});
@@ -40,7 +39,6 @@ describe('clearPracticeDataForUser', () => {
 			{ kind: 'bookmarks' },
 			{ kind: 'frq-attempts' },
 			{ kind: 'practice-sessions' },
-			{ kind: 'practice-activity-events' },
 			{ kind: 'seen-questions' }
 		]);
 	});

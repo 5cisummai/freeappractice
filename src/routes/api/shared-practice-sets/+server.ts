@@ -1,13 +1,10 @@
 import { type RequestHandler } from '@sveltejs/kit';
-import { assertCanAttachSharedSetToOrganization } from '#lib/auth/organization-queries.server.js';
-import { OrganizationPermissionError } from '#lib/auth/organization-types.js';
 import {
 	createSharedQuiz,
 	SharedQuizValidationError
 } from '#lib/shared-practice/shared-sets.server.js';
 import { limitSharedPracticeSetCreation } from '#lib/shared-practice/rate-limit.server.js';
 import { getSiteUrl } from '#lib/site-url.js';
-import { capturePostHogServerEvent } from '#lib/server/posthog.js';
 import { logger } from '#lib/server/logger.js';
 
 export const POST: RequestHandler = async ({ request, locals, url }) => {
@@ -39,29 +36,11 @@ export const POST: RequestHandler = async ({ request, locals, url }) => {
 	}
 
 	try {
-		const organizationId =
-			typeof raw.organizationId === 'string' ? raw.organizationId.trim() : undefined;
-		if (organizationId && !locals.userId) {
-			return Response.json({ error: 'Sign in to share with an organization.' }, { status: 401 });
-		}
-		const organizationType =
-			organizationId && locals.userId
-				? await assertCanAttachSharedSetToOrganization(locals.userId, organizationId)
-				: null;
-
 		const sharedQuiz = await createSharedQuiz({
 			questionIds: raw.questionIds,
 			unit: typeof raw.unit === 'string' ? raw.unit : undefined,
-			creatorUserId: locals.userId,
-			organizationId: organizationId || undefined
+			creatorUserId: locals.userId
 		});
-		if (organizationType === 'group' && locals.userId) {
-			capturePostHogServerEvent(request, {
-				distinctId: locals.userId,
-				event: 'study_group_quiz_shared',
-				properties: { group_id: organizationId, shared_quiz_id: sharedQuiz.id }
-			});
-		}
 		return Response.json({
 			sharedQuiz: {
 				...sharedQuiz,
@@ -71,9 +50,6 @@ export const POST: RequestHandler = async ({ request, locals, url }) => {
 	} catch (error) {
 		if (error instanceof SharedQuizValidationError) {
 			return Response.json({ error: error.message }, { status: 400 });
-		}
-		if (error instanceof OrganizationPermissionError) {
-			return Response.json({ error: error.message }, { status: 403 });
 		}
 		logger.error('Shared practice set creation failed', { error });
 		return Response.json({ error: 'Could not create a share link.' }, { status: 500 });

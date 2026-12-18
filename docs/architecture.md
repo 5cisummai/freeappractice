@@ -24,7 +24,7 @@ flowchart TD
 | Location                | Responsibility                                                                                           |
 | ----------------------- | -------------------------------------------------------------------------------------------------------- |
 | `src/routes`            | Marketing pages, authenticated product pages, loaders, actions, APIs, and cron/webhook entry points      |
-| `src/lib/auth`          | Better Auth, session helpers, organization membership, classroom eligibility, and mobile sign-in handoff |
+| `src/lib/auth`          | Better Auth, session helpers, and mobile sign-in handoff |
 | `src/lib/catalog`       | Course data, source provenance, practice pages, and mobile catalog views                                 |
 | `src/lib/question-bank` | MCQ/FRQ inventory, serving, generation, refill, and quality review                                       |
 | `src/lib/grading/frq`   | FRQ submissions and grading                                                                              |
@@ -57,23 +57,20 @@ Available operational commands in `package.json` include:
 - `pool:fill` and `pool:reconcile` for inventory operations.
 - `pool:retire` for explicit retirement, with an impact report and confirmation token.
 - `questions:preview`, `quality`, and `quality:eval` for generation previews and quality workflows.
-- `classroom:access`, `classroom:audit`, and `classroom:verify` for classroom administration and integrity checks.
 
 Read each command's options before running it against a database. Retiring inventory can temporarily leave affected practice buckets unavailable.
 
-## Organizations and practice context
+## Practice and shared quizzes
 
-Better Auth organizations represent personal spaces, study groups, and classrooms. Organization helpers validate membership and roles. Classroom creation is controlled by feature availability and creation grants, and classroom membership requires verified email.
+Practice attempts, progress, bookmarks, and sessions are stored per user. Shared practice quizzes are public slug links under `src/lib/shared-practice` (`/q/{slug}`), independent of any group or classroom.
 
-[Practice context](../src/lib/users/practice-context.server.ts) determines personal versus classroom scope. Organization-aware practice rows use `organization_id`; personal practice uses a null organization ID. Group activity sharing is opt-in and has separate preferences and audience records. Shared practice sets have their own access and resolution workflows under `src/lib/shared-practice`.
-
-Super access is evaluated per user and capability. Personal/group organizations can use the user's entitlement; classroom/enterprise contexts do not inherit that entitlement. Active organization selection alone is not an authorization check.
+Super access is evaluated per user and capability.
 
 ## Coach, Tutor, and Super
 
 Tutor provides question-specific help. Coach combines streaming model responses with server tools, durable conversations, progress context, attachments, and study plans. Proposed profile and plan writes require student approval. Tool implementations enforce the allowed operations; model output alone does not authorize a write.
 
-AI calls use the shared [gateway credential helper](../src/lib/server/gateway-credentials.server.ts), with model selection owned by the relevant domain modules. Access checks combine feature flags, account preferences, age confirmation, organization policy, plan capabilities, and usage controls.
+AI calls use the shared [gateway credential helper](../src/lib/server/gateway-credentials.server.ts), with model selection owned by the relevant domain modules. Access checks combine feature flags, account preferences, age confirmation, plan capabilities, and usage controls.
 
 Opt-in long-term learning memory uses Mem0 OSS with Neon PGVector through the [Neon HTTP adapter](../src/lib/agent/memory/neon-http-pgvector.server.ts). Memory tables are separated into development, preview, and production, and filtered by a per-user pseudonymous ID. Upstash Redis supports transient rate/usage controls; it is not the memory vector store.
 
@@ -83,7 +80,7 @@ Coach image bytes use private Vercel Blob storage in production. Local developme
 
 | Store or service          | Role                                                                                             |
 | ------------------------- | ------------------------------------------------------------------------------------------------ |
-| Neon `auth`               | Accounts, sessions, organizations, memberships, invitations, and subscription records            |
+| Neon `auth`               | Accounts, sessions, and subscription records                                                     |
 | Neon `app`                | User activity, profiles, conversations, plans, billing access, attachment metadata, and feedback |
 | Neon `content`            | Question library, quality workflows, and generation statistics                                   |
 | Neon `ops`                | Durable refill coordination, generation budgets, and cleanup jobs                                |

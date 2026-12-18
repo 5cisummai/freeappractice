@@ -3,8 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({
 	assembleExamSections: vi.fn(),
 	createExamAttempt: vi.fn(),
-	isFullLengthExamsEnabled: vi.fn(),
-	resolveRequestPracticeContext: vi.fn()
+	isFullLengthExamsEnabled: vi.fn()
 }));
 
 vi.mock('#lib/auth/route-helpers.server.js', () => ({
@@ -27,10 +26,6 @@ vi.mock('#lib/users/exam-attempts.server.js', () => ({
 	createExamAttempt: mocks.createExamAttempt
 }));
 
-vi.mock('#lib/users/practice-context.server.js', () => ({
-	resolveRequestPracticeContext: mocks.resolveRequestPracticeContext
-}));
-
 import { POST } from '../../src/routes/api/me/exam-attempts/+server';
 
 function event(body: unknown) {
@@ -48,7 +43,6 @@ describe('POST /api/me/exam-attempts', () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
 		mocks.isFullLengthExamsEnabled.mockResolvedValue(true);
-		mocks.resolveRequestPracticeContext.mockResolvedValue({ organizationId: null });
 		mocks.createExamAttempt.mockResolvedValue({ id: 'exam-1', course: 'AP Biology' });
 	});
 
@@ -106,11 +100,10 @@ describe('POST /api/me/exam-attempts', () => {
 		});
 		const response = await POST(event({ course: 'AP Biology' }));
 		expect(response.status).toBe(201);
-		expect(mocks.createExamAttempt).toHaveBeenCalledWith(
-			'user',
-			{ organizationId: null },
-			{ course: 'AP Biology', sections }
-		);
+		expect(mocks.createExamAttempt).toHaveBeenCalledWith('user', {
+			course: 'AP Biology',
+			sections
+		});
 		await expect(response.json()).resolves.toEqual({
 			attempt: { id: 'exam-1', course: 'AP Biology' }
 		});

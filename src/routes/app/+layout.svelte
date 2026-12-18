@@ -110,9 +110,6 @@
 				isAdmin={data.isAdmin}
 				user={data.user}
 				assistantFeaturesEnabled={data.assistantFeaturesEnabled}
-				organizations={data.organizations}
-				activeOrganization={data.activeOrganization}
-				ownedGroupCount={data.ownedGroupCount}
 			/>
 		{/if}
 		<Sidebar.Inset class="min-w-0">

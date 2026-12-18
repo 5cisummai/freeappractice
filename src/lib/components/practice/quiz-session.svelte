@@ -37,7 +37,6 @@
 	import ChevronDownIcon from '@tabler/icons-svelte/icons/chevron-down';
 	import CopyIcon from '@tabler/icons-svelte/icons/copy';
 	import ShareIcon from '@tabler/icons-svelte/icons/share';
-	import UsersIcon from '@tabler/icons-svelte/icons/users';
 
 	type QuizSessionProps = {
 		selectedCourse: string;
@@ -89,8 +88,6 @@
 	let historyError = $state('');
 	let shareStatus = $state('');
 	let shareUrl = $state('');
-	let shareSetId = $state('');
-	let shareAttachedToGroup = $state(false);
 	let shareCreating = $state(false);
 	let shareOpen = $state(false);
 	let showSignupPrompt = $state(false);
@@ -229,13 +226,6 @@
 			stillNeedsPractice: [...stillNeeds]
 		};
 	});
-	const groupOrganizationId = $derived.by(() => {
-		const organization = page.data.activeOrganization;
-		if (!organization || organization.orgType !== 'group') return null;
-		if (organization.role !== 'owner' && organization.role !== 'admin') return null;
-		return organization.id as string;
-	});
-
 	const claimSignupHref = $derived(
 		`${resolve('signup')}?redirect=${encodeURIComponent(resolve('app'))}`
 	);
@@ -316,8 +306,6 @@
 		historyError = '';
 		shareStatus = '';
 		shareUrl = '';
-		shareSetId = '';
-		shareAttachedToGroup = false;
 		shareCreating = false;
 		shareOpen = false;
 		showSignupPrompt = false;
@@ -561,32 +549,13 @@
 		}
 	}
 
-	async function ensureShareUrl(attachToGroup: boolean): Promise<string> {
+	async function ensureShareUrl(): Promise<string> {
 		if (!canShareQuiz) throw new Error('This quiz is not ready to share yet.');
-		if (shareUrl) {
-			if (!attachToGroup || shareAttachedToGroup) return shareUrl;
-			if (!shareSetId || !groupOrganizationId) {
-				throw new Error('This quiz cannot be shared with your group right now.');
-			}
-		}
+		if (shareUrl) return shareUrl;
 
 		shareCreating = true;
-		shareStatus = attachToGroup ? 'Sharing with your group…' : 'Creating share link…';
+		shareStatus = 'Creating share link…';
 		try {
-			if (shareUrl && attachToGroup && shareSetId && groupOrganizationId) {
-				const response = await apiFetch(`/api/shared-practice-sets/${shareSetId}`, {
-					method: 'PATCH',
-					headers: { 'Content-Type': 'application/json' },
-					body: JSON.stringify({ organizationId: groupOrganizationId })
-				});
-				const payload = await readJsonOrNull<{ error?: string }>(response);
-				if (!response.ok) {
-					throw new Error(getResponseMessage(payload, 'Could not share with your group.'));
-				}
-				shareAttachedToGroup = true;
-				return shareUrl;
-			}
-
 			const questionIds = exam.questions
 				.map((question) => question?.questionId?.trim() ?? '')
 				.filter(Boolean);
@@ -596,20 +565,17 @@
 				body: JSON.stringify({
 					course: selectedCourse,
 					unit: selectedUnit || 'All Units',
-					questionIds,
-					...(attachToGroup && groupOrganizationId ? { organizationId: groupOrganizationId } : {})
+					questionIds
 				})
 			});
 			const payload = await readJsonOrNull<{
 				error?: string;
-				sharedQuiz?: { id?: string; url?: string };
+				sharedQuiz?: { url?: string };
 			}>(response);
 			if (!response.ok || !payload?.sharedQuiz?.url) {
 				throw new Error(getResponseMessage(payload, 'Could not create a share link.'));
 			}
 			shareUrl = payload.sharedQuiz.url;
-			shareSetId = payload.sharedQuiz.id ?? '';
-			shareAttachedToGroup = Boolean(attachToGroup && groupOrganizationId);
 			return shareUrl;
 		} finally {
 			shareCreating = false;
@@ -618,23 +584,12 @@
 
 	async function copyShareLink(): Promise<void> {
 		try {
-			const url = await ensureShareUrl(false);
+			const url = await ensureShareUrl();
 			await navigator.clipboard.writeText(url);
 			shareStatus = 'Share link copied.';
 			shareOpen = false;
 		} catch (error) {
 			shareStatus = error instanceof Error ? error.message : 'Could not copy the quiz link.';
-		}
-	}
-
-	async function shareToGroup(): Promise<void> {
-		if (!groupOrganizationId) return;
-		try {
-			await ensureShareUrl(true);
-			shareStatus = 'Shared with your group.';
-			shareOpen = false;
-		} catch (error) {
-			shareStatus = error instanceof Error ? error.message : 'Could not share with your group.';
 		}
 	}
 
@@ -756,17 +711,6 @@
 				<CopyIcon class="size-4 text-muted-foreground" />
 				Copy link
 			</button>
-			{#if groupOrganizationId}
-				<button
-					type="button"
-					class="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-muted disabled:opacity-50"
-					disabled={shareCreating || shareAttachedToGroup}
-					onclick={() => void shareToGroup()}
-				>
-					<UsersIcon class="size-4 text-muted-foreground" />
-					{shareAttachedToGroup ? 'Shared with group' : 'Share to group'}
-				</button>
-			{/if}
 		</Popover.Content>
 	</Popover.Root>
 {/snippet}

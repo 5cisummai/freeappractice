@@ -57,7 +57,7 @@
 	const googleNewUserCallbackURL = $derived(
 		externalRedirect
 			? withQueryParam(externalRedirect, 'signup', 'google')
-			: redirectPath.startsWith('/app/invite/') || redirectPath === '/app/mobile-auth'
+			: redirectPath === '/app/mobile-auth'
 				? `${getSiteUrl()}${redirectPath}${redirectPath.includes('?') ? '&' : '?'}signup=google`
 				: `${authCallbackUrl('app')}?signup=google`
 	);

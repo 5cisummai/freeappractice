@@ -1,21 +1,15 @@
 import { isFrqPracticeEnabled } from '#lib/flags.js';
 import { getUserDashboardProfileOrFail } from '#lib/users/profile.server.js';
 import { getDashboardProgress, getDashboardStats } from '#lib/users/dashboard-queries.server.js';
-import type { PracticeContext } from '#lib/users/practice-context.server.js';
-
-export async function loadUserDashboardData(
-	userId: string,
-	timeZone: string | undefined,
-	context: PracticeContext = { organizationId: null }
-) {
+export async function loadUserDashboardData(userId: string, timeZone: string | undefined) {
 	const [frqEnabled, user] = await Promise.all([
 		isFrqPracticeEnabled(),
-		getUserDashboardProfileOrFail(userId, context)
+		getUserDashboardProfileOrFail(userId)
 	]);
 
 	const [stats, progress] = await Promise.all([
-		getDashboardStats(userId, user.createdAt, timeZone, frqEnabled, context),
-		getDashboardProgress(userId, user.progress, frqEnabled, context)
+		getDashboardStats(userId, user.createdAt, timeZone, frqEnabled),
+		getDashboardProgress(userId, user.progress, frqEnabled)
 	]);
 
 	return {

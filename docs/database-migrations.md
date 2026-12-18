@@ -24,4 +24,4 @@ The runner executes the generated baseline and records its checksum in the same 
 
 ## Validation of the consolidation
 
-The generated baseline was applied to an empty local PostgreSQL database and compared with a separate database created by all 31 historical SQL migrations. All 50 managed tables and three views matched in columns, defaults, constraints, indexes, and view definitions. The schema definitions now also include the historical organization-type constraint and partial share-token index.
+The generated baseline was applied to an empty local PostgreSQL database and compared with a separate database created by all 31 historical SQL migrations. All 50 managed tables and three views matched in columns, defaults, constraints, indexes, and view definitions. The schema definitions are the source of truth for later generated migrations.

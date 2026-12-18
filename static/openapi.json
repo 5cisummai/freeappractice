@@ -24,7 +24,6 @@
 		{ "name": "coach", "description": "Super Coach agent" },
 		{ "name": "super", "description": "Super plan, profile, conversations, and memory" },
 		{ "name": "practice", "description": "Shared practice sets" },
-		{ "name": "orgs", "description": "Organizations and invite links" },
 		{ "name": "feedback", "description": "App and question feedback" },
 		{ "name": "auth", "description": "Better Auth session endpoints" }
 	],
@@ -927,107 +926,6 @@
 				}
 			}
 		},
-		"/api/shared-practice-sets/{id}": {
-			"patch": {
-				"tags": ["practice"],
-				"summary": "Attach a shared quiz to an organization",
-				"security": [{ "sessionCookie": [] }],
-				"parameters": [{ "$ref": "#/components/parameters/sharedSetId" }],
-				"requestBody": {
-					"required": true,
-					"content": {
-						"application/json": {
-							"schema": {
-								"type": "object",
-								"required": ["organizationId"],
-								"properties": {
-									"organizationId": { "type": "string" }
-								}
-							}
-						}
-					}
-				},
-				"responses": {
-					"200": { "description": "Attached" },
-					"400": { "description": "Invalid request" },
-					"401": { "description": "Not authenticated" },
-					"403": { "description": "Not allowed for that organization" }
-				}
-			},
-			"delete": {
-				"tags": ["practice"],
-				"summary": "Detach a shared quiz from an organization",
-				"security": [{ "sessionCookie": [] }],
-				"parameters": [
-					{ "$ref": "#/components/parameters/sharedSetId" },
-					{
-						"name": "organizationId",
-						"in": "query",
-						"schema": { "type": "string" }
-					}
-				],
-				"responses": {
-					"200": { "description": "Detached" },
-					"400": { "description": "Invalid request" },
-					"401": { "description": "Not authenticated" },
-					"403": { "description": "Not allowed for that organization" }
-				}
-			}
-		},
-		"/api/orgs/join": {
-			"post": {
-				"tags": ["orgs"],
-				"summary": "Join an organization from an invite token",
-				"security": [{ "sessionCookie": [] }],
-				"requestBody": {
-					"required": true,
-					"content": {
-						"application/json": {
-							"schema": {
-								"type": "object",
-								"required": ["token"],
-								"properties": {
-									"token": { "type": "string" }
-								}
-							}
-						}
-					}
-				},
-				"responses": {
-					"200": { "description": "Joined or already a member" },
-					"400": { "description": "Invalid invite link" },
-					"401": { "description": "Not authenticated" },
-					"404": { "description": "Invite link invalid or expired" }
-				}
-			}
-		},
-		"/api/orgs/invite-link": {
-			"post": {
-				"tags": ["orgs"],
-				"summary": "Create an organization invite link",
-				"security": [{ "sessionCookie": [] }],
-				"requestBody": {
-					"required": true,
-					"content": {
-						"application/json": {
-							"schema": {
-								"type": "object",
-								"required": ["organizationId"],
-								"properties": {
-									"organizationId": { "type": "string" }
-								}
-							}
-						}
-					}
-				},
-				"responses": {
-					"200": { "description": "Invite URL" },
-					"400": { "description": "Organization is required" },
-					"401": { "description": "Not authenticated" },
-					"403": { "description": "Not allowed to create an invite link" }
-				}
-			}
-		},
 		"/api/feedback": {
 			"post": {
 				"tags": ["feedback"],
@@ -1135,12 +1033,6 @@
 				"schema": { "type": "string" }
 			},
 			"conversationId": {
-				"name": "id",
-				"in": "path",
-				"required": true,
-				"schema": { "type": "string" }
-			},
-			"sharedSetId": {
 				"name": "id",
 				"in": "path",
 				"required": true,

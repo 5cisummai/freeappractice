@@ -8,12 +8,10 @@ import { persistQuestionAttempt } from '#lib/users/attempt-write.server.js';
 import { getSharedQuizForCompletion } from '#lib/shared-practice/shared-sets.server.js';
 import { quizAttemptQuestions, quizAttempts } from '#lib/server/neon/schema.js';
 import {
+	PracticeAccessError,
 	finishPracticeSession,
-	getPracticeSessionForUser,
-	type PracticeContext
+	getPracticeSessionForUser
 } from '#lib/users/practice-context.server.js';
-import { OrganizationPermissionError } from '#lib/auth/organization-types.js';
-import { publishPersonalPracticeActivity } from '#lib/auth/organization-queries.server.js';
 
 const MAX_QUIZ_COUNT = 50;
 const MAX_QUIZ_DURATION_MS = 24 * 60 * 60 * 1000;
@@ -24,7 +22,6 @@ export type QuizAttemptInput = {
 	quizId?: unknown;
 	sharedSlug?: unknown;
 	practiceSessionId?: unknown;
-	organizationId?: unknown;
 	course?: unknown;
 	unit?: unknown;
 	startedAt?: unknown;
@@ -46,7 +43,6 @@ export type PersistQuizAttemptResult =
 			answeredCount: number;
 			correctCount: number;
 			scorePercent: number;
-			studyGroupQuiz?: { groupId: string; sharedQuizId: string; course: string };
 	  }
 	| {
 			ok: false;
@@ -170,33 +166,23 @@ export async function persistQuizAttempt(
 		return { ok: false, code: 'invalid', error: 'A quiz must include between 1 and 50 questions.' };
 	}
 
-	let context: PracticeContext = { organizationId: null };
 	let sessionCourse: string | null = null;
 	let sessionStatus: 'open' | 'completed' | 'cancelled' | null = null;
 	let existingAttempt = false;
 	if (practiceSessionId) {
 		try {
 			const session = await getPracticeSessionForUser(userId, practiceSessionId, 'quiz');
-			context = { organizationId: session.organizationId };
 			sessionCourse = session.course;
 			sessionStatus = asPracticeSessionStatus(session.status);
 		} catch (error) {
-			if (error instanceof OrganizationPermissionError) {
+			if (error instanceof PracticeAccessError) {
 				return { ok: false, code: 'forbidden', error: error.message };
 			}
 			throw error;
 		}
-	} else if (input.organizationId !== undefined && input.organizationId !== null) {
-		return {
-			ok: false,
-			code: 'invalid',
-			error: 'A practice session is required for classroom practice.'
-		};
 	}
 
-	const sharedQuiz = sharedSlug
-		? await getSharedQuizForCompletion(sharedSlug, userId, context.organizationId)
-		: null;
+	const sharedQuiz = sharedSlug ? await getSharedQuizForCompletion(sharedSlug) : null;
 	if (sharedQuiz && sharedQuiz.status !== 'ready') {
 		return { ok: false, code: 'not_found', error: 'This shared quiz is no longer available.' };
 	}
@@ -233,7 +219,6 @@ export async function persistQuizAttempt(
 			.select({
 				userId: quizAttempts.userId,
 				sharedPracticeSetId: quizAttempts.sharedPracticeSetId,
-				organizationId: quizAttempts.organizationId,
 				practiceSessionId: quizAttempts.practiceSessionId
 			})
 			.from(quizAttempts)
@@ -245,7 +230,6 @@ export async function persistQuizAttempt(
 		if (
 			existing &&
 			(existing.sharedPracticeSetId !== expectedSharedPracticeSetId ||
-				existing.organizationId !== context.organizationId ||
 				existing.practiceSessionId !== (practiceSessionId || null))
 		) {
 			return { ok: false, code: 'invalid', error: 'Invalid quiz ID.' };
@@ -290,7 +274,6 @@ export async function persistQuizAttempt(
 		.values({
 			id: persistedQuizId,
 			userId,
-			organizationId: context.organizationId,
 			practiceSessionId: practiceSessionId || null,
 			course: resolvedApClass,
 			unit: resolvedUnit,
@@ -312,7 +295,6 @@ export async function persistQuizAttempt(
 			.select({
 				userId: quizAttempts.userId,
 				sharedPracticeSetId: quizAttempts.sharedPracticeSetId,
-				organizationId: quizAttempts.organizationId,
 				practiceSessionId: quizAttempts.practiceSessionId
 			})
 			.from(quizAttempts)
@@ -322,7 +304,6 @@ export async function persistQuizAttempt(
 			!existing ||
 			existing.userId !== userId ||
 			existing.sharedPracticeSetId !== expectedSharedPracticeSetId ||
-			existing.organizationId !== context.organizationId ||
 			existing.practiceSessionId !== (practiceSessionId || null)
 		) {
 			return { ok: false, code: 'invalid', error: 'Invalid quiz ID.' };
@@ -364,23 +345,10 @@ export async function persistQuizAttempt(
 						attemptedAt: completedAt
 					},
 					stableQuestionAttemptId(persistedQuizId, item.position),
-					{ context, practiceSessionId: practiceSessionId || undefined }
+					{ practiceSessionId: practiceSessionId || undefined }
 				);
 			})
 		);
-	}
-	if (!context.organizationId) {
-		await publishPersonalPracticeActivity({
-			userId,
-			sourceType: 'quiz',
-			sourceId: persistedQuizId,
-			course: resolvedApClass,
-			unit: resolvedUnit,
-			scorePercent,
-			questionsAnswered: answeredCount,
-			correctQuestions: correctCount,
-			completedAt
-		});
 	}
 	if (practiceSessionId && sessionStatus === 'open') {
 		await finishPracticeSession(userId, practiceSessionId);
@@ -391,11 +359,7 @@ export async function persistQuizAttempt(
 		requestedCount: items.length,
 		answeredCount,
 		correctCount,
-		scorePercent,
-		studyGroupQuiz:
-			insertedQuiz && sharedQuiz?.status === 'ready' && sharedQuiz.studyGroupId
-				? { groupId: sharedQuiz.studyGroupId, sharedQuizId: sharedQuiz.id, course: resolvedApClass }
-				: undefined
+		scorePercent
 	};
 }
 

@@ -77,7 +77,7 @@
 				window.location.assign(resolve('app/mobile-auth'));
 				return;
 			}
-			// Dynamic /app/... return path from the invite (and other) login redirects.
+			// Dynamic /app/... return path from login redirects.
 			// goto rejects paths that don't match a route, so fall back to the app home.
 			// eslint-disable-next-line svelte/no-navigation-without-resolve -- redirectPath is a validated app path
 			goto(redirectPath).catch(() => goto(resolve('app')));
@@ -118,7 +118,7 @@
 			googleCallback.searchParams.set('login', 'google');
 			const googleNewUserCallback = new URL(
 				externalRedirect ??
-					(redirectPath.startsWith('/app/invite/') || redirectPath === '/app/mobile-auth'
+					(redirectPath === '/app/mobile-auth'
 						? `${getSiteUrl()}${redirectPath}`
 						: authCallbackUrl('app'))
 			);

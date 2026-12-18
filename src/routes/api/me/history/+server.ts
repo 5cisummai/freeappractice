@@ -6,8 +6,6 @@ import {
 } from '#lib/users/history.server.js';
 import { withAuthedHandler } from '#lib/auth/route-helpers.server.js';
 import { isFrqPracticeEnabled } from '#lib/flags.js';
-import { resolveApiPracticeContext } from '#lib/users/practice-context.server.js';
-
 export const GET = withAuthedHandler(
 	async (event, userId) => {
 		const limit = Math.min(parseInt(event.url.searchParams.get('limit') ?? '50', 10) || 50, 200);
@@ -27,20 +25,15 @@ export const GET = withAuthedHandler(
 		);
 
 		const frqEnabled = await isFrqPracticeEnabled();
-		const context = await resolveApiPracticeContext(event, userId);
-		const pageResult = await getPracticeHistoryPage(
-			userId,
-			{
-				page,
-				limit,
-				course,
-				search,
-				sort,
-				filters,
-				includeFrq: frqEnabled
-			},
-			context
-		);
+		const pageResult = await getPracticeHistoryPage(userId, {
+			page,
+			limit,
+			course,
+			search,
+			sort,
+			filters,
+			includeFrq: frqEnabled
+		});
 		return Response.json({
 			items: pageResult.items,
 			total: pageResult.total,

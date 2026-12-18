@@ -5,8 +5,10 @@ import {
 } from '#lib/users/attempt-write.server.js';
 import { getQuestionById } from '#lib/question-bank/mcq/repository.server.js';
 import type { IQuestionAttempt } from '#lib/users/records.server.js';
-import { requirePracticeSession } from '#lib/users/practice-context.server.js';
-import { OrganizationPermissionError } from '#lib/auth/organization-types.js';
+import {
+	PracticeAccessError,
+	requirePracticeSession
+} from '#lib/users/practice-context.server.js';
 
 const ANSWER_CHOICES = new Set(['A', 'B', 'C', 'D']);
 
@@ -22,7 +24,6 @@ export type RecordAttemptInput = {
 	timeTakenMs?: unknown;
 	attemptId?: unknown;
 	practiceSessionId?: unknown;
-	organizationId?: unknown;
 };
 
 export type RecordAttemptResult =
@@ -50,10 +51,6 @@ export async function recordQuestionAttempt(
 	const normalizedQuestionId = typeof questionId === 'string' ? questionId.trim() : '';
 	const elapsedTimeMs = sanitizeAttemptTimeMs(timeTakenMs);
 
-	// Attempts without a practice session always use the personal namespace.
-	// Classroom practice requires an authorized practiceSessionId; the session
-	// active organization alone cannot switch attempt writes to classroom data.
-	let context = { organizationId: null as string | null };
 	let sessionCourse: string | null = null;
 	if (practiceSessionId) {
 		try {
@@ -61,20 +58,13 @@ export async function recordQuestionAttempt(
 			if (session.mode !== 'mcq' && session.mode !== 'quiz') {
 				return { ok: false, code: 'invalid', error: 'This session cannot record an MCQ answer.' };
 			}
-			context = { organizationId: session.organizationId };
 			sessionCourse = session.course;
 		} catch (error) {
-			if (error instanceof OrganizationPermissionError) {
+			if (error instanceof PracticeAccessError) {
 				return { ok: false, code: 'forbidden', error: error.message };
 			}
 			throw error;
 		}
-	} else if (body.organizationId !== undefined && body.organizationId !== null) {
-		return {
-			ok: false,
-			code: 'invalid',
-			error: 'A practice session is required for classroom practice.'
-		};
 	}
 
 	if (!normalizedQuestionId) {
@@ -136,7 +126,6 @@ export async function recordQuestionAttempt(
 	let progress: Awaited<ReturnType<typeof persistQuestionAttempt>>;
 	try {
 		progress = await persistQuestionAttempt(userId, attempt, attemptId || undefined, {
-			context,
 			practiceSessionId: practiceSessionId || undefined
 		});
 	} catch (error) {

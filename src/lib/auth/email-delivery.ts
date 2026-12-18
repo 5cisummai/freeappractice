@@ -6,8 +6,7 @@ export type EmailDeliveryType =
 	| 'password_reset'
 	| 'email_change'
 	| 'account_deletion'
-	| 'existing_signup'
-	| 'organization_invitation';
+	| 'existing_signup';
 
 export type EmailDeliveryStatus = 'pending' | 'sent' | 'failed';
 
@@ -27,8 +26,6 @@ export function getEmailDeliveryFailureMessage(type: EmailDeliveryType): string 
 			return "We couldn't send the account deletion confirmation. Please try again in a moment.";
 		case 'existing_signup':
 			return "We couldn't send the sign-up notice. Please try again in a moment.";
-		case 'organization_invitation':
-			return "We couldn't send the organization invitation. Please try again in a moment.";
 		case 'verification':
 		default:
 			return "We couldn't send your verification email. Please try again in a moment.";
@@ -45,8 +42,6 @@ export function getEmailDeliverySuccessMessage(type: EmailDeliveryType): string 
 			return 'Account deletion confirmation sent. Check your inbox.';
 		case 'existing_signup':
 			return 'Sign-up notice sent. Check your inbox.';
-		case 'organization_invitation':
-			return 'Organization invitation sent. Check your inbox.';
 		case 'verification':
 		default:
 			return 'Verification email sent. Check your inbox.';

@@ -2,19 +2,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
 	createSharedQuiz: vi.fn(),
-	assertCanAttachSharedSetToOrganization: vi.fn(),
-	capturePostHogServerEvent: vi.fn(),
 	limitSharedPracticeSetCreation: vi.fn(),
 	getSiteUrl: vi.fn(() => 'https://freeappractice.org'),
 	loggerError: vi.fn()
-}));
-
-vi.mock('#lib/auth/organization-queries.server.js', () => ({
-	assertCanAttachSharedSetToOrganization: mocks.assertCanAttachSharedSetToOrganization
-}));
-
-vi.mock('#lib/server/posthog.js', () => ({
-	capturePostHogServerEvent: mocks.capturePostHogServerEvent
 }));
 
 vi.mock('#lib/shared-practice/shared-sets.server.js', async () => {
@@ -95,35 +85,6 @@ describe('POST /api/shared-practice-sets', () => {
 		expect(response.headers.get('Retry-After')).toBeTruthy();
 		expect(mocks.createSharedQuiz).not.toHaveBeenCalled();
 	});
-
-	it.each(['group', 'school'])(
-		'captures a successful share only for a study group (%s)',
-		async (organizationType) => {
-			mocks.assertCanAttachSharedSetToOrganization.mockResolvedValueOnce(organizationType);
-			mocks.createSharedQuiz.mockResolvedValueOnce({
-				id: 'set-1',
-				slug: 'abcdefghij',
-				title: 'AP Biology — 1 Questions',
-				expiresAt: '2026-11-12T00:00:00.000Z'
-			});
-
-			const response = await post(
-				{ questionIds: ['question-1'], organizationId: 'org-1' },
-				'user-1'
-			);
-
-			expect(response.status).toBe(200);
-			if (organizationType === 'group') {
-				expect(mocks.capturePostHogServerEvent).toHaveBeenCalledWith(expect.any(Request), {
-					distinctId: 'user-1',
-					event: 'study_group_quiz_shared',
-					properties: { group_id: 'org-1', shared_quiz_id: 'set-1' }
-				});
-			} else {
-				expect(mocks.capturePostHogServerEvent).not.toHaveBeenCalled();
-			}
-		}
-	);
 
 	it('returns a canonical share URL on success', async () => {
 		mocks.createSharedQuiz.mockResolvedValueOnce({

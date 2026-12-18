@@ -1,16 +1,13 @@
 import type { PageServerLoad } from './$types';
 import { isFrqPracticeEnabled } from '#lib/flags.js';
 import { getFrqCourseNames } from '#lib/question-bank/frq/profiles.server.js';
-import { resolveSharedQuizForUser } from '#lib/shared-practice/shared-sets.server.js';
+import { resolveSharedQuiz } from '#lib/shared-practice/shared-sets.server.js';
 
-export const load: PageServerLoad = async ({ url, locals, parent, cookies }) => {
+export const load: PageServerLoad = async ({ url, cookies }) => {
 	const sharedSlug = url.searchParams.get('shared')?.trim() ?? '';
-	const { activeOrganization } = await parent();
 	const [frqEnabled, sharedResult] = await Promise.all([
 		isFrqPracticeEnabled(),
-		sharedSlug
-			? resolveSharedQuizForUser(sharedSlug, locals.userId!, activeOrganization?.id ?? null)
-			: Promise.resolve(null)
+		sharedSlug ? resolveSharedQuiz(sharedSlug) : Promise.resolve(null)
 	]);
 	const sharedQuiz = sharedResult?.status === 'ready' ? sharedResult.quiz : null;
 

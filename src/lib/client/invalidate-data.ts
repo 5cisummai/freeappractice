@@ -4,15 +4,13 @@ import { resolve } from '$app/paths';
 /** Root layout server data (flags, assistant availability). */
 export const ROOT_LAYOUT_DEPENDENCY = 'fap:root-layout';
 
-/** Authenticated app shell data (orgs, billing, coach sidebar). */
+/** Authenticated app shell data (billing, coach sidebar). */
 export const APP_LAYOUT_DEPENDENCY = 'fap:app-layout';
 
 export type InvalidateScope =
 	| 'app-layout'
 	| 'authenticated-shell'
 	| 'app-subtree'
-	| '/app/materials'
-	| '/app/members'
 	| '/app/admin';
 
 /** Invalidate SvelteKit load data for a known client refresh scope. */
@@ -27,8 +25,6 @@ export function invalidateClientData(scope: InvalidateScope): Promise<void> {
 			]).then(() => undefined);
 		case 'app-subtree':
 			return invalidate((url) => url.pathname.startsWith('/app'));
-		case '/app/materials':
-		case '/app/members':
 		case '/app/admin':
 			return invalidate(resolve(scope));
 		default: {

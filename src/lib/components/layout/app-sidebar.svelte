@@ -3,34 +3,24 @@
 	import { resolve } from '$app/paths';
 	import NavMain from '#lib/components/layout/nav-main.svelte';
 	import NavUser from '#lib/components/layout/nav-user.svelte';
-	import OrgSwitcher from '#lib/components/layout/org-switcher.svelte';
 	import FeedbackDialog from '#lib/components/layout/feedback-dialog.svelte';
 	import * as Sidebar from '#lib/components/ui/sidebar/index.js';
 
 	import SettingsIcon from '@tabler/icons-svelte/icons/settings-filled';
 	import BrandDiscordIcon from '@tabler/icons-svelte/icons/brand-discord';
 	import ExternalLinkIcon from '@tabler/icons-svelte/icons/external-link-filled';
-	import type { UserOrganization } from '#lib/auth/organization-types.js';
 
 	const COMMUNITY_DISCORD_URL = 'https://discord.gg/wXWrhEGz5';
 
 	let {
 		isAdmin,
 		user,
-		assistantFeaturesEnabled = true,
-		organizations = [],
-		activeOrganization = null,
-		ownedGroupCount = 0
+		assistantFeaturesEnabled = true
 	}: {
 		isAdmin: boolean;
 		user: { name: string; email: string; image?: string | null };
 		assistantFeaturesEnabled?: boolean;
-		organizations?: UserOrganization[];
-		activeOrganization?: UserOrganization | null;
-		ownedGroupCount?: number;
 	} = $props();
-
-	const showMembers = $derived(activeOrganization?.orgType === 'group');
 
 	function isSettingsActive(): boolean {
 		const resolved = resolve('app/settings');
@@ -53,12 +43,10 @@
 				</Sidebar.MenuButton>
 			</Sidebar.MenuItem>
 		</Sidebar.Menu>
-
-		<OrgSwitcher {organizations} {activeOrganization} {ownedGroupCount} />
 	</Sidebar.Header>
 
 	<Sidebar.Content>
-		<NavMain {assistantFeaturesEnabled} {showMembers} {isAdmin} />
+		<NavMain {assistantFeaturesEnabled} {isAdmin} />
 	</Sidebar.Content>
 
 	<Sidebar.Footer class="border-t border-sidebar-border">

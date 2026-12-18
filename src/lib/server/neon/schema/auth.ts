@@ -1,7 +1,6 @@
 import {
 	bigint,
 	boolean,
-	check,
 	index,
 	integer,
 	pgSchema,
@@ -10,7 +9,7 @@ import {
 	timestamp,
 	uniqueIndex
 } from 'drizzle-orm/pg-core';
-import { relations, sql } from 'drizzle-orm';
+import { relations } from 'drizzle-orm';
 import { createdAt, updatedAt } from './common';
 
 export const authSchema = pgSchema('auth');
@@ -50,10 +49,7 @@ export const authSessions = authSchema.table(
 		impersonatedBy: text('impersonated_by'),
 		userId: text('user_id')
 			.notNull()
-			.references(() => authUsers.id, { onDelete: 'cascade' }),
-		activeOrganizationId: text('active_organization_id').references(() => authOrganizations.id, {
-			onDelete: 'set null'
-		})
+			.references(() => authUsers.id, { onDelete: 'cascade' })
 	},
 	(table) => [
 		uniqueIndex('auth_sessions_token_uq').on(table.token),
@@ -136,73 +132,6 @@ export const authSubscriptions = authSchema.table(
 	]
 );
 
-export const authOrganizations = authSchema.table(
-	'organizations',
-	{
-		id: text('id').primaryKey(),
-		name: text('name').notNull(),
-		slug: text('slug').notNull(),
-		logo: text('logo'),
-		metadata: text('metadata'),
-		orgType: text('org_type').notNull(),
-		shareToken: text('share_token'),
-		createdAt: createdAt(),
-		updatedAt: updatedAt()
-	},
-	(table) => [
-		uniqueIndex('auth_organizations_slug_uq').on(table.slug),
-		uniqueIndex('auth_organizations_share_token_uq')
-			.on(table.shareToken)
-			.where(sql`${table.shareToken} IS NOT NULL`),
-		check(
-			'organizations_org_type_check',
-			sql`${table.orgType} IN ('personal', 'group', 'school', 'enterprise')`
-		),
-		index('auth_organizations_org_type_idx').on(table.orgType)
-	]
-);
-
-export const authMembers = authSchema.table(
-	'members',
-	{
-		id: text('id').primaryKey(),
-		organizationId: text('organization_id')
-			.notNull()
-			.references(() => authOrganizations.id, { onDelete: 'cascade' }),
-		userId: text('user_id')
-			.notNull()
-			.references(() => authUsers.id, { onDelete: 'cascade' }),
-		role: text('role').notNull().default('member'),
-		createdAt: createdAt()
-	},
-	(table) => [
-		uniqueIndex('auth_members_org_user_uq').on(table.organizationId, table.userId),
-		index('auth_members_user_id_idx').on(table.userId)
-	]
-);
-
-export const authInvitations = authSchema.table(
-	'invitations',
-	{
-		id: text('id').primaryKey(),
-		organizationId: text('organization_id')
-			.notNull()
-			.references(() => authOrganizations.id, { onDelete: 'cascade' }),
-		email: text('email').notNull(),
-		role: text('role').notNull(),
-		status: text('status').notNull().default('pending'),
-		expiresAt: timestamp('expires_at', { withTimezone: true, mode: 'date' }),
-		createdAt: createdAt(),
-		inviterId: text('inviter_id')
-			.notNull()
-			.references(() => authUsers.id, { onDelete: 'cascade' })
-	},
-	(table) => [
-		index('auth_invitations_org_id_idx').on(table.organizationId),
-		index('auth_invitations_email_idx').on(table.email)
-	]
-);
-
 export const authRateLimits = authSchema.table(
 	'rate_limits',
 	{
@@ -215,12 +144,10 @@ export const authRateLimits = authSchema.table(
 );
 
 // Relation keys must match Better Auth drizzle-adapter join keys:
-// one-to-one uses the target modelName; one-to-many appends "s" (authMembers → authMemberss).
+// one-to-one uses the target modelName; one-to-many appends "s".
 export const authUsersRelations = relations(authUsers, ({ many }) => ({
 	authSessionss: many(authSessions),
-	authAccountss: many(authAccounts),
-	authMemberss: many(authMembers),
-	authInvitationss: many(authInvitations)
+	authAccountss: many(authAccounts)
 }));
 
 export const authSessionsRelations = relations(authSessions, ({ one }) => ({
@@ -233,33 +160,6 @@ export const authSessionsRelations = relations(authSessions, ({ one }) => ({
 export const authAccountsRelations = relations(authAccounts, ({ one }) => ({
 	authUsers: one(authUsers, {
 		fields: [authAccounts.userId],
-		references: [authUsers.id]
-	})
-}));
-
-export const authOrganizationsRelations = relations(authOrganizations, ({ many }) => ({
-	authMemberss: many(authMembers),
-	authInvitationss: many(authInvitations)
-}));
-
-export const authMembersRelations = relations(authMembers, ({ one }) => ({
-	authOrganizations: one(authOrganizations, {
-		fields: [authMembers.organizationId],
-		references: [authOrganizations.id]
-	}),
-	authUsers: one(authUsers, {
-		fields: [authMembers.userId],
-		references: [authUsers.id]
-	})
-}));
-
-export const authInvitationsRelations = relations(authInvitations, ({ one }) => ({
-	authOrganizations: one(authOrganizations, {
-		fields: [authInvitations.organizationId],
-		references: [authOrganizations.id]
-	}),
-	authUsers: one(authUsers, {
-		fields: [authInvitations.inviterId],
 		references: [authUsers.id]
 	})
 }));

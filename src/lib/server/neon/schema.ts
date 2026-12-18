@@ -9,12 +9,6 @@ export * from './schema/feedback-analytics';
 import {
 	authAccounts,
 	authAccountsRelations,
-	authInvitations,
-	authInvitationsRelations,
-	authMembers,
-	authMembersRelations,
-	authOrganizations,
-	authOrganizationsRelations,
 	authRateLimits,
 	authSessions,
 	authSessionsRelations,
@@ -30,14 +24,8 @@ export const betterAuthSchema = {
 	authAccounts,
 	authVerifications,
 	authSubscriptions,
-	authOrganizations,
-	authMembers,
-	authInvitations,
 	rateLimit: authRateLimits,
 	authUsersRelations,
 	authSessionsRelations,
-	authAccountsRelations,
-	authOrganizationsRelations,
-	authMembersRelations,
-	authInvitationsRelations
+	authAccountsRelations
 };

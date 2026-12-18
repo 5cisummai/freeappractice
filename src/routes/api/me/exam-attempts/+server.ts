@@ -1,13 +1,11 @@
 import { withAuthedHandler } from '#lib/auth/route-helpers.server.js';
 import { assembleExamSections } from '#lib/exams/assemble.server.js';
 import { isFullLengthExamsEnabled } from '#lib/flags.js';
-import { resolveRequestPracticeContext } from '#lib/users/practice-context.server.js';
 import { createExamAttempt, listExamAttempts } from '#lib/users/exam-attempts.server.js';
 
 export const GET = withAuthedHandler(
-	async (event, userId) => {
-		const context = await resolveRequestPracticeContext(event.locals, userId);
-		return Response.json({ attempts: await listExamAttempts(userId, context.organizationId) });
+	async (_event, userId) => {
+		return Response.json({ attempts: await listExamAttempts(userId) });
 	},
 	{ logLabel: 'Exam history error', errorMessage: 'Failed to load exam history' }
 );
@@ -45,8 +43,7 @@ export const POST = withAuthedHandler(
 			return Response.json({ error: assembled.reason }, { status: 503 });
 		}
 
-		const context = await resolveRequestPracticeContext(event.locals, userId);
-		const attempt = await createExamAttempt(userId, context, {
+		const attempt = await createExamAttempt(userId, {
 			course: assembled.course,
 			sections: assembled.sections
 		});

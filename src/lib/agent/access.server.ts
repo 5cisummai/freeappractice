@@ -3,8 +3,6 @@ import { isSuperCoachEnabled, isSuperMemoryEnabled } from '#lib/flags.js';
 import { getAssistantFeaturesEnabledForRequest } from '#lib/users/assistant-preferences.server.js';
 import { hasPaidCapability, type PaidCapability, type PlanAccess } from '#lib/billing/types.js';
 import { type TutorProfileView } from '#lib/agent/personalization/types.js';
-import { activeOrgUsesUserSuper } from '#lib/auth/organizations.server.js';
-
 export type SuperFeature = 'coach' | 'studyPlans' | 'memory';
 
 const FEATURE_FLAGS: Partial<Record<SuperFeature, () => Promise<boolean>>> = {
@@ -105,16 +103,6 @@ export async function authorizeFeatureRequest(
 	}
 
 	const planAccess = await getPlanAccessForRequest(event.locals, userId);
-	// Super stays user-billed in personal/group orgs. School/enterprise orgs
-	// will not inherit that entitlement (and later get isolated data).
-	if (!(await activeOrgUsesUserSuper(event.locals))) {
-		return {
-			allowed: false,
-			status: 403,
-			code: 'subscription_required',
-			message: 'Super is not available in this organization.'
-		};
-	}
 	if (!hasPaidCapability(planAccess, FEATURE_CAPABILITIES[feature])) {
 		return {
 			allowed: false,

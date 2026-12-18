@@ -55,9 +55,8 @@
 						grades.
 					</li>
 					<li>
-						<strong>Organizations and shared practice:</strong> personal or free group workspace names,
-						membership and invite details (including invitee email when you invite someone), and shared
-						practice sets you create or join when those features are used.
+						<strong>Shared practice:</strong> shared quiz links you create, including the frozen question
+						list, title, AP class, and expiry.
 					</li>
 					<li>
 						<strong>Personalization data:</strong> selected classes, target dates, study availability,
@@ -261,12 +260,10 @@
 					</li>
 				</ul>
 				<p class="mt-2">
-					If you accept optional analytics, we use PostHog to understand how people create and join
-					study groups, request invite links, create email invitations, open group overviews, and
-					share or complete group quizzes. These events may include your internal account ID,
-					internal group and shared quiz IDs, how you joined, and the quiz course and question
-					count. These specific analytics events omit group names, invite links and tokens, email
-					addresses, and quiz answers.
+					If you accept optional analytics, we use PostHog to understand product usage, including
+					shared quiz creation and completion. These events may include your internal account ID,
+					internal shared quiz IDs, the quiz course, and question count. These specific analytics
+					events omit quiz answers.
 				</p>
 				<p class="mt-2">
 					Until you accept PostHog (or if you reject it), it may still load in a cookieless mode for
@@ -289,11 +286,11 @@
 						and used
 					</li>
 					<li>
-						<strong>Neon-hosted PostgreSQL:</strong> database storage for accounts, practice, organizations,
+						<strong>Neon-hosted PostgreSQL:</strong> database storage for accounts, practice,
 						shared practice sets, feature data, email-delivery metadata, and private bug reports
 					</li>
 					<li>
-						<strong>Resend:</strong> verification, password-reset, account, and organization-invite email
+						<strong>Resend:</strong> verification, password-reset, and account email
 						delivery; delivery status and webhook events may be mirrored in our database
 					</li>
 					<li>
@@ -381,7 +378,7 @@
 					progress, bookmarks, and written-response submissions while keeping your account. You can
 					request account deletion in Settings or by contacting us. Account deletion initiates
 					removal of app-owned account, profile, practice, personalization, billing-mirror,
-					study-plan, feedback, audit, shared-practice, and organization-membership records where
+					study-plan, feedback, audit, and shared-practice records where
 					they are tied to your account; authentication records are handled by Better Auth, Stripe
 					subscriptions are canceled, and Mem0, PostHog person, and related cleanup jobs are queued
 					and retried when configured. Information held by third parties, backups, logs, email

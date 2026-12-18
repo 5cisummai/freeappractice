@@ -9,21 +9,16 @@ import {
 	recommendHomeCourse,
 	SUBJECT_PROGRESS_GOAL
 } from '#lib/users/home-dashboard.server.js';
-import { resolveApiPracticeContext } from '#lib/users/practice-context.server.js';
 import { timezoneFromRequest } from '#lib/users/timezone.js';
 
 /**
  * Consolidated Home payload for the native app.
- *
- * Pass `practiceNamespace=personal` to force personal practice data regardless
- * of the session's active school organization.
  */
 export const GET = withAuthedHandler(
 	async (event, userId) => {
-		const context = await resolveApiPracticeContext(event, userId);
 		const timeZone = timezoneFromRequest(event.request, event.cookies);
 
-		const dashboardPromise = loadUserDashboardData(userId, timeZone, context);
+		const dashboardPromise = loadUserDashboardData(userId, timeZone);
 		const planAccessPromise = getPlanAccessForRequest(event.locals, userId);
 		const studyPlanAccessPromise = authorizeFeatureRequest(event, userId, 'studyPlans');
 		const studyPlanPromise = studyPlanAccessPromise.then((access) =>
@@ -48,10 +43,6 @@ export const GET = withAuthedHandler(
 			studyPlanAccess.allowed && studyPlan ? toStudyPlanMobileView(studyPlan) : null;
 
 		return Response.json({
-			practiceContext: {
-				organizationId: context.organizationId,
-				namespace: context.organizationId ? 'classroom' : 'personal'
-			},
 			selectedCourses,
 			courses,
 			progressGoal: SUBJECT_PROGRESS_GOAL,

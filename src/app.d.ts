@@ -1,7 +1,6 @@
 import type { Session, User } from 'better-auth/db';
 import type { PlanAccess } from '#lib/billing/types.js';
 import type { TutorProfileView } from '#lib/agent/personalization/types.js';
-import type { OrgType } from '#lib/auth/organization-types.js';
 
 // See https://svelte.dev/docs/kit/types#app.d.ts
 // for information about these interfaces
@@ -20,13 +19,12 @@ declare global {
 		interface Locals {
 			userId?: string;
 			user?: User;
-			session?: Session & { activeOrganizationId?: string | null };
+			session?: Session;
 			sessionResolved?: boolean;
 			ageConfirmedAt?: Promise<Date | null>;
 			tutorProfileView?: Promise<TutorProfileView>;
 			planAccess?: Promise<PlanAccess>;
 			assistantFeaturesEnabled?: Promise<boolean>;
-			activeOrganizationType?: OrgType;
 		}
 		// interface PageData {}
 		// interface PageState {}
