@@ -7,7 +7,6 @@ export {
 const ACCOUNT_API_PREFIXES = [
 	'/api/me',
 	'/api/super',
-	'/api/coach',
 	'/api/tutor',
 	'/api/question/frq',
 	'/api/question/feedback',

@@ -16,9 +16,7 @@ const mocks = vi.hoisted(() => ({
 	resolveTutorMemoryId: vi.fn(),
 	deleteAllTutorMemories: vi.fn(),
 	deleteTutorMemory: vi.fn(),
-	authorizeFeatureRequest: vi.fn(),
-	claimIdempotencyKey: vi.fn(),
-	findAudit: vi.fn()
+	authorizeFeatureRequest: vi.fn()
 }));
 
 vi.mock('#lib/auth/route-helpers.server.js', () => ({
@@ -44,15 +42,6 @@ vi.mock('#lib/agent/access.server.js', () => ({
 	authorizeFeatureRequest: mocks.authorizeFeatureRequest,
 	getTutorProfileViewForRequest: mocks.getTutorProfileViewForRequest
 }));
-vi.mock('#lib/agent/usage/controls.server.js', () => ({
-	claimIdempotencyKey: mocks.claimIdempotencyKey,
-	RedisRequiredError: class RedisRequiredError extends Error {}
-}));
-vi.mock('#lib/server/neon/db.js', () => ({
-	getNeonDatabase: () => ({
-		select: () => ({ from: () => ({ where: () => ({ limit: mocks.findAudit }) }) })
-	})
-}));
 
 import { POST as confirmAgePost } from '../../../src/routes/api/super/confirm-age/+server';
 import { InvalidBirthDateError, UnderAgeError } from '#lib/auth/age.js';
@@ -66,7 +55,6 @@ import {
 	GET as profileGet,
 	PATCH as profilePatch
 } from '../../../src/routes/api/super/profile/+server';
-import { POST as coachActionUndoPost } from '../../../src/routes/api/coach/actions/[id]/undo/+server';
 
 const profile = {
 	ageConfirmedAt: null,
@@ -85,7 +73,7 @@ function event(body?: unknown, params: Record<string, string> = {}): TestEvent {
 		request: new Request('http://localhost/api/super', {
 			method: body === undefined ? 'GET' : 'POST',
 			...(body === undefined ? {} : { body: JSON.stringify(body) }),
-			headers: { 'content-type': 'application/json', 'idempotency-key': 'undo-key' }
+			headers: { 'content-type': 'application/json' }
 		}),
 		params,
 		locals: {}
@@ -106,46 +94,6 @@ describe('Super API routes', () => {
 		mocks.getTutorMemoryPublicId.mockResolvedValue('memory-token');
 		mocks.resolveTutorMemoryId.mockResolvedValue('mem0-secret-id');
 		mocks.authorizeFeatureRequest.mockResolvedValue({ allowed: true });
-		mocks.claimIdempotencyKey.mockResolvedValue(true);
-		mocks.findAudit.mockResolvedValue([]);
-	});
-
-	it('takes Coach undo audit ID from the route parameter', async () => {
-		const response = await coachActionUndoPost(
-			event(
-				{ auditId: 'body-value-must-be-ignored' },
-				{ id: '0123456789abcdef01234567' }
-			) as Parameters<typeof coachActionUndoPost>[0]
-		);
-
-		expect(response.status).toBe(404);
-		expect(mocks.authorizeFeatureRequest).toHaveBeenCalledWith(
-			expect.anything(),
-			'user-1',
-			'coach'
-		);
-		expect(mocks.claimIdempotencyKey).toHaveBeenCalledWith('user-1', 'coach-undo:undo-key');
-		expect(mocks.findAudit).toHaveBeenCalledWith(1);
-	});
-
-	it('enforces Coach access and idempotency for Coach undo', async () => {
-		mocks.authorizeFeatureRequest.mockResolvedValueOnce({
-			allowed: false,
-			message: 'Forbidden',
-			status: 403
-		});
-		const denied = await coachActionUndoPost(
-			event({}, { id: '0123456789abcdef01234567' }) as Parameters<typeof coachActionUndoPost>[0]
-		);
-		expect(denied.status).toBe(403);
-		expect(mocks.claimIdempotencyKey).not.toHaveBeenCalled();
-
-		mocks.claimIdempotencyKey.mockResolvedValue(false);
-		const duplicate = await coachActionUndoPost(
-			event({}, { id: '0123456789abcdef01234567' }) as Parameters<typeof coachActionUndoPost>[0]
-		);
-		expect(duplicate.status).toBe(409);
-		expect(mocks.findAudit).not.toHaveBeenCalled();
 	});
 
 	it('returns profile and memory status', async () => {

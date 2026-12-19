@@ -12,7 +12,6 @@ import {
 	markSubscriptionBillingIssue,
 	mirrorSuperSubscription
 } from '#lib/billing/subscriptions.server.js';
-import { SUPER_MONTHLY_CREDITS } from '#lib/agent/usage/credits.js';
 
 function toSubscriptionMirror(subscription: Subscription, event?: { id: string; created: number }) {
 	return {
@@ -78,8 +77,7 @@ export function createSuperStripePlugin() {
 				{
 					name: 'super',
 					priceId: monthlyPriceId,
-					annualDiscountPriceId: annualPriceId,
-					limits: { coachCreditsPerMonth: SUPER_MONTHLY_CREDITS }
+					annualDiscountPriceId: annualPriceId
 				}
 			],
 			getCheckoutSessionParams: ({ subscription }) => ({

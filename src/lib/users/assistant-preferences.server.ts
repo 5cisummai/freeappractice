@@ -2,7 +2,7 @@ import { eq } from 'drizzle-orm';
 import { getNeonDatabase } from '#lib/server/neon/db.js';
 import { userProfiles } from '#lib/server/neon/schema.js';
 
-/** Read the account-wide switch for Tutor and Coach. */
+/** Read the account-wide switch for Tutor. */
 export async function getAssistantFeaturesEnabled(userId: string): Promise<boolean> {
 	const [profile] = await getNeonDatabase()
 		.select({ enabled: userProfiles.assistantFeaturesEnabled })

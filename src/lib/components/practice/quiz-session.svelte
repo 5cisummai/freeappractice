@@ -51,7 +51,6 @@
 		isGenerating?: boolean;
 		persistHistory?: boolean;
 		showTimer?: boolean;
-		showCoachReview?: boolean;
 		initialQuestions?: GeneratedQuestion[] | null;
 		sharedSlug?: string;
 		title?: string;
@@ -79,7 +78,6 @@
 		isGenerating = $bindable(false),
 		persistHistory = true,
 		showTimer = true,
-		showCoachReview = true,
 		initialQuestions = null,
 		sharedSlug = '',
 		title,
@@ -268,39 +266,6 @@
 				? 'Next'
 				: 'Loading…'
 	);
-	const coachReviewHref = $derived.by(() => {
-		const missedQuestions = exam.questions.flatMap((question, index) => {
-			const answer = exam.answers[index];
-			if (!question || answer?.isCorrect !== false) return [];
-			return [
-				`Question ${index + 1} (ID ${question.questionId ?? 'unknown'}): selected ${answer.selectedAnswer ?? 'unanswered'}, correct ${answer.correctAnswer}.`
-			];
-		});
-		const missedSummary = missedQuestions.slice(0, 12);
-		if (missedQuestions.length > missedSummary.length) {
-			missedSummary.push(
-				`Plus ${missedQuestions.length - missedSummary.length} more missed questions.`
-			);
-		}
-		const unansweredPositions = exam.answers.flatMap((answer, index) =>
-			answer ? [] : [index + 1]
-		);
-		const prompt = [
-			'I just finished a graded practice quiz and want to review it with you.',
-			`Quiz ID: ${exam.examId}.`,
-			`Course: ${selectedCourse}. Unit: ${selectedUnit || 'All Units'}.`,
-			`Score: ${exam.correctCount}/${exam.requestedCount} (${exam.scorePercent}%).`,
-			missedSummary.length
-				? `Missed questions:\n${missedSummary.join('\n')}`
-				: 'I did not miss any questions.',
-			unansweredPositions.length ? `Unanswered positions: ${unansweredPositions.join(', ')}.` : '',
-			'Use read_quiz_attempt with the Quiz ID and the missed or unanswered question positions to inspect the canonical questions. Help me identify the concepts I should review and give me a short next-step plan.'
-		]
-			.filter(Boolean)
-			.join('\n');
-
-		return `${resolve('app/coach')}?q=${encodeURIComponent(prompt)}`;
-	});
 
 	function setGenerating(value: boolean): void {
 		if (isGenerating === value) return;
@@ -474,14 +439,6 @@
 		});
 		followUp = null;
 		void startQuiz();
-	}
-
-	function openCoachFromRecap(): void {
-		capturePostHogEvent('fix_mistakes_next_step', {
-			course: selectedCourse,
-			unit: selectedUnit || 'All Units',
-			action: 'coach'
-		});
 	}
 
 	async function persistQuizHistory(snapshot: ExamSnapshot): Promise<void> {
@@ -962,20 +919,6 @@
 						<Button href={claimSignupHref} variant="outline" class="w-full sm:w-auto"
 							>Sign up to save</Button
 						>
-					{/if}
-					{#if persistHistory && showCoachReview}
-						{#if followUpRecap}
-							<Button
-								href={coachReviewHref}
-								variant="outline"
-								class="w-full sm:w-auto"
-								onclick={() => openCoachFromRecap()}>Review with Pip</Button
-							>
-						{:else}
-							<Button href={coachReviewHref} variant="outline" class="w-full sm:w-auto"
-								>Review with Pip</Button
-							>
-						{/if}
 					{/if}
 					{#if canShareQuiz || shareUrl}
 						{@render shareMenu('w-full sm:w-auto')}

@@ -17,8 +17,7 @@
 	let claiming = $state(false);
 
 	const superFeatures = [
-		'AI Coach personalized to your practice',
-		'Weekly study plans you approve with Coach',
+		'Tutor memory and saved study plans',
 		'Unlimited practice and Tutor stay free'
 	] as const;
 
@@ -49,7 +48,7 @@
 				Claim your free Super offer
 			</Dialog.Title>
 			<Dialog.Description class="sr-only">
-				Unlock Pip, weekly study plans, and personalized Coach. Practice and tutoring stay free.
+				Claim your free Super membership. Practice and tutoring stay free.
 			</Dialog.Description>
 		</Dialog.Header>
 

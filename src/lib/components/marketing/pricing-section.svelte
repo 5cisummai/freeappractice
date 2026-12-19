@@ -17,12 +17,11 @@
 			: 'text-3xl sm:text-4xl'}"
 	>
 		{#snippet title()}
-			Free tutoring. Personalized coaching.
+			Free practice and tutoring.
 		{/snippet}
 		{#snippet description()}
 			<p>
-				Get help with every practice question for free. Super adds a Coach that guides your study
-				plan.
+				Get help with every practice question for free.
 			</p>
 		{/snippet}
 	</SectionIntro>

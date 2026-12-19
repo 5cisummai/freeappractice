@@ -7,10 +7,9 @@
 	import BarChart3IconComponent from '@tabler/icons-svelte/icons/chart-pie-filled';
 	import CalendarIconComponent from '@tabler/icons-svelte/icons/calendar-week-filled';
 	import ShieldIconComponent from '@tabler/icons-svelte/icons/shield-filled';
-	import PipIcon from '#lib/components/agent/pip-icon.svelte';
 	import type { Component } from 'svelte';
 
-	type NavHref = '/app' | '/app/practice' | '/app/progress' | '/app/plan' | '/app/coach' | '/app/admin';
+	type NavHref = '/app' | '/app/practice' | '/app/progress' | '/app/plan' | '/app/admin';
 
 	type NavItem = {
 		href: NavHref;
@@ -23,7 +22,6 @@
 	const BarChart3Icon = BarChart3IconComponent as unknown as Component;
 	const CalendarIcon = CalendarIconComponent as unknown as Component;
 	const ShieldIcon = ShieldIconComponent as unknown as Component;
-	const PipNavIcon = PipIcon as unknown as Component;
 
 	let {
 		assistantFeaturesEnabled = true,
@@ -33,13 +31,7 @@
 		isAdmin?: boolean;
 	} = $props();
 
-	const overviewItems = $derived.by((): NavItem[] => {
-		const items: NavItem[] = [{ href: '/app', label: 'Home', icon: HomeIcon }];
-		if (assistantFeaturesEnabled) {
-			items.push({ href: '/app/coach', label: 'Ask Pip', icon: PipNavIcon });
-		}
-		return items;
-	});
+	const overviewItems: NavItem[] = [{ href: '/app', label: 'Home', icon: HomeIcon }];
 
 	const practiceItems = $derived.by((): NavItem[] => {
 		const items: NavItem[] = [

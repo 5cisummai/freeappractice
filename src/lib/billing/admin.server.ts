@@ -1,26 +1,11 @@
 import { randomUUID } from 'node:crypto';
-import {
-	and,
-	count,
-	desc,
-	eq,
-	gt,
-	gte,
-	inArray,
-	isNotNull,
-	isNull,
-	lte,
-	ne,
-	sql,
-	sum
-} from 'drizzle-orm';
+import { and, count, desc, eq, gt, gte, inArray, isNotNull, isNull, lte, ne } from 'drizzle-orm';
 import { isDuplicateKeyError } from '#lib/question-bank/util.server.js';
 import { getNeonDatabase } from '#lib/server/neon/db.js';
 import {
 	superBillingAccess,
 	superCleanupJobs,
 	superGrants,
-	superUsageRollups,
 	tutorProfiles
 } from '#lib/server/neon/schema.js';
 import {
@@ -43,10 +28,6 @@ export type {
 	SuperGrantView,
 	SuperSubscriptionView
 } from '#lib/billing/types.js';
-
-function monthKey(now: Date): string {
-	return `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, '0')}`;
-}
 
 function toIso(value: Date | string | null | undefined): string | null {
 	return value ? new Date(value).toISOString() : null;
@@ -128,55 +109,46 @@ function toGrantView(grant: {
 
 export async function getSuperAdminOverview(now = new Date()): Promise<SuperAdminOverview> {
 	const db = getNeonDatabase();
-	const month = monthKey(now);
-	const [subscriptionCounts, activeGrantCount, subscriptions, usageTotal, jobs] = await Promise.all(
-		[
-			db
-				.select({ status: superBillingAccess.status, total: count() })
-				.from(superBillingAccess)
-				.where(
-					and(
-						eq(superBillingAccess.plan, 'super'),
-						inArray(superBillingAccess.status, ['active', 'past_due'])
-					)
+	const [subscriptionCounts, activeGrantCount, subscriptions, jobs] = await Promise.all([
+		db
+			.select({ status: superBillingAccess.status, total: count() })
+			.from(superBillingAccess)
+			.where(
+				and(
+					eq(superBillingAccess.plan, 'super'),
+					inArray(superBillingAccess.status, ['active', 'past_due'])
 				)
-				.groupBy(superBillingAccess.status),
-			db
-				.select({ total: count() })
-				.from(superGrants)
-				.where(
-					and(
-						lte(superGrants.startsAt, now),
-						gt(superGrants.expiresAt, now),
-						isNull(superGrants.revokedAt)
-					)
-				),
-			db
-				.select()
-				.from(superBillingAccess)
-				.where(eq(superBillingAccess.plan, 'super'))
-				.orderBy(desc(superBillingAccess.updatedAt))
-				.limit(100),
-			db
-				.select({
-					total: sql<string>`coalesce(${sum(superUsageRollups.creditsMilli)}, 0)::bigint`
-				})
-				.from(superUsageRollups)
-				.where(eq(superUsageRollups.month, month)),
-			db
-				.select()
-				.from(superCleanupJobs)
-				.where(
-					and(
-						isNull(superCleanupJobs.completedAt),
-						isNotNull(superCleanupJobs.lastError),
-						ne(superCleanupJobs.lastError, '')
-					)
+			)
+			.groupBy(superBillingAccess.status),
+		db
+			.select({ total: count() })
+			.from(superGrants)
+			.where(
+				and(
+					lte(superGrants.startsAt, now),
+					gt(superGrants.expiresAt, now),
+					isNull(superGrants.revokedAt)
 				)
-				.orderBy(desc(superCleanupJobs.updatedAt))
-				.limit(100)
-		]
-	);
+			),
+		db
+			.select()
+			.from(superBillingAccess)
+			.where(eq(superBillingAccess.plan, 'super'))
+			.orderBy(desc(superBillingAccess.updatedAt))
+			.limit(100),
+		db
+			.select()
+			.from(superCleanupJobs)
+			.where(
+				and(
+					isNull(superCleanupJobs.completedAt),
+					isNotNull(superCleanupJobs.lastError),
+					ne(superCleanupJobs.lastError, '')
+				)
+			)
+			.orderBy(desc(superCleanupJobs.updatedAt))
+			.limit(100)
+	]);
 
 	const accessByUser = new Map(
 		await Promise.all(
@@ -194,8 +166,6 @@ export async function getSuperAdminOverview(now = new Date()): Promise<SuperAdmi
 			subscriptionCounts.find((row) => row.status === 'past_due')?.total ?? 0
 		),
 		activeGrants: Number(activeGrantCount[0]?.total ?? 0),
-		month,
-		creditsMilliThisMonth: Number(usageTotal[0]?.total ?? 0),
 		subscriptions: subscriptions.map((subscription) =>
 			toSubscriptionView(subscription, accessByUser.get(subscription.userId) ?? null)
 		),

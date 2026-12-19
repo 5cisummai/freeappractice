@@ -67,7 +67,7 @@
 		Subscription visibility and Super operations. Per-user grants live on the Users tab. Stripe
 		remains the billing authority.
 	</p>
-	<div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+	<div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
 		<Card.Root class="p-5"
 			><p class="text-sm text-muted-foreground">Active subscriptions</p>
 			<p class="mt-2 text-3xl font-semibold">{overview.activeSubscriptions}</p></Card.Root
@@ -79,10 +79,6 @@
 		<Card.Root class="p-5"
 			><p class="text-sm text-muted-foreground">Active grants</p>
 			<p class="mt-2 text-3xl font-semibold">{overview.activeGrants}</p></Card.Root
-		>
-		<Card.Root class="p-5"
-			><p class="text-sm text-muted-foreground">Coach credits (milli) · {overview.month}</p>
-			<p class="mt-2 text-3xl font-semibold">{overview.creditsMilliThisMonth}</p></Card.Root
 		>
 	</div>
 

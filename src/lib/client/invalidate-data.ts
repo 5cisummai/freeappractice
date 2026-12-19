@@ -4,7 +4,7 @@ import { resolve } from '$app/paths';
 /** Root layout server data (flags, assistant availability). */
 export const ROOT_LAYOUT_DEPENDENCY = 'fap:root-layout';
 
-/** Authenticated app shell data (billing, coach sidebar). */
+/** Authenticated app shell data (billing). */
 export const APP_LAYOUT_DEPENDENCY = 'fap:app-layout';
 
 export type InvalidateScope =

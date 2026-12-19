@@ -22,12 +22,7 @@
 		'Instant explanations, progress, history, and bookmarks',
 		'Written-response practice and the standard AI tutor'
 	];
-	const superFeatures = [
-		'Everything in Free',
-		'AI Coach personalized to your practice',
-		'Weekly study plans you approve with Coach',
-		'200 Coach credits per month'
-	];
+	const superFeatures = ['Everything in Free', 'Tutor memory and saved study plans'];
 </script>
 
 <div class="mx-auto grid max-w-4xl gap-5 md:grid-cols-2">

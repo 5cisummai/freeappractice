@@ -1,6 +1,5 @@
-import { normalizeMcqEnrichment, type McqEnrichment } from '#lib/question-bank/mcq/enrichment.js';
 import { createHash, randomUUID } from 'node:crypto';
-import { and, asc, eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { getNeonDatabase } from '#lib/server/neon/db.js';
 import { getQuestionsLookupMap } from '#lib/question-bank/mcq/repository.server.js';
 import { sanitizeAttemptTimeMs } from '#lib/users/attempt-time.js';
@@ -54,29 +53,6 @@ function asPracticeSessionStatus(value: string): 'open' | 'completed' | 'cancell
 	if (value === 'open' || value === 'completed' || value === 'cancelled') return value;
 	throw new Error('Invalid practice session status.');
 }
-
-export type CoachQuizAttempt = {
-	quizId: string;
-	course: string;
-	unit: string;
-	requestedCount: number;
-	answeredCount: number;
-	correctCount: number;
-	incorrectCount: number;
-	scorePercent: number;
-	questions: Array<
-		McqEnrichment & {
-			position: number;
-			questionId: string;
-			prompt: string | null;
-			options: Record<string, string> | null;
-			selectedAnswer: string | null;
-			correctAnswer: string | null;
-			wasCorrect: boolean | null;
-			explanation: string | null;
-		}
-	>;
-};
 
 function asTrimmedString(value: unknown): string {
 	return typeof value === 'string' ? value.trim() : '';
@@ -360,78 +336,5 @@ export async function persistQuizAttempt(
 		answeredCount,
 		correctCount,
 		scorePercent
-	};
-}
-
-/** Return one of the signed-in user's completed quizzes for Coach review. */
-export async function getQuizAttemptForCoach(
-	userId: string,
-	quizId: string,
-	questionPositions?: number[]
-): Promise<CoachQuizAttempt | null> {
-	const db = getNeonDatabase();
-	const [summary] = await db
-		.select({
-			id: quizAttempts.id,
-			course: quizAttempts.course,
-			unit: quizAttempts.unit,
-			requestedCount: quizAttempts.requestedCount,
-			answeredCount: quizAttempts.answeredCount,
-			correctCount: quizAttempts.correctCount,
-			incorrectCount: quizAttempts.incorrectCount,
-			scorePercent: quizAttempts.scorePercent
-		})
-		.from(quizAttempts)
-		.where(and(eq(quizAttempts.id, quizId), eq(quizAttempts.userId, userId)))
-		.limit(1);
-	if (!summary) return null;
-
-	const items = await db
-		.select({
-			position: quizAttemptQuestions.position,
-			questionId: quizAttemptQuestions.questionId,
-			selectedAnswer: quizAttemptQuestions.selectedAnswer,
-			wasCorrect: quizAttemptQuestions.wasCorrect
-		})
-		.from(quizAttemptQuestions)
-		.where(eq(quizAttemptQuestions.quizAttemptId, quizId))
-		.orderBy(asc(quizAttemptQuestions.position))
-		.limit(MAX_QUIZ_COUNT);
-	const questionMap = await getQuestionsLookupMap(items.map((item) => item.questionId));
-	const requestedPositions = questionPositions?.length ? new Set(questionPositions) : null;
-	const reviewItems = requestedPositions
-		? items.filter((item) => requestedPositions.has(item.position + 1))
-		: items.filter((item) => item.wasCorrect !== true).slice(0, 20);
-
-	return {
-		quizId: summary.id,
-		course: summary.course,
-		unit: summary.unit,
-		requestedCount: summary.requestedCount,
-		answeredCount: summary.answeredCount,
-		correctCount: summary.correctCount,
-		incorrectCount: summary.incorrectCount,
-		scorePercent: summary.scorePercent,
-		questions: reviewItems.map((item) => {
-			const question = questionMap.get(item.questionId);
-			return {
-				position: item.position + 1,
-				questionId: item.questionId,
-				prompt: question?.question.slice(0, 1800) ?? null,
-				options: question
-					? {
-							A: question.optionA.slice(0, 900),
-							B: question.optionB.slice(0, 900),
-							C: question.optionC.slice(0, 900),
-							D: question.optionD.slice(0, 900)
-						}
-					: null,
-				selectedAnswer: item.selectedAnswer,
-				correctAnswer: question?.correctAnswer ?? null,
-				wasCorrect: item.wasCorrect,
-				explanation: question?.explanation.slice(0, 1800) ?? null,
-				...normalizeMcqEnrichment(question ?? {})
-			};
-		})
 	};
 }

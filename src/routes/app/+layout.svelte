@@ -9,7 +9,6 @@
 	import ThemeToggle from '#lib/components/layout/theme-toggle.svelte';
 	import * as Sidebar from '#lib/components/ui/sidebar/index.js';
 	import { SidebarTrigger } from '#lib/components/ui/sidebar/index.js';
-	import { setCoachPageToolbar } from '#lib/components/agent/coach-context.svelte.js';
 	import {
 		captureAuthenticatedStudentReturnedIfNeeded,
 		captureSignupCompleted,
@@ -24,13 +23,8 @@
 	} from '#lib/shared-practice/pending-runs.js';
 
 	let { data, children } = $props();
-	const coachPageToolbar = setCoachPageToolbar();
 	const isOnboarding = $derived(page.url.pathname.endsWith('/app/onboarding'));
 	const isSettings = $derived(page.url.pathname.startsWith(resolve('app/settings')));
-	const isCoachPage = $derived.by(() => {
-		const coachHref = resolve('app/coach');
-		return page.url.pathname === coachHref || page.url.pathname.startsWith(`${coachHref}/`);
-	});
 	const showFreeBetaClaimDialog = $derived(data.showFreeBetaClaimDialog && !isOnboarding);
 	let layoutMounted = $state(false);
 
@@ -116,9 +110,6 @@
 			<header class="sticky top-0 z-10 flex shrink-0 items-center gap-2 p-4">
 				<SidebarTrigger />
 				<div class="ml-auto flex items-center gap-2">
-					{#if isCoachPage && coachPageToolbar.snippet}
-						{@render coachPageToolbar.snippet()}
-					{/if}
 					{#if layoutMounted}
 						<ThemeToggle />
 					{/if}

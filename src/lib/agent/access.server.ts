@@ -2,10 +2,9 @@ import type { RequestEvent } from '@sveltejs/kit';
 import { getAssistantFeaturesEnabledForRequest } from '#lib/users/assistant-preferences.server.js';
 import { hasPaidCapability, type PaidCapability, type PlanAccess } from '#lib/billing/types.js';
 import { type TutorProfileView } from '#lib/agent/personalization/types.js';
-export type SuperFeature = 'coach' | 'studyPlans' | 'memory';
+export type SuperFeature = 'studyPlans' | 'memory';
 
 const FEATURE_CAPABILITIES: Record<SuperFeature, PaidCapability> = {
-	coach: 'coach',
 	studyPlans: 'studyPlans',
 	memory: 'memory'
 };

@@ -3,7 +3,7 @@
 	"info": {
 		"title": "Free AP Practice API",
 		"version": "1.10.4",
-		"description": "Public and authenticated APIs for AP practice (MCQ and FRQ), quizzes, progress tracking, the AI tutor, Coach, Super, and shared practice sets. Admin, cron, and webhook routes are not documented here.",
+		"description": "Public and authenticated APIs for AP practice (MCQ and FRQ), quizzes, progress tracking, the AI tutor, Super, and shared practice sets. Admin, cron, and webhook routes are not documented here.",
 		"contact": {
 			"name": "Free AP Practice Support",
 			"email": "support@freeappractice.org",
@@ -21,7 +21,6 @@
 		{ "name": "frq", "description": "Written-response (FRQ) practice and grading" },
 		{ "name": "user", "description": "Authenticated user data" },
 		{ "name": "tutor", "description": "AI tutor chat" },
-		{ "name": "coach", "description": "Super Coach agent" },
 		{ "name": "super", "description": "Super plan, profile, conversations, and memory" },
 		{ "name": "practice", "description": "Shared practice sets" },
 		{ "name": "feedback", "description": "App and question feedback" },
@@ -546,90 +545,6 @@
 				}
 			}
 		},
-		"/api/super/agent": {
-			"post": {
-				"tags": ["coach"],
-				"summary": "Start or continue a Super Coach conversation",
-				"description": "Authenticated streaming endpoint. /api/coach is an alias.",
-				"security": [{ "sessionCookie": [] }],
-				"responses": {
-					"200": { "description": "Coach response stream" },
-					"401": { "description": "Not authenticated" },
-					"403": { "description": "Coach is not available for this account" }
-				}
-			}
-		},
-		"/api/coach": {
-			"post": {
-				"tags": ["coach"],
-				"summary": "Start or continue a Super Coach conversation",
-				"description": "Alias of POST /api/super/agent.",
-				"security": [{ "sessionCookie": [] }],
-				"responses": {
-					"200": { "description": "Coach response stream" },
-					"401": { "description": "Not authenticated" },
-					"403": { "description": "Coach is not available for this account" }
-				}
-			}
-		},
-		"/api/coach/practice-question": {
-			"post": {
-				"tags": ["coach"],
-				"summary": "Have Coach serve a practice question",
-				"security": [{ "sessionCookie": [] }],
-				"requestBody": {
-					"required": true,
-					"content": {
-						"application/json": {
-							"schema": {
-								"type": "object",
-								"required": ["course"],
-								"properties": {
-									"course": { "type": "string" },
-									"unit": { "type": "string" },
-									"mode": { "type": "string", "enum": ["mcq", "frq"], "default": "mcq" }
-								}
-							}
-						}
-					}
-				},
-				"responses": {
-					"200": { "description": "Practice question" },
-					"400": { "description": "Invalid request" },
-					"401": { "description": "Not authenticated" },
-					"403": { "description": "Coach is not available for this account" },
-					"503": { "description": "Question pool warming" }
-				}
-			}
-		},
-		"/api/coach/actions/{id}/undo": {
-			"post": {
-				"tags": ["coach"],
-				"summary": "Undo a Coach action by id",
-				"description": "Undo a Coach action using its audit ID.",
-				"security": [{ "sessionCookie": [] }],
-				"parameters": [
-					{
-						"name": "id",
-						"in": "path",
-						"required": true,
-						"schema": { "type": "string" }
-					},
-					{
-						"name": "Idempotency-Key",
-						"in": "header",
-						"required": true,
-						"schema": { "type": "string", "maxLength": 200 }
-					}
-				],
-				"responses": {
-					"200": { "description": "Change undone" },
-					"400": { "description": "Invalid undo request or missing idempotency key" },
-					"401": { "description": "Not authenticated" },
-					"404": { "description": "Coach change was not found" }
-				}
-			}
-		},
 		"/api/super/profile": {
 			"get": {
 				"tags": ["super"],
@@ -681,67 +596,6 @@
 					"200": { "description": "Updated profile" },
 					"400": { "description": "Invalid profile update" },
 					"401": { "description": "Not authenticated" }
-				}
-			}
-		},
-		"/api/super/conversations": {
-			"get": {
-				"tags": ["super"],
-				"summary": "List Super Coach conversations",
-				"security": [{ "sessionCookie": [] }],
-				"responses": {
-					"200": { "description": "Conversation list" },
-					"401": { "description": "Not authenticated" }
-				}
-			}
-		},
-		"/api/super/conversations/{id}": {
-			"get": {
-				"tags": ["super"],
-				"summary": "Get a Super conversation and its messages",
-				"security": [{ "sessionCookie": [] }],
-				"parameters": [{ "$ref": "#/components/parameters/conversationId" }],
-				"responses": {
-					"200": { "description": "Conversation with messages" },
-					"401": { "description": "Not authenticated" },
-					"404": { "description": "Conversation not found" }
-				}
-			},
-			"patch": {
-				"tags": ["super"],
-				"summary": "Rename a Super conversation",
-				"security": [{ "sessionCookie": [] }],
-				"parameters": [{ "$ref": "#/components/parameters/conversationId" }],
-				"requestBody": {
-					"required": true,
-					"content": {
-						"application/json": {
-							"schema": {
-								"type": "object",
-								"required": ["title"],
-								"properties": {
-									"title": { "type": "string", "minLength": 1, "maxLength": 160 }
-								}
-							}
-						}
-					}
-				},
-				"responses": {
-					"200": { "description": "Updated title" },
-					"400": { "description": "Invalid conversation update" },
-					"401": { "description": "Not authenticated" },
-					"404": { "description": "Conversation not found" }
-				}
-			},
-			"delete": {
-				"tags": ["super"],
-				"summary": "Delete a Super conversation",
-				"security": [{ "sessionCookie": [] }],
-				"parameters": [{ "$ref": "#/components/parameters/conversationId" }],
-				"responses": {
-					"200": { "description": "Conversation deleted" },
-					"401": { "description": "Not authenticated" },
-					"404": { "description": "Conversation not found" }
 				}
 			}
 		},
@@ -961,12 +815,6 @@
 			},
 			"memoryId": {
 				"name": "memoryId",
-				"in": "path",
-				"required": true,
-				"schema": { "type": "string" }
-			},
-			"conversationId": {
-				"name": "id",
 				"in": "path",
 				"required": true,
 				"schema": { "type": "string" }

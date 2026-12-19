@@ -1,7 +1,6 @@
 <script lang="ts">
 	import FeatureOverlay from './feature-overlay.svelte';
 	import SectionIntro from './section-intro.svelte';
-	import PipIcon from '#lib/components/agent/pip-icon.svelte';
 	import Bookmark from '@tabler/icons-svelte/icons/bookmark-filled';
 	import Check from '@tabler/icons-svelte/icons/check';
 	import Strikethrough from '@tabler/icons-svelte/icons/strikethrough';
@@ -122,7 +121,6 @@
 						Why does the membrane matter?
 					</p>
 					<div class="flex items-start gap-3">
-						<PipIcon class="size-6! shrink-0" />
 						<p>
 							It keeps protons concentrated inside the thylakoid. As they flow back through ATP
 							synthase, the enzyme makes ATP.

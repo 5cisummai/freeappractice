@@ -67,18 +67,7 @@
 	<title>Plan | Free AP Practice</title>
 </svelte:head>
 
-<PageShell title="Study plan" description="Your weekly study schedule, created with Pip.">
-	{#snippet actions()}
-		{#if data.canView && data.plan}
-			<Button
-				href="/app/coach?q=Create%20a%20new%20study%20plan%20starting%20today.%20Use%20my%20current%20plan%20as%20context."
-				variant="outline"
-			>
-				New plan
-			</Button>
-		{/if}
-	{/snippet}
-
+<PageShell title="Study plan" description="Your weekly study schedule.">
 	{#if !data.canView}
 		<Card.Root class="w-full max-w-2xl">
 			<Card.Header>
@@ -103,23 +92,11 @@
 		<Card.Root class="w-full max-w-2xl shadow-none">
 			<Card.Header>
 				<Card.Title>
-					{data.planExpired ? 'Your study plan ended' : 'Your weekly plan starts with Pip'}
+					{data.planExpired ? 'Your study plan ended' : 'No saved study plan'}
 				</Card.Title>
-				<Card.Description>
-					{data.planExpired
-						? 'Start a new week of practice with Pip.'
-						: 'Ask Pip to build a study plan around your classes, goals, and available study time.'}
-				</Card.Description>
+				<Card.Description>New study plans are currently unavailable.</Card.Description>
 			</Card.Header>
-			<Card.Footer>
-				<Button
-					href={data.planExpired
-						? '/app/coach?q=Build%20a%20new%20weekly%20study%20plan%20starting%20today.%20Merge%20it%20with%20my%20saved%20plan%20to%20preserve%20completed%20tasks.'
-						: '/app/coach?q=Help%20me%20create%20a%20study%20plan'}
-				>
-					{data.planExpired ? 'Create a new plan' : 'Create a plan with Pip'}
-				</Button>
-			</Card.Footer>
+			<Card.Footer><Button href="/app/practice">Practice now</Button></Card.Footer>
 		</Card.Root>
 	{:else}
 		{#if form?.error}
@@ -277,8 +254,7 @@
 				<Card.Content
 					class="flex flex-wrap items-center gap-x-3 gap-y-1 p-4 text-sm text-muted-foreground sm:px-5"
 				>
-					This plan has no tasks yet. Ask Pip to update your weekly plan.
-					<Button href="/app/coach" variant="link" size="sm" class="h-auto p-0">Open Pip</Button>
+					This plan has no tasks yet.
 				</Card.Content>
 			</Card.Root>
 		{/if}

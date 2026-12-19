@@ -9,7 +9,6 @@
 	import AspiringStudentsSection from '#lib/components/marketing/aspiring-students-section.svelte';
 	import BottomCtaSection from '#lib/components/marketing/bottom-cta-section.svelte';
 	import UnlimitedSection from '#lib/components/marketing/unlimited-section.svelte';
-	import SuperSection from '#lib/components/marketing/super-section.svelte';
 	import PricingSection from '#lib/components/marketing/pricing-section.svelte';
 	import PublicShell from '#lib/components/layout/public-shell.svelte';
 
@@ -59,8 +58,8 @@
 				id: 'what-does-super-include',
 				question: 'What does Super include?',
 				answer: data.superFreeBetaEnabled
-					? 'During the free beta, you can claim Super for AI Coach, weekly study plans, and 50 Coach credits per month. MCQ and FRQ tutoring stays free for everyone.'
-					: 'Super includes AI Coach, weekly study plans, and 200 Coach credits per month. AP practice and question tutoring remain free without a Super subscription.'
+					? 'During the free beta, you can claim Super for Tutor memory and saved study plans. MCQ and FRQ tutoring stays free for everyone.'
+					: 'Super includes Tutor memory and saved study plans. AP practice and question tutoring remain free without a Super subscription.'
 			}
 		];
 		if (!data.superFreeBetaEnabled) {
@@ -343,11 +342,6 @@
 			<div class="border-t border-border/40">
 				<div class="mx-auto w-full max-w-7xl px-5 py-20 sm:px-8 lg:px-10 lg:py-24">
 					<UnlimitedSection showTutor={data.assistantFeaturesEnabled} />
-				</div>
-			</div>
-			<div class="border-t border-border/40">
-				<div class="mx-auto w-full max-w-7xl px-5 py-20 sm:px-8 lg:px-10 lg:py-24">
-					<SuperSection />
 				</div>
 			</div>
 			<div class="border-t border-border/40">

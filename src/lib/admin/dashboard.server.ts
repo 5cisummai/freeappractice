@@ -509,8 +509,6 @@ export async function getAdminDashboardData(opts: {
 		activeSubscriptions: 0,
 		pastDueSubscriptions: 0,
 		activeGrants: 0,
-		month: '',
-		creditsMilliThisMonth: 0,
 		subscriptions: [],
 		failedCleanupJobs: []
 	};

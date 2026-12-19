@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { Button } from '#lib/components/ui/button/index.js';
-	import SuperLandingSection from '#lib/components/marketing/super-landing-section.svelte';
 	import { SUPER_GRADIENT_BUTTON_CLASS } from '#lib/components/agent/ui.js';
 	import { twAnimateIn, twAnimateInView } from '#lib/tw-animate.js';
 	import ArrowRightIcon from '@tabler/icons-svelte/icons/arrow-right';
@@ -13,21 +12,21 @@
 </script>
 
 <svelte:head>
-	<title>Super | Personalized AP Coach | Free AP Practice</title>
+	<title>Super | AP study tools | Free AP Practice</title>
 	<meta
 		name="description"
-		content="Super adds AI Coach and weekly study plans built around your AP practice history. Question tutoring is free for everyone."
+		content="Super adds Tutor memory and access to saved study plans. Question tutoring is free for everyone."
 	/>
 	<link rel="canonical" href="https://freeappractice.org/super" />
 	<meta property="og:type" content="website" />
 
 	<meta property="og:url" content="https://freeappractice.org/super" />
 
-	<meta property="og:title" content="Super | Personalized AP Coach" />
+	<meta property="og:title" content="Super | AP study tools" />
 
 	<meta
 		property="og:description"
-		content="Free MCQ and FRQ tutoring, plus AI Coach and weekly study plans with Super."
+		content="Free MCQ and FRQ tutoring, plus Tutor memory and saved study plans with Super."
 	/>
 	<meta property="og:image" content="https://freeappractice.org/logo.png" />
 	<meta property="og:site_name" content="FreeAPPractice.org" />
@@ -54,7 +53,7 @@
 					<p
 						class="mx-auto max-w-lg text-base leading-7 text-muted-foreground delay-200 sm:text-lg {twAnimateIn}"
 					>
-						Free question tutoring. Coach and weekly plans personalized from your practice.
+						Free question tutoring. Keep track of saved study plans with Super.
 					</p>
 				</div>
 
@@ -86,8 +85,6 @@
 			</div>
 		</section>
 
-		<SuperLandingSection freeBeta={data.superFreeBetaEnabled} />
-
 		<section
 			class="relative mx-auto w-full max-w-3xl overflow-hidden rounded-3xl border-2 border-violet-300/50 super-tier-gradient p-8 text-center shadow-lg shadow-violet-500/15 sm:p-10 {twAnimateInView}"
 		>
@@ -114,10 +111,10 @@
 			</h2>
 			<p class="mx-auto mt-3 max-w-xl text-base leading-7 text-muted-foreground">
 				{#if data.superFreeBetaEnabled}
-					Get Coach and weekly study plans with 50 Coach credits per month, free during the Super
+					Get Tutor memory and saved study plans, free during the Super
 					beta. Question tutoring stays free for everyone.
 				{:else}
-					Add Coach and weekly study plans on top of unlimited free practice and question tutoring.
+					Add Tutor memory and saved study plans on top of unlimited free practice and question tutoring.
 				{/if}
 			</p>
 			<div class="mt-7 flex flex-wrap items-center justify-center gap-3">

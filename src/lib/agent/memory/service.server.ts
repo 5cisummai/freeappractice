@@ -15,11 +15,11 @@ import {
 	isGatewayCredentialConfigured,
 	requireGatewayCredential
 } from '#lib/server/gateway-credentials.server.js';
-import { MAX_TUTOR_MEMORY_EXCHANGE_CHARS } from '#lib/agent/request.js';
 import { getMem0UserId, getTutorProfileView } from '#lib/agent/personalization/profile.server.js';
 import { installNeonHttpPGVector } from '#lib/agent/memory/neon-http-pgvector.server.js';
 
 let memoryClient: Mem0Memory | null | undefined;
+const MAX_TUTOR_MEMORY_EXCHANGE_CHARS = 8_000;
 const TUTOR_MEMORY_DIMENSION = 1536;
 
 const MEMORY_INSTRUCTIONS = [
@@ -190,8 +190,7 @@ export async function searchTutorMemories(
 
 export async function addTutorMemoryExchange(
 	userId: string,
-	exchange: { user: string; assistant: string },
-	options?: { surface?: 'tutor' | 'coach' }
+	exchange: { user: string; assistant: string }
 ): Promise<boolean> {
 	const client = getMemoryClient();
 	if (!client) return false;
@@ -213,7 +212,7 @@ export async function addTutorMemoryExchange(
 		{
 			userId: mem0UserId,
 			filters: getTutorMemoryFilters(mem0UserId),
-			metadata: { appId: getTutorMemoryScope(), surface: options?.surface ?? 'tutor' }
+			metadata: { appId: getTutorMemoryScope(), surface: 'tutor' }
 		}
 	);
 	return true;

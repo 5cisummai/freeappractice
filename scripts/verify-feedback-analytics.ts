@@ -3,27 +3,18 @@ import assert from 'node:assert/strict';
 import { neon } from '@neondatabase/serverless';
 import { getViewConfig, PgDialect } from 'drizzle-orm/pg-core';
 import { feedbackAnalyticsReports } from '../src/lib/server/neon/schema/feedback-analytics';
-import { formatAppFeedbackMessageForStorage } from '../src/lib/schemas/app-feedback';
 
 const sql = neon(process.env.DATABASE_URL!);
 const definition = getViewConfig(feedbackAnalyticsReports).query!;
 const query = new PgDialect().sqlToQuery(definition).sql.replace('app.app_feedback', 'fixture');
 const report = 'The explanation is confusing.';
+const legacyReport = `[Coach Pip message feedback]\nRated message ID: message-1\n\n${report}`;
 const cases = [
 	{ stored: report, expected: report, userId: 'student-1' },
 	{ stored: report, expected: report, userId: null },
 	{
-		stored: formatAppFeedbackMessageForStorage({
-			category: 'general',
-			message: report,
-			coachMessageId: 'message-1',
-			chatHistory: [{ role: 'user', content: 'PRIVATE_TRANSCRIPT_SENTINEL' }]
-		}),
-		expected: formatAppFeedbackMessageForStorage({
-			category: 'general',
-			message: report,
-			coachMessageId: 'message-1'
-		}),
+		stored: `${legacyReport}\n\n---\nIncluded chat history:\nStudent: PRIVATE_TRANSCRIPT_SENTINEL`,
+		expected: legacyReport,
 		userId: 'student-1'
 	},
 	{

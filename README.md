@@ -10,7 +10,7 @@ The goal is straightforward: make AP prep feel faster, more personalized, and mo
 - Authenticated app at `/app` for dashboard, practice, progress, question history, resources, and settings.
 - SEO practice landing pages under `/practice/[...slug]` (class and unit pages with internal linking).
 - AI-generated MCQs with an in-app tutor, bookmarks, and attempt history.
-- Optional Super membership with personalized MCQ/FRQ tutoring, Coach, and a weekly study plan.
+- Optional Super membership with Tutor memory and access to saved study plans.
 - Public generation stats at `/stats` (backed by `/api/question/generation-stats`).
 - Better Auth for email/password and Google sign-in (including Google One Tap when configured).
 - SvelteKit API routes for questions, signed-in user data, tutoring, and bug reports.
@@ -157,24 +157,15 @@ enables automatic tax and does not enable promotion codes.
 Tutor memory uses the Mem0 OSS SDK with AI Gateway extraction/embeddings and Neon pgvector storage. The app
 keeps Development, Preview, and Production memories isolated with deployment-scoped table names and metadata.
 
-Upstash Redis is limited to fast, disposable control-plane data: rate limits, monthly AI-turn reservations,
-single-flight locks, idempotency keys, and 30-minute Coach approvals. Upstash Vector stores optional tutor
-memories; Neon PostgreSQL and Stripe remain the other durable stores. Question-selection and grading logic do not
+Upstash Redis supports disposable rate limits. Question-selection and grading logic do not
 use Redis. For local Redis testing, run an
 Upstash-compatible Serverless Redis HTTP proxy in front of a local Redis server and point the same
 `KV_REST_API_URL` and `KV_REST_API_TOKEN` variables at that proxy.
 
 Pool fill targets, leases, and daily LLM budget are coded in `src/lib/question-bank/pool-constants.ts` (not env). See `docs/question-pool-runbook.md`.
 
-Coach images use a connected **private Vercel Blob** store in deployments. Locally, run
-`bun run storage:local` to start RustFS and create its private S3 bucket, then add the
-`COACH_IMAGE_S3_*` values from `.env.example` to `.env.local`. The console is at
-`http://127.0.0.1:9001`. Enable the `coach-images` Vercel flag for Development to use
-the composer. Uploads accept one PNG, JPEG, or WebP up to 2 MB, with limits of 8192
-pixels per side and 16 megapixels. Images are normalized to WebP without metadata.
-Each chat permits 50 images and each account 500; deleting chats frees storage.
-Chat/account deletion preserves attachment paths for retryable cleanup in the Super
-maintenance job. Failed, unattached uploads are eligible for cleanup after one hour.
+Pip is offline. Existing conversations, audit records, and image metadata remain in Neon.
+Keep private Blob storage connected for account deletion and orphaned attachment cleanup.
 
 ### AI Gateway
 

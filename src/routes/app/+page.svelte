@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import ArrowRightIcon from '@tabler/icons-svelte/icons/arrow-right';
-	import CalendarIcon from '@tabler/icons-svelte/icons/calendar-week-filled';
 	import CheckIcon from '@tabler/icons-svelte/icons/check';
 	import ChevronRightIcon from '@tabler/icons-svelte/icons/chevron-right';
 	import ClockIcon from '@tabler/icons-svelte/icons/clock';
@@ -121,7 +120,7 @@
 </svelte:head>
 
 {#snippet myPlanSection()}
-	{#if canViewStudyPlan}
+	{#if canViewStudyPlan && studyPlan}
 		<section class="space-y-3" aria-labelledby="my-plan-heading">
 			{#if studyPlan && planTaskCount === 0}
 				<div class="flex flex-wrap items-end justify-between gap-3">
@@ -230,30 +229,6 @@
 								{/each}
 							</div>
 						{/if}
-					</Card.Content>
-				</Card.Root>
-			{:else}
-				<h2
-					id="my-plan-heading"
-					class="font-display text-xl font-medium tracking-tight sm:text-2xl"
-				>
-					My plan
-				</h2>
-				<Card.Root class="rounded-2xl border border-border/60 py-0 ring-0">
-					<Card.Content
-						class="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5"
-					>
-						<div class="flex items-center gap-3">
-							<CalendarIcon class="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
-							<p class="text-sm text-muted-foreground">Ask Pip to build your weekly plan</p>
-						</div>
-						<Button
-							href={resolve('app/coach?q=Help%20me%20create%20a%20study%20plan')}
-							size="sm"
-							class="shrink-0"
-						>
-							Create with Pip
-						</Button>
 					</Card.Content>
 				</Card.Root>
 			{/if}
@@ -372,7 +347,7 @@
 				href={resolve('pricing')}
 				class="flex items-center justify-between gap-3 rounded-2xl border border-primary/25 bg-primary/5 px-5 py-4 text-sm transition-colors hover:bg-primary/10"
 			>
-				<span><span class="font-medium">Super:</span> Pip and personalized study plans.</span>
+				<span><span class="font-medium">Super:</span> Tutor memory and saved study plans.</span>
 				<ArrowRightIcon class="size-4 shrink-0 text-primary" />
 			</a>
 		{/if}
@@ -458,7 +433,7 @@
 				href={resolve('pricing')}
 				class="flex items-center justify-between gap-3 rounded-2xl border border-primary/25 bg-primary/5 px-5 py-4 text-sm transition-colors hover:bg-primary/10"
 			>
-				<span><span class="font-medium">Super:</span> Pip and personalized study plans.</span>
+				<span><span class="font-medium">Super:</span> Tutor memory and saved study plans.</span>
 				<ArrowRightIcon class="size-4 shrink-0 text-primary" />
 			</a>
 		{/if}

@@ -11,7 +11,6 @@
 	import * as Select from '#lib/components/ui/select/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import * as Collapsible from '#lib/components/ui/collapsible/index.js';
-	import * as Progress from '#lib/components/ui/progress/index.js';
 	import PageShell from '#lib/components/layout/page-shell.svelte';
 	import HintCard from '#lib/components/onboarding/hint-card.svelte';
 	import { authClient } from '#lib/auth/client.js';
@@ -479,12 +478,12 @@
 									{:else if data.billing?.status === 'past_due'}
 										Payment is past due; Super access remains available during the grace period.
 									{:else}
-										Pip and personalized study plans are active.
+										Your Super membership is active.
 									{/if}
 								{:else if data.freeBetaEnabled}
-									Claim your free Super offer for Pip and personalized study planning.
+									Claim your free Super offer for Tutor memory and saved study plans.
 								{:else}
-									Upgrade when you want Pip and personalized study planning.
+									Upgrade when you want Tutor memory and saved study plans.
 								{/if}
 							</p>
 						</div>
@@ -537,35 +536,6 @@
 										{formatDate(data.billing?.cancelAt ?? data.billing?.periodEnd)}
 									</p>
 								</div>
-							</div>
-							<div>
-								<p class="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-									Coach usage
-								</p>
-								{#if data.usage.status === 'available'}
-									<p class="mt-1 text-sm">
-										{data.usage.remainingCredits} of {data.usage.limitCredits} Coach credits remaining
-										this month.
-									</p>
-									<Progress.Root
-										class="mt-2"
-										value={data.usage.usedPercent}
-										aria-label="Monthly Coach credit usage"
-										aria-valuetext={`${data.usage.remainingCredits} of ${data.usage.limitCredits} credits remaining`}
-									/>
-									<p class="mt-1 text-xs text-muted-foreground">
-										Each turn uses credits based on AI usage. Web search adds 0.25 credits.
-									</p>
-									{#if data.usage.warning}
-										<p class="mt-1 text-sm text-amber-700 dark:text-amber-300">
-											You have used {data.usage.warning}% of this month's Coach credits.
-										</p>
-									{/if}
-								{:else}
-									<p class="mt-1 text-sm text-muted-foreground">
-										Usage is unavailable right now. Try again later.
-									</p>
-								{/if}
 							</div>
 						</div>
 					{/if}

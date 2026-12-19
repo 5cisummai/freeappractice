@@ -252,7 +252,6 @@
 							bind:isGenerating={quizGenerating}
 							persistHistory={persistQuizHistory}
 							showTimer={quiz.showTimer}
-							showCoachReview={tutorMode !== 'hidden'}
 							initialQuestions={sharedQuiz?.questions ?? null}
 							sharedSlug={sharedQuiz?.slug ?? ''}
 							title={sharedQuiz?.title}

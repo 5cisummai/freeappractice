@@ -27,7 +27,6 @@ export type SuperAccessReason =
 
 export const PAID_PLAN_PERMISSIONS = {
 	super: {
-		coach: true,
 		studyPlans: true,
 		memory: true
 	}
@@ -98,8 +97,6 @@ export type SuperAdminOverview = {
 	activeSubscriptions: number;
 	pastDueSubscriptions: number;
 	activeGrants: number;
-	month: string;
-	creditsMilliThisMonth: number;
 	subscriptions: SuperSubscriptionView[];
 	failedCleanupJobs: SuperCleanupJobView[];
 };

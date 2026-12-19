@@ -231,7 +231,6 @@
 					requestVersion={1}
 					initialQuestions={questions}
 					persistHistory={false}
-					showCoachReview={false}
 					examSection={{
 						startedAtMs: Date.parse(attempt.sectionStartedAt) - serverOffset,
 						timeLimitMs: section.timeLimitMs,

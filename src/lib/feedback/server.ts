@@ -1,9 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { limitFeedback } from '#lib/feedback/rate-limit.server.js';
-import {
-	appFeedbackSchema,
-	formatAppFeedbackMessageForStorage
-} from '#lib/schemas/app-feedback.js';
+import { appFeedbackSchema } from '#lib/schemas/app-feedback.js';
 import { logger } from '#lib/server/logger.js';
 import { getNeonDatabase } from '#lib/server/neon/db.js';
 import { appFeedback } from '#lib/server/neon/schema.js';
@@ -62,7 +59,7 @@ export async function submitAppFeedback(
 				id,
 				userId: userId ?? null,
 				category: parsed.category,
-				message: formatAppFeedbackMessageForStorage(parsed)
+				message: parsed.message
 			});
 
 		logger.info('App feedback stored', {

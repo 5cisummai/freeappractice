@@ -40,7 +40,7 @@ Use this site to choose AP classes wisely, build a summer study habit (about 15â
 
 ## API
 
-- [OpenAPI spec](https://freeappractice.org/openapi.json): Current public and authenticated API surface (MCQ/FRQ practice, quizzes, tutor, Coach, Super, progress, auth)
+- [OpenAPI spec](https://freeappractice.org/openapi.json): Current public and authenticated API surface (MCQ/FRQ practice, quizzes, tutor, Super, progress, auth)
 
 ## Optional
 

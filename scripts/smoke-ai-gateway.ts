@@ -4,9 +4,6 @@
  */
 import { embed, generateText, Output, ToolLoopAgent, isStepCount } from 'ai';
 import { z } from 'zod';
-import { COACH_MODEL } from '#lib/agent/model.js';
-import { SIM_MODEL } from '#lib/agent/tools/simulation.server.js';
-import { CONVERSATION_TITLE_MODEL } from '#lib/agent/conversations/titles.server.js';
 import { MCQ_GENERATION_MODEL } from '#lib/question-bank/mcq/generation.server.js';
 import { MEM0_LLM_MODEL, MEM0_EMBEDDING_MODEL } from '#lib/agent/memory/service.server.js';
 import { TUTOR_MODEL } from '#lib/tutor/service.server.js';
@@ -41,45 +38,6 @@ async function main() {
 			});
 			if (!/tutor-ok/i.test(text)) throw new Error(`unexpected text: ${text.slice(0, 80)}`);
 			return `${TUTOR_MODEL} out=${usage.outputTokens ?? 0}`;
-		})
-	);
-
-	results.push(
-		await timed('coach generateText', async () => {
-			const { text } = await generateText({
-				model: COACH_MODEL,
-				prompt: 'Reply with exactly: coach-ok',
-				maxOutputTokens: 32
-			});
-			if (!/coach-ok/i.test(text)) throw new Error(`unexpected text: ${text.slice(0, 80)}`);
-			return COACH_MODEL;
-		})
-	);
-
-	results.push(
-		await timed('title generateText', async () => {
-			const { text } = await generateText({
-				model: CONVERSATION_TITLE_MODEL,
-				instructions:
-					'Write a short conversation title for this student message. 3 to 5 words. Return only the title. No quotes.',
-				prompt: 'student asks about AP Biology cells',
-				maxOutputTokens: 64,
-				providerOptions: { openai: { forceReasoning: true, reasoningEffort: 'low' } }
-			});
-			if (!text.trim()) throw new Error('empty title');
-			return `"${text.trim().slice(0, 60)}"`;
-		})
-	);
-
-	results.push(
-		await timed('sim generateText', async () => {
-			const { text } = await generateText({
-				model: SIM_MODEL,
-				prompt: 'Reply with exactly: sim-ok',
-				maxOutputTokens: 32
-			});
-			if (!/sim-ok/i.test(text)) throw new Error(`unexpected text: ${text.slice(0, 80)}`);
-			return SIM_MODEL;
 		})
 	);
 

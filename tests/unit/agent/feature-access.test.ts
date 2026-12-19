@@ -54,8 +54,8 @@ describe('authorizeFeatureRequest', () => {
 
 	it('denies disabled assistant features before billing, but leaves memory management available', async () => {
 		mocks.getAssistantFeaturesEnabledForRequest.mockResolvedValue(false);
-		const coach = await authorizeFeatureRequest({ locals: {} }, 'user-1', 'coach');
-		expect(coach).toMatchObject({
+		const studyPlans = await authorizeFeatureRequest({ locals: {} }, 'user-1', 'studyPlans');
+		expect(studyPlans).toMatchObject({
 			allowed: false,
 			status: 403,
 			code: 'assistant_disabled',
@@ -69,7 +69,7 @@ describe('authorizeFeatureRequest', () => {
 
 	it('uses the exact common age denial without loading the profile', async () => {
 		mocks.getAgeConfirmedAt.mockResolvedValue(null);
-		const result = await authorizeFeatureRequest({ locals: {} }, 'user-1', 'coach');
+		const result = await authorizeFeatureRequest({ locals: {} }, 'user-1', 'studyPlans');
 
 		expect(result).toEqual({
 			allowed: false,

@@ -11,7 +11,7 @@
 		name="description"
 		content={data.superFreeBetaEnabled
 			? 'Practice AP questions and study with Free AP Practice at no cost.'
-			: 'Get free AP tutoring for every question. Upgrade to Super for AI Coach and weekly study plans.'}
+			: 'Get free AP tutoring for every question. Upgrade to Super for Tutor memory and saved study plans.'}
 	/>
 	<link rel="canonical" href="https://freeappractice.org/pricing" />
 </svelte:head>
