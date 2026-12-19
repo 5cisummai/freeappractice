@@ -1,7 +1,7 @@
 import { invalidate } from '$app/navigation';
 import { resolve } from '$app/paths';
 
-/** Root layout server data (flags, assistant availability). */
+/** Root layout server data (session, assistant availability). */
 export const ROOT_LAYOUT_DEPENDENCY = 'fap:root-layout';
 
 /** Authenticated app shell data (orgs, billing, coach sidebar). */
