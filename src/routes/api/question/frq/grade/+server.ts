@@ -1,3 +1,4 @@
+import { checkPractice } from '#lib/pip/proactive.server.js';
 import type { RequestHandler } from './$types';
 import { withAuthedHandler } from '#lib/auth/route-helpers.server.js';
 import { FrqAttemptInProgressError, gradeFrqAttempt } from '#lib/grading/frq/attempts.server.js';
@@ -26,6 +27,7 @@ export const POST: RequestHandler = withAuthedHandler(
 		if (!rate.allowed) return frqGradeRateLimitedResponse(rate.retryAt);
 		try {
 			const attempt = await gradeFrqAttempt(userId, parsed.data);
+			checkPractice(userId, 'frq', attempt.id);
 			capturePostHogServerEvent(event.request, {
 				distinctId: userId,
 				event: 'frq_response_graded',

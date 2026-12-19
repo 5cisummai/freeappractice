@@ -1,3 +1,4 @@
+import { checkPractice } from '#lib/pip/proactive.server.js';
 import { withAuthedHandler } from '#lib/auth/route-helpers.server.js';
 import { persistQuizAttempt } from '#lib/users/quiz-history.server.js';
 
@@ -18,6 +19,7 @@ export const POST = withAuthedHandler(
 			}[result.code];
 			return Response.json({ error: result.error }, { status });
 		}
+		checkPractice(userId, 'quiz', result.quizId);
 		return Response.json({
 			message: 'Quiz saved to history.',
 			quizId: result.quizId,

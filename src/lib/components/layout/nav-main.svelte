@@ -6,10 +6,12 @@
 	import BookOpenIconComponent from '@tabler/icons-svelte/icons/book-filled';
 	import BarChart3IconComponent from '@tabler/icons-svelte/icons/chart-pie-filled';
 	import CalendarIconComponent from '@tabler/icons-svelte/icons/calendar-week-filled';
+	import PipIcon from '@tabler/icons-svelte/icons/ghost-2-filled';
 	import ShieldIconComponent from '@tabler/icons-svelte/icons/shield-filled';
 	import type { Component } from 'svelte';
 
-	type NavHref = '/app' | '/app/practice' | '/app/progress' | '/app/plan' | '/app/admin';
+	type NavHref =
+		'/app/pip' | '/app' | '/app/practice' | '/app/progress' | '/app/plan' | '/app/admin';
 
 	type NavItem = {
 		href: NavHref;
@@ -31,7 +33,12 @@
 		isAdmin?: boolean;
 	} = $props();
 
-	const overviewItems: NavItem[] = [{ href: '/app', label: 'Home', icon: HomeIcon }];
+	const overviewItems = $derived.by(() => {
+		const items: NavItem[] = [{ href: '/app', label: 'Home', icon: HomeIcon }];
+		if (assistantFeaturesEnabled)
+			items.push({ href: '/app/pip', label: 'Pip', icon: PipIcon as unknown as Component });
+		return items;
+	});
 
 	const practiceItems = $derived.by((): NavItem[] => {
 		const items: NavItem[] = [

@@ -24,6 +24,7 @@
 
 	let { data, children } = $props();
 	const isOnboarding = $derived(page.url.pathname.endsWith('/app/onboarding'));
+	const isPip = $derived(page.route.id === '/app/pip');
 	const isSettings = $derived(page.url.pathname.startsWith(resolve('app/settings')));
 	const showFreeBetaClaimDialog = $derived(data.showFreeBetaClaimDialog && !isOnboarding);
 	let layoutMounted = $state(false);
@@ -106,8 +107,13 @@
 				assistantFeaturesEnabled={data.assistantFeaturesEnabled}
 			/>
 		{/if}
-		<Sidebar.Inset class="min-w-0">
-			<header class="sticky top-0 z-10 flex shrink-0 items-center gap-2 p-4">
+		<Sidebar.Inset class={isPip ? 'h-dvh min-w-0 overflow-hidden' : 'min-w-0'}>
+			<header
+				class={[
+					'top-0 z-10 flex shrink-0 items-center gap-2 p-4',
+					isPip ? 'pointer-events-none absolute inset-x-0 [&>*]:pointer-events-auto' : 'sticky'
+				]}
+			>
 				<SidebarTrigger />
 				<div class="ml-auto flex items-center gap-2">
 					{#if layoutMounted}
@@ -116,7 +122,7 @@
 				</div>
 			</header>
 
-			<div class="min-w-0 flex-1">
+			<div class="min-h-0 min-w-0 flex-1">
 				{@render children()}
 			</div>
 		</Sidebar.Inset>

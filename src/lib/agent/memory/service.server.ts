@@ -190,7 +190,8 @@ export async function searchTutorMemories(
 
 export async function addTutorMemoryExchange(
 	userId: string,
-	exchange: { user: string; assistant: string }
+	exchange: { user: string; assistant: string },
+	surface: 'tutor' | 'pip' = 'tutor'
 ): Promise<boolean> {
 	const client = getMemoryClient();
 	if (!client) return false;
@@ -212,7 +213,7 @@ export async function addTutorMemoryExchange(
 		{
 			userId: mem0UserId,
 			filters: getTutorMemoryFilters(mem0UserId),
-			metadata: { appId: getTutorMemoryScope(), surface: 'tutor' }
+			metadata: { appId: getTutorMemoryScope(), surface }
 		}
 	);
 	return true;
@@ -258,4 +259,22 @@ export async function deleteAllTutorMemoriesById(mem0UserId: string): Promise<vo
 
 export async function deleteAllTutorMemories(userId: string): Promise<void> {
 	await deleteAllTutorMemoriesById(await getMem0UserId(userId));
+}
+
+export async function saveTutorNote(userId: string, text: string, memoryId?: string) {
+	const client = getMemoryClient();
+	const profile = await getTutorProfileView(userId);
+	if (!client || !profile.memoryEnabled || !profile.memoryDisclosureSeenAt)
+		throw new Error('Memory unavailable');
+	if (memoryId) {
+		if (!(await listTutorMemories(userId)).some((m) => m.id === memoryId))
+			throw new Error('Memory not found');
+		await client.update(memoryId, text);
+	} else {
+		await client.add([{ role: 'user', content: text }], {
+			infer: false,
+			userId: await getMem0UserId(userId),
+			metadata: { appId: getTutorMemoryScope(), surface: 'pip' }
+		});
+	}
 }

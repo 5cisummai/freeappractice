@@ -27,6 +27,7 @@ export type SuperAccessReason =
 
 export const PAID_PLAN_PERMISSIONS = {
 	super: {
+		pip: true,
 		studyPlans: true,
 		memory: true
 	}

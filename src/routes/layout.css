@@ -615,6 +615,17 @@
 	font-weight: bold;
 }
 
+@keyframes pip-typing {
+	0%, 60%, 100% {
+		transform: translateY(0);
+		opacity: 0.55;
+	}
+	30% {
+		transform: translateY(-3px);
+		opacity: 1;
+	}
+}
+
 @keyframes question-fade-in {
 	from { opacity: 0; transform: translateX(-8px); }
 	to { opacity: 1; transform: translateX(0); }

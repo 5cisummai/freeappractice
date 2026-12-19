@@ -26,7 +26,7 @@ const profile = {
 	ageConfirmedAt: '2026-08-04T00:00:00.000Z'
 };
 
-describe('authorizeFeatureRequest', () => {
+describe.each(['studyPlans', 'pip'] as const)('authorizeFeatureRequest for %s', (feature) => {
 	beforeEach(() => {
 		vi.clearAllMocks();
 		mocks.getPlanAccess.mockResolvedValue({
@@ -40,7 +40,7 @@ describe('authorizeFeatureRequest', () => {
 
 	it('denies unpaid access without reading the profile', async () => {
 		mocks.getPlanAccess.mockResolvedValue({ plan: 'free', accessReason: null });
-		const result = await authorizeFeatureRequest({ locals: {} }, 'user-1', 'studyPlans');
+		const result = await authorizeFeatureRequest({ locals: {} }, 'user-1', feature);
 
 		expect(result).toMatchObject({
 			allowed: false,
@@ -54,7 +54,7 @@ describe('authorizeFeatureRequest', () => {
 
 	it('denies disabled assistant features before billing, but leaves memory management available', async () => {
 		mocks.getAssistantFeaturesEnabledForRequest.mockResolvedValue(false);
-		const studyPlans = await authorizeFeatureRequest({ locals: {} }, 'user-1', 'studyPlans');
+		const studyPlans = await authorizeFeatureRequest({ locals: {} }, 'user-1', feature);
 		expect(studyPlans).toMatchObject({
 			allowed: false,
 			status: 403,
@@ -69,7 +69,7 @@ describe('authorizeFeatureRequest', () => {
 
 	it('uses the exact common age denial without loading the profile', async () => {
 		mocks.getAgeConfirmedAt.mockResolvedValue(null);
-		const result = await authorizeFeatureRequest({ locals: {} }, 'user-1', 'studyPlans');
+		const result = await authorizeFeatureRequest({ locals: {} }, 'user-1', feature);
 
 		expect(result).toEqual({
 			allowed: false,
@@ -82,7 +82,7 @@ describe('authorizeFeatureRequest', () => {
 
 	it('returns resolved facts to the implementation', async () => {
 		const locals = {};
-		const result = await authorizeFeatureRequest({ locals }, 'user-1', 'studyPlans');
+		const result = await authorizeFeatureRequest({ locals }, 'user-1', feature);
 
 		expect(result).toMatchObject({
 			allowed: true,
