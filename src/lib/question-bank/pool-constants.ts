@@ -11,6 +11,7 @@ const poolTargets = AP_DATA.questionBank.mcq.poolRules;
 export const QUESTION_POOL_DEFAULT_MCQ_TARGET = poolTargets.defaultMcqTarget;
 export const QUESTION_POOL_MIN_MCQ_TARGET = poolTargets.minMcqTarget;
 export const QUESTION_POOL_FRQ_TARGET = poolTargets.frqTarget;
+export const QUESTION_POOL_DIAGRAM_TARGET_PERCENT = 20;
 
 /** Refill enqueue threshold as a fraction of target (e.g. 0.9 → refill below 90%). */
 const QUESTION_POOL_LOW_WATER_RATIO = 0.9;

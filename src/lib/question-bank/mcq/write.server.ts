@@ -280,7 +280,8 @@ export async function persistStimulusSetToPool(
 			questionId,
 			course,
 			unit,
-			contentHash: stimulusChildHash(stimulus, shuffled),
+			// Publishing the same reviewed set again must survive a different option shuffle.
+			contentHash: stimulusChildHash(stimulus, child),
 			contentLength: shuffled.question.length,
 			topicsId: randomUUID(),
 			topicsCovered,

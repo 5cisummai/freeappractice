@@ -214,3 +214,10 @@ export function isStimulusPolicyEnabledForUnit(policy: StimulusPolicy, unit?: st
 export function getSupportedStimulusCourseNames(): string[] {
 	return AP_DATA.courses.map((course) => course.name).filter((name) => Boolean(policies[name]));
 }
+
+export function preferredDiagramStimulusMode(profile: StimulusProfile): 'diagram' | 'mixed' | null {
+	if (!profile.diagramTypes.some((type) => type !== 'table')) return null;
+	if (profile.allowedModes.includes('diagram')) return 'diagram';
+	if (profile.allowedModes.includes('mixed')) return 'mixed';
+	return null;
+}

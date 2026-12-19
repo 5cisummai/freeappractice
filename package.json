@@ -15,6 +15,7 @@
 		"quality:eval": "bun scripts/evaluate-question-quality-agent.ts",
 		"questions:preview": "bun --preload ./scripts/bun-sveltekit-env-preload.ts scripts/preview-question-batch.ts",
 		"pool:fill": "bun --preload ./scripts/bun-sveltekit-env-preload.ts scripts/fill-question-pool.ts",
+		"pool:diagrams": "bun --preload ./scripts/bun-sveltekit-env-preload.ts scripts/backfill-mcq-diagrams.ts",
 		"pool:reconcile": "bun --preload ./scripts/bun-sveltekit-env-preload.ts scripts/reconcile-question-pool.ts",
 		"pool:retire": "bun --preload ./scripts/bun-sveltekit-env-preload.ts scripts/retire-question-pool.ts",
 		"seo:export-samples": "bun scripts/export-seo-sample-questions.ts",

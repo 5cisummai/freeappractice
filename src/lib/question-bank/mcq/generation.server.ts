@@ -362,6 +362,7 @@ WRITING AND FORMATTING:
 OUTPUT CONTRACT:
 - Return only JSON matching the supplied strict schema.
 - The stimulus diagram value is the reference returned by describe_svg, or null.
+${mode === 'text' ? '' : '- Each question must require interpreting the diagram. Do not give away the needed visual information in the stem or supporting text.'}
 - Begin directly with the stimulus content. Do not add labels, titles, source disclaimers, or phrases such as "Original practice material" to stimulus.text.
 - Markdown is allowed inside JSON string fields. Do not include code fences, commentary, or text before or after the JSON.
 `;
