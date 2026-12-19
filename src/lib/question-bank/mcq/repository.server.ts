@@ -235,6 +235,36 @@ function servingPredicates(allowStimulusQuestions: boolean) {
 	return predicates;
 }
 
+/** Count actual diagram payloads, including diagrams shared by a stimulus set. */
+export async function countActiveMcqDiagramCoverageByBucket(
+	buckets?: Array<{ course: string; unit: string }>
+) {
+	const bucketFilter = buckets?.length
+		? or(...buckets.map(({ course, unit }) => and(eq(courseField, course), eq(unitField, unit))))
+		: undefined;
+	const data = mcqQuestions.data;
+	const rows = await getNeonDatabase()
+		.select({
+			course: courseField,
+			unit: unitField,
+			total: sql<number>`count(*)`.mapWith(Number),
+			discrete: sql<number>`count(*) filter (where not ${stimulusContentPredicate})`.mapWith(
+				Number
+			),
+			diagrams: sql<number>`count(*) filter (where
+				jsonb_typeof(coalesce(nullif(${data}->'diagramSpec', 'null'::jsonb), ${data}->'diagram')) = 'object'
+				or jsonb_typeof(coalesce(
+					nullif(${data}->'stimulus'->'diagramSpec', 'null'::jsonb),
+					${data}->'stimulus'->'diagram'
+				)) = 'object'
+			)`.mapWith(Number)
+		})
+		.from(mcqQuestions)
+		.where(and(...servingPredicates(true), bucketFilter))
+		.groupBy(courseField, unitField);
+	return rows;
+}
+
 export async function countActiveMcqQuestions(
 	course: string,
 	unit: string,

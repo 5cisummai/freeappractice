@@ -8,15 +8,14 @@ import {
 	generateQuestionForPool,
 	generateStimulusSetForPool
 } from '#lib/question-bank/mcq/write.server.js';
-import {
-	countActiveMcqQuestions,
-	countActiveMcqQuestionsByBucket
-} from '#lib/question-bank/mcq/repository.server.js';
+import { countActiveMcqDiagramCoverageByBucket } from '#lib/question-bank/mcq/repository.server.js';
 import {
 	getStimulusPolicy,
 	isStimulusPolicyEnabledForUnit,
+	preferredDiagramStimulusMode,
 	type StimulusPolicy
 } from '#lib/question-bank/mcq/stimulus-policy.js';
+import { QUESTION_POOL_DIAGRAM_TARGET_PERCENT } from '#lib/question-bank/pool-constants.js';
 import { isStimulusQuestionsEnabled } from '#lib/flags.js';
 import type { PoolRefillQuestionType } from '#lib/question-bank/pool-refill-types.server.js';
 import type { RecentTopicBucket } from '#lib/question-bank/recent-topic.server.js';
@@ -34,8 +33,16 @@ async function generateMcqPoolQuestion(
 		reservedSlots ?? (await estimatePoolGenerationSlots('mcq', course, unit, target));
 	if (childCount > 1) {
 		const profile = getStimulusPolicy(course).profiles[0]!;
-		const mode =
-			profile.allowedModes[Math.floor(Math.random() * profile.allowedModes.length)] ?? 'text';
+		const diagramMode = preferredDiagramStimulusMode(profile);
+		let mode = profile.allowedModes.includes('text') ? 'text' : profile.allowedModes[0]!;
+		if (diagramMode) {
+			const [coverage] = await countActiveMcqDiagramCoverageByBucket([{ course, unit }]);
+			if (
+				(coverage?.diagrams ?? 0) < Math.ceil((target * QUESTION_POOL_DIAGRAM_TARGET_PERCENT) / 100)
+			) {
+				mode = diagramMode;
+			}
+		}
 		const result = await generateStimulusSetForPool({
 			course: course,
 			unit,
@@ -122,6 +129,7 @@ export function estimateMcqPoolGenerationSlots(opts: {
 	target: number;
 	activeCount: number;
 	activeDiscreteCount: number;
+	activeDiagramCount: number;
 	policy: StimulusPolicy;
 }): number {
 	const profile = opts.policy.profiles[0];
@@ -130,11 +138,13 @@ export function estimateMcqPoolGenerationSlots(opts: {
 	const targetStimulusCount = Math.round(
 		(opts.target * opts.policy.quizTargetQuestionPercent) / 100
 	);
-	if (
-		opts.activeCount - opts.activeDiscreteCount >= targetStimulusCount ||
-		deficit < profile.minChildren
-	)
+	const needsDiagrams =
+		preferredDiagramStimulusMode(profile) !== null &&
+		opts.activeDiagramCount < Math.ceil((opts.target * QUESTION_POOL_DIAGRAM_TARGET_PERCENT) / 100);
+	if (deficit < profile.minChildren) return 1;
+	if (!needsDiagrams && opts.activeCount - opts.activeDiscreteCount >= targetStimulusCount) {
 		return 1;
+	}
 	return Math.min(profile.targetChildren, profile.maxChildren, deficit);
 }
 
@@ -157,14 +167,12 @@ export async function estimatePoolGenerationSlots(
 ): Promise<number> {
 	if (questionType !== 'mcq') return 1;
 	if (!needsMcqSlotCounts(course, unit, await isStimulusQuestionsEnabled())) return 1;
-	const [activeCount, activeDiscreteCount] = await Promise.all([
-		countActiveMcqQuestions(course, unit),
-		countActiveMcqQuestions(course, unit, false)
-	]);
+	const [coverage] = await countActiveMcqDiagramCoverageByBucket([{ course, unit }]);
 	return estimateMcqPoolGenerationSlots({
 		target,
-		activeCount,
-		activeDiscreteCount,
+		activeCount: coverage?.total ?? 0,
+		activeDiagramCount: coverage?.diagrams ?? 0,
+		activeDiscreteCount: coverage?.discrete ?? 0,
 		policy: getStimulusPolicy(course)
 	});
 }
@@ -193,18 +201,18 @@ export async function estimatePoolGenerationSlotsForJobs(
 	if (!counted.length) return slots;
 
 	const buckets = counted.map(({ course, unit }) => ({ course, unit }));
-	const [activeByBucket, discreteByBucket] = await Promise.all([
-		countActiveMcqQuestionsByBucket(true, buckets),
-		countActiveMcqQuestionsByBucket(false, buckets)
-	]);
+	const coverage = await countActiveMcqDiagramCoverageByBucket(buckets);
+	const coverageByBucket = new Map(coverage.map((row) => [`${row.course}\u0000${row.unit}`, row]));
 	for (const job of counted) {
 		const key = `${job.course}\u0000${job.unit}`;
+		const counts = coverageByBucket.get(key);
 		slots.set(
 			job.id,
 			estimateMcqPoolGenerationSlots({
 				target: job.target,
-				activeCount: activeByBucket.get(key) ?? 0,
-				activeDiscreteCount: discreteByBucket.get(key) ?? 0,
+				activeCount: counts?.total ?? 0,
+				activeDiagramCount: counts?.diagrams ?? 0,
+				activeDiscreteCount: counts?.discrete ?? 0,
 				policy: getStimulusPolicy(job.course)
 			})
 		);

@@ -11,6 +11,7 @@ describe('MCQ pool slot estimates', () => {
 				target: 20,
 				activeCount: 0,
 				activeDiscreteCount: 0,
+				activeDiagramCount: 0,
 				policy
 			})
 		).toBe(4);
@@ -20,10 +21,23 @@ describe('MCQ pool slot estimates', () => {
 		expect(
 			estimateMcqPoolGenerationSlots({
 				target: 20,
-				activeCount: 20,
-				activeDiscreteCount: 15,
+				activeCount: 16,
+				activeDiscreteCount: 11,
+				activeDiagramCount: 4,
 				policy
 			})
 		).toBe(1);
+	});
+
+	it('reserves diagram-set slots when text stimuli already fill the stimulus quota', () => {
+		expect(
+			estimateMcqPoolGenerationSlots({
+				target: 20,
+				activeCount: 16,
+				activeDiscreteCount: 11,
+				activeDiagramCount: 3,
+				policy
+			})
+		).toBe(4);
 	});
 });
