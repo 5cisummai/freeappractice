@@ -21,7 +21,7 @@ import type {
 	PoolRefillStatus
 } from '#lib/question-bank/pool-refill-types.server.js';
 import { getMcqGenerationCountsByCourse } from '#lib/question-bank/gen-stats.server.js';
-import { getQualityDashboardSnapshot } from '#lib/question-bank/quality/dashboard.server.js';
+import { getQualityDashboardSnapshot } from '#lib/question-bank/quality/service.server.js';
 import type { QualityDashboardSnapshot } from '#lib/question-bank/quality/types.js';
 import { getSuperAdminOverview } from '#lib/billing/admin.server.js';
 import { getAdminUserSuperAccess } from '#lib/billing/subscriptions.server.js';
@@ -502,11 +502,8 @@ export async function getAdminDashboardData(opts: {
 		buckets: [] as CacheBucketSummary[]
 	};
 	const emptyQuality: QualityDashboardSnapshot = {
-		counts: { unreviewed: 0, awaitingHuman: 0, good: 0, bad: 0, highPriority: 0 },
-		model: '',
-		calibrated: true,
-		jobs: [],
-		humanQueue: []
+		counts: { good: 0, bad: 0 },
+		unlabeledReports: []
 	};
 	const emptySuper: SuperAdminOverview = {
 		activeSubscriptions: 0,

@@ -2,13 +2,9 @@
 	import ThumbDownIcon from '@tabler/icons-svelte/icons/thumb-down';
 	import ThumbUpIcon from '@tabler/icons-svelte/icons/thumb-up';
 	import type {
-		HumanReviewItem,
 		QualityDashboardSnapshot,
-		QualityJobSummary,
-		QualityVerdict,
-		ReviewFilters,
-		ReviewJobStatus,
-		ReviewPreview
+		QualityLookupResult,
+		QualityVerdict
 	} from '#lib/question-bank/quality/types.js';
 	import RichText from '#lib/components/content/rich-text.svelte';
 	import QuestionCard from '#lib/components/questions/question-card.svelte';
@@ -23,52 +19,17 @@
 		snapshot: QualityDashboardSnapshot;
 	};
 
-	type NumericInput = number | string | undefined;
-
 	let { snapshot }: Props = $props();
 
-	function initialDashboard(): QualityDashboardSnapshot {
-		return snapshot;
-	}
-
-	let dashboard = $state<QualityDashboardSnapshot>(initialDashboard());
-	let course = $state('');
-	let unit = $state('');
-	let createdAfter = $state('');
-	let createdBefore = $state('');
-	let minimumAgeDays = $state<NumericInput>(7);
-	let maxCount = $state<NumericInput>(500);
-	let preview = $state<ReviewPreview | null>(null);
+	let overlay = $state<QualityDashboardSnapshot | null>(null);
+	const dashboard = $derived(overlay ?? snapshot);
+	let lookupId = $state('');
+	let lookup = $state<QualityLookupResult | null>(null);
+	let notes = $state('');
 	let busyAction = $state<string | null>(null);
+	let pendingVerdict = $state<QualityVerdict | null>(null);
 	let statusMessage = $state<string | null>(null);
 	let errorMessage = $state<string | null>(null);
-	let humanNotes = $state<Record<string, string>>({});
-	let pendingVerdict = $state<QualityVerdict | null>(null);
-
-	const activeReviewItem = $derived(dashboard.humanQueue[0] ?? null);
-	const terminalJobStatuses: ReviewJobStatus[] = ['completed', 'cancelled', 'failed'];
-
-	function numberValue(value: NumericInput, fallback: number): number {
-		const parsed = Number(value);
-		return Number.isFinite(parsed) ? parsed : fallback;
-	}
-
-	function buildFilters(): ReviewFilters {
-		return {
-			...(course.trim() ? { course: course.trim() } : {}),
-			...(unit.trim() ? { unit: unit.trim() } : {}),
-			...(createdAfter ? { createdAfter } : {}),
-			...(createdBefore ? { createdBefore } : {}),
-			qualityState: 'unreviewed',
-			minimumAgeDays: Math.max(0, numberValue(minimumAgeDays, 7)),
-			maxCount: Math.min(10_000, Math.max(1, Math.floor(numberValue(maxCount, 500))))
-		};
-	}
-
-	function clearMessages(): void {
-		statusMessage = null;
-		errorMessage = null;
-	}
 
 	function payloadMessage(payload: unknown): string | null {
 		if (typeof payload !== 'object' || payload === null || !('message' in payload)) return null;
@@ -105,115 +66,29 @@
 		return payload as T;
 	}
 
-	function upsertJob(job: QualityJobSummary): void {
-		dashboard = {
-			...dashboard,
-			jobs: [job, ...dashboard.jobs.filter((current) => current.id !== job.id)]
-		};
-	}
-
-	function formatDateTime(value: Date | string | null | undefined): string {
-		const date = new Date(value ?? '');
-		if (Number.isNaN(date.getTime())) return '-';
-		return new Intl.DateTimeFormat('en-US', {
-			month: 'short',
-			day: 'numeric',
-			year: 'numeric',
-			hour: 'numeric',
-			minute: '2-digit'
-		}).format(date);
-	}
-
-	function formatCost(value: number): string {
-		return `$${value.toFixed(4)}`;
-	}
-
-	function formatConfidence(value: number): string {
-		return `${Math.round(value * 100)}%`;
-	}
-
 	function shortId(value: string): string {
 		return value.length > 12 ? `${value.slice(0, 8)}…${value.slice(-4)}` : value;
 	}
 
-	function statusClasses(status: ReviewJobStatus): string {
-		if (status === 'completed')
+	function verdictClasses(verdict: QualityVerdict | null): string {
+		if (verdict === 'good') {
 			return 'border-emerald-500/20 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300';
-		if (status === 'failed') return 'border-destructive/20 bg-destructive/10 text-destructive';
-		if (status === 'cancelled') return 'border-border bg-muted text-muted-foreground';
-		if (status === 'awaiting_human')
-			return 'border-amber-500/20 bg-amber-500/10 text-amber-700 dark:text-amber-300';
-		return 'border-sky-500/20 bg-sky-500/10 text-sky-700 dark:text-sky-300';
-	}
-
-	function verdictClasses(verdict: QualityVerdict): string {
-		return verdict === 'good'
-			? 'border-emerald-500/20 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
-			: 'border-destructive/20 bg-destructive/10 text-destructive';
-	}
-
-	function isTerminal(status: ReviewJobStatus): boolean {
-		return terminalJobStatuses.includes(status);
+		}
+		if (verdict === 'bad') return 'border-destructive/20 bg-destructive/10 text-destructive';
+		return 'border-border bg-muted text-muted-foreground';
 	}
 
 	function isBusy(key: string): boolean {
 		return busyAction === key;
 	}
 
-	function handleGlobalKeydown(event: KeyboardEvent): void {
-		if (!activeReviewItem || busyAction || event.repeat) return;
-		if (
-			event.target instanceof HTMLElement &&
-			event.target.closest('input, textarea, select, button')
-		) {
-			return;
-		}
-		if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
-			event.preventDefault();
-			void submitHumanDecision(activeReviewItem, event.key === 'ArrowRight' ? 'good' : 'bad');
-		}
-	}
-
-	async function previewRun(): Promise<void> {
-		if (busyAction) return;
-		busyAction = 'preview';
-		preview = null;
-		clearMessages();
-		try {
-			preview = await request<ReviewPreview>({ action: 'preview', filters: buildFilters() });
-			statusMessage = `Preview ready for ${preview.selectedCount.toLocaleString()} question(s).`;
-		} catch (error) {
-			errorMessage = error instanceof Error ? error.message : 'Unable to preview this run.';
-		} finally {
-			busyAction = null;
-		}
-	}
-
-	async function approveAndStart(): Promise<void> {
-		if (!preview || busyAction) return;
-		busyAction = 'create';
-		clearMessages();
-		try {
-			const job = await request<QualityJobSummary>({
-				action: 'create',
-				previewId: preview.previewId
-			});
-			upsertJob(job);
-			preview = null;
-			statusMessage = `Review job ${shortId(job.id)} started.`;
-		} catch (error) {
-			errorMessage = error instanceof Error ? error.message : 'Unable to start this review job.';
-		} finally {
-			busyAction = null;
-		}
-	}
-
 	async function refreshDashboard(): Promise<void> {
 		if (busyAction) return;
 		busyAction = 'dashboard-refresh';
-		clearMessages();
+		statusMessage = null;
+		errorMessage = null;
 		try {
-			dashboard = await request<QualityDashboardSnapshot>();
+			overlay = await request<QualityDashboardSnapshot>();
 			statusMessage = 'Dashboard refreshed.';
 		} catch (error) {
 			errorMessage = error instanceof Error ? error.message : 'Unable to refresh the dashboard.';
@@ -222,61 +97,46 @@
 		}
 	}
 
-	async function runJobAction(
-		job: QualityJobSummary,
-		action: 'refresh' | 'pause' | 'resume' | 'cancel'
-	): Promise<void> {
-		const key = `${action}:${job.id}`;
-		if (busyAction) return;
-		busyAction = key;
-		clearMessages();
+	async function lookupQuestion(questionId = lookupId): Promise<void> {
+		const id = questionId.trim();
+		if (!id || busyAction) return;
+		busyAction = 'lookup';
+		statusMessage = null;
+		errorMessage = null;
 		try {
-			const updatedJob = await request<QualityJobSummary>({ action, jobId: job.id });
-			upsertJob(updatedJob);
-			const pastTense: Record<typeof action, string> = {
-				refresh: 'Refreshed',
-				pause: 'Paused',
-				resume: 'Resumed',
-				cancel: 'Cancelled'
-			};
-			statusMessage = `${pastTense[action]} job ${shortId(job.id)}.`;
+			lookup = await request<QualityLookupResult>({ action: 'lookup', questionId: id });
+			lookupId = lookup.questionId;
+			notes = lookup.notes ?? '';
+			statusMessage = `Loaded ${shortId(lookup.questionId)}.`;
 		} catch (error) {
-			errorMessage = error instanceof Error ? error.message : `Unable to ${action} this job.`;
+			lookup = null;
+			errorMessage = error instanceof Error ? error.message : 'Unable to look up this question.';
 		} finally {
 			busyAction = null;
 		}
 	}
 
-	function noteId(questionId: string): string {
-		return `quality-note-${questionId.replace(/[^a-zA-Z0-9_-]/g, '-')}`;
-	}
-
-	function updateNote(questionId: string, event: Event): void {
-		const target = event.currentTarget as HTMLTextAreaElement;
-		humanNotes[questionId] = target.value;
-	}
-
-	async function submitHumanDecision(
-		item: HumanReviewItem,
-		verdict: QualityVerdict
-	): Promise<void> {
-		const key = `decision:${item.questionId}`;
+	async function submitLabel(questionId: string, verdict: QualityVerdict): Promise<void> {
+		const key = `decision:${questionId}`;
 		if (busyAction) return;
 		busyAction = key;
 		pendingVerdict = verdict;
-		clearMessages();
+		statusMessage = null;
+		errorMessage = null;
 		try {
 			await request({
 				action: 'humanDecision',
-				questionId: item.questionId,
+				questionId,
 				verdict,
-				notes: humanNotes[item.questionId]?.trim() ?? ''
+				notes: notes.trim()
 			});
-			dashboard = await request<QualityDashboardSnapshot>();
-			delete humanNotes[item.questionId];
-			statusMessage = `${verdict === 'good' ? 'Good' : 'Bad'} decision saved for ${shortId(item.questionId)}.`;
+			overlay = await request<QualityDashboardSnapshot>();
+			if (lookup?.questionId === questionId) {
+				lookup = await request<QualityLookupResult>({ action: 'lookup', questionId });
+			}
+			statusMessage = `${verdict === 'good' ? 'Good' : 'Bad'} label saved for ${shortId(questionId)}.`;
 		} catch (error) {
-			errorMessage = error instanceof Error ? error.message : 'Unable to save this human decision.';
+			errorMessage = error instanceof Error ? error.message : 'Unable to save this label.';
 		} finally {
 			busyAction = null;
 			pendingVerdict = null;
@@ -284,15 +144,13 @@
 	}
 </script>
 
-<svelte:window onkeydown={handleGlobalKeydown} />
-
 <div class="space-y-6">
 	<div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
 		<div>
 			<p class="text-sm font-medium">Question quality</p>
-			<h2 class="mt-1 text-2xl font-semibold tracking-tight">Review queue</h2>
+			<h2 class="mt-1 text-2xl font-semibold tracking-tight">Labels</h2>
 			<p class="mt-1 text-sm text-muted-foreground">
-				Make a quick decision on one question at a time.
+				Look up a question and mark it good or bad. Bad questions are removed from serving.
 			</p>
 		</div>
 		<Button variant="outline" onclick={() => void refreshDashboard()} disabled={!!busyAction}>
@@ -317,86 +175,85 @@
 		</p>
 	{/if}
 
-	<div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-		<Card.Root class="rounded-2xl border border-border/60 p-4 shadow-sm">
-			<p class="text-sm text-muted-foreground">Unreviewed</p>
-			<p class="mt-2 text-3xl font-semibold tracking-tight">
-				{dashboard.counts.unreviewed.toLocaleString()}
-			</p>
-			<p class="mt-1 text-xs text-muted-foreground">Not yet assessed</p>
-		</Card.Root>
+	<div class="grid gap-3 sm:grid-cols-2">
 		<Card.Root class="rounded-2xl border border-emerald-500/20 bg-emerald-500/5 p-4 shadow-sm">
 			<p class="text-sm text-muted-foreground">Good</p>
 			<p class="mt-2 text-3xl font-semibold tracking-tight text-emerald-700 dark:text-emerald-300">
 				{dashboard.counts.good.toLocaleString()}
 			</p>
-			<p class="mt-1 text-xs text-muted-foreground">Accepted questions</p>
+			<p class="mt-1 text-xs text-muted-foreground">Kept in serving</p>
 		</Card.Root>
 		<Card.Root class="rounded-2xl border border-destructive/20 bg-destructive/5 p-4 shadow-sm">
 			<p class="text-sm text-muted-foreground">Bad</p>
 			<p class="mt-2 text-3xl font-semibold tracking-tight text-destructive">
 				{dashboard.counts.bad.toLocaleString()}
 			</p>
-			<p class="mt-1 text-xs text-muted-foreground">Rejected questions</p>
-		</Card.Root>
-		<Card.Root class="rounded-2xl border border-amber-500/20 bg-amber-500/5 p-4 shadow-sm">
-			<p class="text-sm text-muted-foreground">Need review</p>
-			<p class="mt-2 text-3xl font-semibold tracking-tight text-amber-700 dark:text-amber-300">
-				{dashboard.counts.awaitingHuman.toLocaleString()}
-			</p>
-			<p class="mt-1 text-xs text-muted-foreground">Waiting for your decision</p>
+			<p class="mt-1 text-xs text-muted-foreground">Disabled from serving</p>
 		</Card.Root>
 	</div>
 
 	<Card.Root class="rounded-2xl border border-border/60 shadow-sm">
 		<Card.Header class="border-b border-border/70">
-			<div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-				<div>
-					<Card.Title>Human review</Card.Title>
-					<Card.Description
-						>Mark each question Good or Bad. Use the buttons or arrow keys (← Bad, → Good).</Card.Description
-					>
-				</div>
-				<span
-					class="w-fit rounded-full border border-amber-500/20 bg-amber-500/10 px-3 py-1 text-sm font-medium text-amber-700 dark:text-amber-300"
-				>
-					{dashboard.counts.awaitingHuman.toLocaleString()} need review
-				</span>
-			</div>
+			<Card.Title>Look up a question</Card.Title>
+			<Card.Description>Paste a question ID, then mark it good or bad.</Card.Description>
 		</Card.Header>
-		<Card.Content class="p-4 sm:p-6">
-			{#if activeReviewItem}
-				<div class="mx-auto max-w-3xl">
-					<article
-						class="rounded-2xl border border-border bg-background shadow-lg"
-						role="group"
-						aria-label={`Review question ${activeReviewItem.questionId}`}
-					>
-						<div class="flex flex-wrap items-start justify-between gap-3 px-5 pt-5 sm:px-7 sm:pt-7">
-							<div class="flex flex-wrap items-center gap-2">
-								<span class="rounded-full bg-muted px-3 py-1 text-xs font-medium"
-									>{activeReviewItem.course ?? 'Unknown AP class'}</span
-								>
-								{#if activeReviewItem.unit}<span class="text-xs text-muted-foreground"
-										>{activeReviewItem.unit}</span
-									>{/if}
-							</div>
-							<div class="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-								{#if activeReviewItem.createdAt}
-									<span>Created {formatDateTime(activeReviewItem.createdAt)}</span>
-									<span aria-hidden="true">·</span>
-								{/if}
-								<span class="font-mono">{shortId(activeReviewItem.questionId)}</span>
-							</div>
-						</div>
+		<Card.Content class="space-y-5 p-4 sm:p-6">
+			<form
+				class="flex flex-col gap-3 sm:flex-row sm:items-end"
+				onsubmit={(event) => {
+					event.preventDefault();
+					void lookupQuestion();
+				}}
+			>
+				<div class="min-w-0 flex-1 space-y-2">
+					<Label for="quality-question-id">Question ID</Label>
+					<Input
+						id="quality-question-id"
+						bind:value={lookupId}
+						placeholder="question id"
+						autocomplete="off"
+					/>
+				</div>
+				<Button type="submit" disabled={!!busyAction || !lookupId.trim()}>
+					{isBusy('lookup') ? 'Looking up…' : 'Look up'}
+				</Button>
+			</form>
 
-						{#key activeReviewItem.questionId}
+			{#if lookup}
+				{@const current = lookup}
+				<div class="space-y-4 rounded-2xl border border-border bg-background p-4 sm:p-6">
+					<div class="flex flex-wrap items-start justify-between gap-3">
+						<div class="flex flex-wrap items-center gap-2">
+							<span class="rounded-full bg-muted px-3 py-1 text-xs font-medium"
+								>{lookup.course ?? 'Unknown AP class'}</span
+							>
+							{#if lookup.unit}<span class="text-xs text-muted-foreground">{lookup.unit}</span>{/if}
+							<span class="rounded-full bg-muted px-3 py-1 text-xs font-medium uppercase"
+								>{lookup.kind}</span
+							>
+							<span
+								class={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${verdictClasses(lookup.finalVerdict)}`}
+								>{lookup.finalVerdict ?? 'unlabeled'}</span
+							>
+							{#if !lookup.active}
+								<span
+									class="rounded-full border border-destructive/20 bg-destructive/10 px-2.5 py-0.5 text-xs font-medium text-destructive"
+									>inactive</span
+								>
+							{/if}
+						</div>
+						<span class="font-mono text-xs text-muted-foreground">{shortId(lookup.questionId)}</span
+						>
+					</div>
+
+					{#if lookup.kind === 'mcq'}
+						{#key lookup.questionId}
 							<QuestionCard
 								model={unlimitedQuestionCardModel({
-									selectedCourse: activeReviewItem.course ?? '',
-									selectedUnit: activeReviewItem.unit ?? '',
+									selectedCourse: lookup.course ?? '',
+									selectedUnit: lookup.unit ?? '',
 									requestVersion: 1,
-									presetQuestionId: activeReviewItem.questionId
+									presetQuestionId: lookup.questionId
 								})}
 								tutorMode="hidden"
 								showUtilityActions={false}
@@ -405,344 +262,134 @@
 								class="border-0 bg-transparent shadow-none ring-0"
 							/>
 						{/key}
-
-						<div class="px-5 pb-5 sm:px-7 sm:pb-7">
-							<details class="mt-6 rounded-xl border border-border/70 bg-muted/20">
-								<summary class="cursor-pointer px-4 py-3 text-sm font-medium"
-									>Show review context</summary
-								>
-								<div class="space-y-4 border-t border-border/70 px-4 py-4">
-									{#if activeReviewItem.blind}
-										<p
-											class="rounded-lg border border-violet-500/20 bg-violet-500/5 px-3 py-2 text-sm text-violet-800 dark:text-violet-200"
-										>
-											Blind review is active. Make an independent decision before seeing the AI
-											assessment.
-										</p>
-									{:else if activeReviewItem.aiAssessment}
-										<div class="space-y-3">
-											<div class="flex flex-wrap items-center gap-2">
-												<p class="text-sm font-medium">AI assessment</p>
-												<span
-													class={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${verdictClasses(activeReviewItem.aiAssessment.verdict)}`}
-													>{activeReviewItem.aiAssessment.verdict}</span
-												>
-												<span class="text-xs text-muted-foreground"
-													>{formatConfidence(activeReviewItem.aiAssessment.confidence)} confidence ·
-													{activeReviewItem.aiAssessment.model}</span
-												>
-											</div>
-											{#if activeReviewItem.aiAssessment.issueCodes.length > 0}<p class="text-sm">
-													<span class="font-medium">Issues:</span>
-													{activeReviewItem.aiAssessment.issueCodes.join(', ')}
-												</p>{/if}
-											{#if activeReviewItem.aiAssessment.evidence.length > 0}
-												<ul class="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
-													{#each activeReviewItem.aiAssessment.evidence as evidence (evidence)}<li>
-															{evidence}
-														</li>{/each}
-												</ul>
-											{/if}
-										</div>
-									{/if}
-
-									{#if activeReviewItem.explanation}
-										<div class="border-t border-border/70 pt-3">
-											<p class="mb-2 text-sm font-medium">Explanation</p>
-											<RichText
-												text={activeReviewItem.explanation}
-												class="text-sm leading-6 text-muted-foreground"
-											/>
-										</div>
-									{/if}
-
-									<div
-										class="flex flex-wrap gap-x-4 gap-y-1 border-t border-border/70 pt-3 text-xs text-muted-foreground"
-									>
-										<span>Answer reports: {activeReviewItem.feedbackSummary.answerIncorrect}</span>
-										<span>Clarity reports: {activeReviewItem.feedbackSummary.questionUnclear}</span>
-										<span
-											>Explanation reports: {activeReviewItem.feedbackSummary
-												.explanationUnclear}</span
-										>
-										<span>Unique reporters: {activeReviewItem.feedbackSummary.uniqueReporters}</span
-										>
-									</div>
-
-									<div class="space-y-2">
-										<Label for={noteId(activeReviewItem.questionId)}>Reviewer notes</Label>
-										<textarea
-											id={noteId(activeReviewItem.questionId)}
-											class="min-h-20 w-full resize-y rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
-											placeholder="Optional context for the audit trail"
-											value={humanNotes[activeReviewItem.questionId] ?? ''}
-											oninput={(event) => updateNote(activeReviewItem.questionId, event)}
-										></textarea>
-									</div>
-								</div>
-							</details>
-
-							<div
-								class="mt-6 flex flex-col gap-3 border-t border-border/70 pt-5 sm:flex-row sm:items-center sm:justify-end"
-							>
-								<div class="flex gap-3">
-									<Button
-										variant="outline"
-										class="min-w-28 gap-2 border-destructive/30 text-destructive hover:bg-destructive/10"
-										onclick={() => void submitHumanDecision(activeReviewItem, 'bad')}
-										disabled={!!busyAction}
-									>
-										<ThumbDownIcon size={17} />
-										{isBusy(`decision:${activeReviewItem.questionId}`) && pendingVerdict === 'bad'
-											? 'Saving…'
-											: 'Bad'}
-									</Button>
-									<Button
-										class="min-w-28 gap-2 bg-emerald-600 text-white hover:bg-emerald-700 dark:bg-emerald-500 dark:hover:bg-emerald-400"
-										onclick={() => void submitHumanDecision(activeReviewItem, 'good')}
-										disabled={!!busyAction}
-									>
-										<ThumbUpIcon size={17} />
-										{isBusy(`decision:${activeReviewItem.questionId}`) && pendingVerdict === 'good'
-											? 'Saving…'
-											: 'Good'}
-									</Button>
-								</div>
-							</div>
+					{:else if lookup.frqPrompt}
+						<div>
+							<p class="mb-2 text-sm font-medium">Prompt</p>
+							<RichText text={lookup.frqPrompt} class="text-sm leading-6 text-muted-foreground" />
 						</div>
-					</article>
-				</div>
-			{:else}
-				<div class="rounded-xl border border-dashed border-border/70 p-10 text-center">
-					<p class="text-lg font-medium">All caught up</p>
-					<p class="mt-1 text-sm text-muted-foreground">
-						There are no questions waiting for a human decision.
+					{/if}
+
+					<p class="text-xs text-muted-foreground">
+						Answer reports: {lookup.answerIncorrect} · Clarity reports: {lookup.questionUnclear} · Explanation
+						reports: {lookup.explanationUnclear} · Unique reporters: {lookup.uniqueReporters}
 					</p>
+
+					<div class="space-y-2">
+						<Label for="quality-notes">Notes</Label>
+						<textarea
+							id="quality-notes"
+							class="min-h-20 w-full resize-y rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+							placeholder="Optional context"
+							bind:value={notes}
+						></textarea>
+					</div>
+
+					<div class="flex justify-end gap-3">
+						<Button
+							variant="outline"
+							class="min-w-28 gap-2 border-destructive/30 text-destructive hover:bg-destructive/10"
+							onclick={() => void submitLabel(current.questionId, 'bad')}
+							disabled={!!busyAction}
+						>
+							<ThumbDownIcon size={17} />
+							{isBusy(`decision:${current.questionId}`) && pendingVerdict === 'bad'
+								? 'Saving…'
+								: 'Bad'}
+						</Button>
+						<Button
+							class="min-w-28 gap-2 bg-emerald-600 text-white hover:bg-emerald-700 dark:bg-emerald-500 dark:hover:bg-emerald-400"
+							onclick={() => void submitLabel(current.questionId, 'good')}
+							disabled={!!busyAction}
+						>
+							<ThumbUpIcon size={17} />
+							{isBusy(`decision:${current.questionId}`) && pendingVerdict === 'good'
+								? 'Saving…'
+								: 'Good'}
+						</Button>
+					</div>
 				</div>
 			{/if}
 		</Card.Content>
 	</Card.Root>
 
-	<details class="group rounded-2xl border border-border/60 shadow-sm">
-		<summary
-			class="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 [&::-webkit-details-marker]:hidden"
-		>
-			<div>
-				<p class="font-medium">Review operations</p>
-				<p class="mt-1 text-sm text-muted-foreground">
-					Start automated runs and manage previous jobs.
-				</p>
+	<Card.Root class="rounded-2xl border border-border/60 shadow-sm">
+		<Card.Header class="border-b border-border/70">
+			<div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+				<div>
+					<Card.Title>Student reports</Card.Title>
+					<Card.Description>Questions with student feedback and no final label.</Card.Description>
+				</div>
+				<span
+					class="w-fit rounded-full border border-amber-500/20 bg-amber-500/10 px-3 py-1 text-sm font-medium text-amber-700 dark:text-amber-300"
+				>
+					{dashboard.unlabeledReports.length.toLocaleString()} unlabeled
+				</span>
 			</div>
-			<span class="text-xl text-muted-foreground transition-transform group-open:rotate-180">⌄</span
-			>
-		</summary>
-		<div class="space-y-6 border-t border-border/70 p-4 sm:p-6">
-			<Card.Root class="rounded-2xl border border-border/60 shadow-sm">
-				<Card.Header class="border-b border-border/70">
-					<div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-						<div>
-							<Card.Title>Run a quality review</Card.Title>
-							<Card.Description
-								>Preview an age-filtered batch. Approval is required before submission.</Card.Description
+		</Card.Header>
+		<Card.Content class="overflow-x-auto p-0">
+			<Table.Root>
+				<Table.Header>
+					<Table.Row>
+						<Table.Head>Question</Table.Head>
+						<Table.Head>Reports</Table.Head>
+						<Table.Head class="text-right">Actions</Table.Head>
+					</Table.Row>
+				</Table.Header>
+				<Table.Body>
+					{#each dashboard.unlabeledReports as item (item.questionId)}
+						<Table.Row>
+							<Table.Cell>
+								<p class="font-mono text-xs">{shortId(item.questionId)}</p>
+								<p class="mt-1 text-xs text-muted-foreground">
+									{item.course ?? 'Unknown AP class'}{item.unit ? ` · ${item.unit}` : ''} · {item.kind}
+								</p>
+							</Table.Cell>
+							<Table.Cell class="text-xs leading-5">
+								{item.answerIncorrect} answer · {item.questionUnclear} unclear · {item.explanationUnclear}
+								explanation
+								<br />
+								{item.uniqueReporters} unique reporters
+							</Table.Cell>
+							<Table.Cell>
+								<div class="flex min-w-48 flex-wrap justify-end gap-2">
+									<Button
+										size="sm"
+										variant="outline"
+										onclick={() => void lookupQuestion(item.questionId)}
+										disabled={!!busyAction}>Open</Button
+									>
+									<Button
+										size="sm"
+										variant="outline"
+										class="border-destructive/30 text-destructive hover:bg-destructive/10"
+										onclick={() => void submitLabel(item.questionId, 'bad')}
+										disabled={!!busyAction}
+									>
+										{isBusy(`decision:${item.questionId}`) && pendingVerdict === 'bad'
+											? 'Saving…'
+											: 'Bad'}
+									</Button>
+									<Button
+										size="sm"
+										onclick={() => void submitLabel(item.questionId, 'good')}
+										disabled={!!busyAction}
+									>
+										{isBusy(`decision:${item.questionId}`) && pendingVerdict === 'good'
+											? 'Saving…'
+											: 'Good'}
+									</Button>
+								</div>
+							</Table.Cell>
+						</Table.Row>
+					{:else}
+						<Table.Row>
+							<Table.Cell colspan={3} class="h-24 text-center text-muted-foreground"
+								>No unlabeled student reports.</Table.Cell
 							>
-						</div>
-						<div class="text-left sm:text-right">
-							<p class="text-xs tracking-[0.08em] text-muted-foreground uppercase">Model</p>
-							<p class="mt-1 font-mono text-sm">{dashboard.model || 'Unknown'}</p>
-						</div>
-					</div>
-				</Card.Header>
-				<Card.Content class="space-y-5 p-6">
-					<form
-						class="grid gap-4 md:grid-cols-2 xl:grid-cols-6"
-						onsubmit={(event) => {
-							event.preventDefault();
-							void previewRun();
-						}}
-					>
-						<div class="space-y-2">
-							<Label for="quality-ap-class">AP class</Label><Input
-								id="quality-ap-class"
-								bind:value={course}
-								placeholder="e.g. AP Biology"
-								autocomplete="off"
-							/>
-						</div>
-						<div class="space-y-2">
-							<Label for="quality-unit">Unit</Label><Input
-								id="quality-unit"
-								bind:value={unit}
-								placeholder="e.g. Unit 3"
-								autocomplete="off"
-							/>
-						</div>
-						<div class="space-y-2">
-							<Label for="quality-min-age">Minimum age (days)</Label><Input
-								id="quality-min-age"
-								type="number"
-								min="0"
-								bind:value={minimumAgeDays}
-							/>
-						</div>
-						<div class="space-y-2">
-							<Label for="quality-created-after">Created after</Label><Input
-								id="quality-created-after"
-								type="date"
-								bind:value={createdAfter}
-							/>
-						</div>
-						<div class="space-y-2">
-							<Label for="quality-created-before">Created before</Label><Input
-								id="quality-created-before"
-								type="date"
-								bind:value={createdBefore}
-							/>
-						</div>
-						<div class="space-y-2">
-							<Label for="quality-max-count">Maximum questions</Label><Input
-								id="quality-max-count"
-								type="number"
-								min="1"
-								max="10000"
-								bind:value={maxCount}
-							/>
-						</div>
-						<div class="md:col-span-2 xl:col-span-6">
-							<Button type="submit" disabled={!!busyAction}
-								>{isBusy('preview') ? 'Building preview…' : 'Preview run'}</Button
-							>
-							<p class="mt-2 text-xs text-muted-foreground">
-								Quality state is locked to Unreviewed in V1 to prevent duplicate labeling.
-							</p>
-						</div>
-					</form>
-
-					{#if preview}
-						<div class="rounded-xl border border-border/70 bg-muted/30 p-4">
-							<div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-								<div>
-									<p class="font-medium">Preview ready</p>
-									<p class="mt-1 text-sm text-muted-foreground">
-										This preview expires {formatDateTime(preview.expiresAt)}. No questions have been
-										submitted yet.
-									</p>
-								</div>
-								<Button
-									onclick={() => void approveAndStart()}
-									disabled={!!busyAction || preview.selectedCount === 0}
-									>{isBusy('create') ? 'Starting…' : 'Approve & start'}</Button
-								>
-							</div>
-							<div class="mt-4 grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-5">
-								<div>
-									<p class="text-muted-foreground">Selected</p>
-									<p class="mt-1 font-semibold">{preview.selectedCount.toLocaleString()}</p>
-								</div>
-								<div>
-									<p class="text-muted-foreground">Skipped</p>
-									<p class="mt-1 font-semibold">{preview.skippedCount.toLocaleString()}</p>
-								</div>
-								<div>
-									<p class="text-muted-foreground">Input tokens</p>
-									<p class="mt-1 font-semibold">{preview.estimatedInputTokens.toLocaleString()}</p>
-								</div>
-								<div>
-									<p class="text-muted-foreground">Output tokens</p>
-									<p class="mt-1 font-semibold">{preview.estimatedOutputTokens.toLocaleString()}</p>
-								</div>
-								<div>
-									<p class="text-muted-foreground">Estimated max cost</p>
-									<p class="mt-1 font-semibold">{formatCost(preview.estimatedMaximumCostUsd)}</p>
-								</div>
-							</div>
-						</div>
-					{/if}
-				</Card.Content>
-			</Card.Root>
-
-			<Card.Root class="rounded-2xl border border-border/60 shadow-sm">
-				<Card.Header class="border-b border-border/70">
-					<Card.Title>Recent review jobs</Card.Title>
-					<Card.Description>Refresh active jobs to advance processing.</Card.Description>
-				</Card.Header>
-				<Card.Content class="overflow-x-auto p-0">
-					<Table.Root>
-						<Table.Header
-							><Table.Row
-								><Table.Head>Job</Table.Head><Table.Head>Status</Table.Head><Table.Head
-									class="text-right">Selected</Table.Head
-								><Table.Head class="text-right">Awaiting</Table.Head><Table.Head class="text-right"
-									>Progress</Table.Head
-								><Table.Head class="text-right">Cost</Table.Head><Table.Head>Created</Table.Head
-								><Table.Head class="text-right">Controls</Table.Head></Table.Row
-							></Table.Header
-						>
-						<Table.Body>
-							{#each dashboard.jobs as job (job.id)}
-								<Table.Row>
-									<Table.Cell
-										><p class="font-mono text-xs">{shortId(job.id)}</p>
-										{#if job.error}<p class="mt-1 max-w-48 text-xs text-destructive">
-												{job.error}
-											</p>{/if}</Table.Cell
-									>
-									<Table.Cell
-										><span
-											class={`inline-flex rounded-full border px-2.5 py-0.5 text-xs font-medium ${statusClasses(job.status)}`}
-											>{job.status.replaceAll('_', ' ')}</span
-										></Table.Cell
-									>
-									<Table.Cell class="text-right">{job.selectedCount.toLocaleString()}</Table.Cell>
-									<Table.Cell class="text-right"
-										>{job.awaitingHumanCount.toLocaleString()}</Table.Cell
-									>
-									<Table.Cell class="text-right text-xs leading-5"
-										>{job.queuedCount.toLocaleString()} queued<br
-										/>{job.submittedCount.toLocaleString()} submitted<br
-										/>{job.finalCount.toLocaleString()} final</Table.Cell
-									>
-									<Table.Cell class="text-right">{formatCost(job.actualCostUsd)}</Table.Cell>
-									<Table.Cell class="text-xs whitespace-nowrap"
-										>{formatDateTime(job.createdAt)}</Table.Cell
-									>
-									<Table.Cell
-										><div class="flex min-w-48 flex-wrap justify-end gap-2">
-											<Button
-												size="sm"
-												variant="outline"
-												onclick={() => void runJobAction(job, 'refresh')}
-												disabled={!!busyAction || isTerminal(job.status)}
-												>{isBusy(`refresh:${job.id}`) ? 'Refreshing…' : 'Refresh'}</Button
-											>{#if job.status === 'preparing' || job.status === 'in_progress'}<Button
-													size="sm"
-													variant="outline"
-													onclick={() => void runJobAction(job, 'pause')}
-													disabled={!!busyAction}>Pause</Button
-												>{:else if job.status === 'paused'}<Button
-													size="sm"
-													variant="outline"
-													onclick={() => void runJobAction(job, 'resume')}
-													disabled={!!busyAction}>Resume</Button
-												>{/if}{#if !isTerminal(job.status) && job.status !== 'awaiting_human'}<Button
-													size="sm"
-													variant="destructive"
-													onclick={() => void runJobAction(job, 'cancel')}
-													disabled={!!busyAction}>Cancel</Button
-												>{/if}
-										</div></Table.Cell
-									>
-								</Table.Row>
-							{:else}
-								<Table.Row
-									><Table.Cell colspan={8} class="h-24 text-center text-muted-foreground"
-										>No review jobs yet.</Table.Cell
-									></Table.Row
-								>
-							{/each}
-						</Table.Body>
-					</Table.Root>
-				</Card.Content>
-			</Card.Root>
-		</div>
-	</details>
+						</Table.Row>
+					{/each}
+				</Table.Body>
+			</Table.Root>
+		</Card.Content>
+	</Card.Root>
 </div>

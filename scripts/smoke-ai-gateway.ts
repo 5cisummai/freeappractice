@@ -8,7 +8,6 @@ import { COACH_MODEL } from '#lib/agent/model.js';
 import { SIM_MODEL } from '#lib/agent/tools/simulation.server.js';
 import { CONVERSATION_TITLE_MODEL } from '#lib/agent/conversations/titles.server.js';
 import { MCQ_GENERATION_MODEL } from '#lib/question-bank/mcq/generation.server.js';
-import { QUESTION_QUALITY_MODEL } from '#lib/question-bank/quality/dashboard.server.js';
 import { MEM0_LLM_MODEL, MEM0_EMBEDDING_MODEL } from '#lib/agent/memory/service.server.js';
 import { TUTOR_MODEL } from '#lib/tutor/service.server.js';
 import {
@@ -105,21 +104,21 @@ async function main() {
 	);
 
 	results.push(
-		await timed('quality model ToolLoopAgent', async () => {
+		await timed('tutor ToolLoopAgent', async () => {
 			const agent = new ToolLoopAgent({
-				model: QUESTION_QUALITY_MODEL,
+				model: TUTOR_MODEL,
 				instructions: 'Reply briefly.',
 				stopWhen: isStepCount(1),
 				output: Output.object({
-					name: 'smoke_quality',
+					name: 'smoke_agent',
 					schema: z.object({ status: z.string() })
 				})
 			});
-			const result = await agent.generate({ prompt: 'Return status="quality-ok".' });
-			if (!result.output || !/quality-ok/i.test(result.output.status)) {
+			const result = await agent.generate({ prompt: 'Return status="agent-ok".' });
+			if (!result.output || !/agent-ok/i.test(result.output.status)) {
 				throw new Error(`bad output: ${JSON.stringify(result.output)}`);
 			}
-			return QUESTION_QUALITY_MODEL;
+			return TUTOR_MODEL;
 		})
 	);
 

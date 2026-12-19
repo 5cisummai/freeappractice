@@ -1,5 +1,5 @@
 import type { PageServerLoad } from './$types';
-import { loadUserDashboardData } from '#lib/users/dashboard.server.js';
+import { buildHomeDashboard } from '#lib/users/home-dashboard.server.js';
 import { authorizeFeatureRequest, getPlanAccessForRequest } from '#lib/agent/access.server.js';
 import { getCurrentStudyPlan, studyPlanForDay } from '#lib/agent/plans/store.server.js';
 import { timezoneFromCookies } from '#lib/users/timezone.js';
@@ -8,7 +8,7 @@ import { formatDayInTimeZone } from '#lib/dates/calendar-day.js';
 export const load: PageServerLoad = async ({ cookies, locals }) => {
 	const userId = locals.userId!;
 	const timeZone = timezoneFromCookies(cookies);
-	const dashboardPromise = loadUserDashboardData(userId, timeZone);
+	const dashboardPromise = buildHomeDashboard(userId, timeZone);
 	const planAccessPromise = getPlanAccessForRequest(locals, userId);
 	const studyPlanAccessPromise = authorizeFeatureRequest({ locals }, userId, 'studyPlans');
 	const studyPlanPromise = studyPlanAccessPromise.then((access) =>

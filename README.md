@@ -122,7 +122,7 @@ Copy `.env.example` to `.env`. Required for a working local setup:
 | `AI_GATEWAY_BASE_URL` | Optional; defaults to `https://ai-gateway.vercel.sh/v1`                          |
 
 Model choices are owned by their domains: agent, tutor, question generation,
-grading, memory, and quality review. SDK callers use provider/model identifiers directly.
+grading, and memory. SDK callers use provider/model identifiers directly.
 
 Commonly needed for full functionality:
 

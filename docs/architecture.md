@@ -20,18 +20,18 @@ flowchart TD
     Domains --> Billing[Stripe]
 ```
 
-| Location                | Responsibility                                                                                           |
-| ----------------------- | -------------------------------------------------------------------------------------------------------- |
-| `src/routes`            | Marketing pages, authenticated product pages, loaders, actions, APIs, and cron/webhook entry points      |
-| `src/lib/auth`          | Better Auth and session helpers |
-| `src/lib/catalog`       | Course data, source provenance, and practice pages                                 |
-| `src/lib/question-bank` | MCQ/FRQ inventory, serving, generation, refill, and quality review                                       |
-| `src/lib/grading/frq`   | FRQ submissions and grading                                                                              |
-| `src/lib/users`         | Profiles, attempts, practice sessions, progress, history, and practice context                           |
-| `src/lib/agent`         | Coach, conversations, attachments, tools, study plans, memory, and usage controls                        |
-| `src/lib/tutor`         | Question-specific tutoring                                                                               |
-| `src/lib/billing`       | Super access, subscriptions, grants, and billing maintenance                                             |
-| `src/lib/server/neon`   | Database adapter and Drizzle schemas                                                                     |
+| Location                | Responsibility                                                                                      |
+| ----------------------- | --------------------------------------------------------------------------------------------------- |
+| `src/routes`            | Marketing pages, authenticated product pages, loaders, actions, APIs, and cron/webhook entry points |
+| `src/lib/auth`          | Better Auth and session helpers                                            |
+| `src/lib/catalog`       | Course data, source provenance, and practice pages                            |
+| `src/lib/question-bank` | MCQ/FRQ inventory, serving, generation, refill, and human quality labels                            |
+| `src/lib/grading/frq`   | FRQ submissions and grading                                                                         |
+| `src/lib/users`         | Profiles, attempts, practice sessions, progress, history, and practice context                      |
+| `src/lib/agent`         | Coach, conversations, attachments, tools, study plans, memory, and usage controls                   |
+| `src/lib/tutor`         | Question-specific tutoring                                                                          |
+| `src/lib/billing`       | Super access, subscriptions, grants, and billing maintenance                                        |
+| `src/lib/server/neon`   | Database adapter and Drizzle schemas                                                                |
 
 Domain functions enforce business rules and resource permissions and access Drizzle directly. Route wrappers resolve identity, parse inputs, map outcomes to HTTP/form responses, and handle cookies, streaming, and request analytics. Keep ordinary domain functions independent of a SvelteKit request event where practical.
 
@@ -39,7 +39,7 @@ Domain functions enforce business rules and resource permissions and access Driz
 
 [Server hooks](../src/hooks.server.ts) compose Sentry, Vercel Flags, the PostHog proxy, session resolution, API rate limiting, account age gates, response headers, and request logging. Better Auth supports web sessions using cookies.
 
-[Request policy](../src/lib/server/request-policy.server.ts) skips eager session lookup for public marketing GETs, email-delivery status reads, Resend webhooks, and anonymous MCQ POSTs at `/api/question` and `/api/questions/batch`. The MCQ POSTs and Resend webhook also skip the global API limiter. Route-level authentication and authorization still apply where required; authenticated route helpers can resolve a session when hooks skipped lookup.
+[Request policy](../src/lib/server/request-policy.server.ts) skips eager session lookup for public marketing GETs, the public course catalog, email-delivery status reads, Resend webhooks, and anonymous MCQ POSTs at `/api/question` and `/api/questions/batch`. The MCQ POSTs and Resend webhook also skip the global API limiter. Route-level authentication and authorization still apply where required; authenticated route helpers can resolve a session when hooks skipped lookup.
 
 Account surfaces require a stored 13+ confirmation, with explicit onboarding/auth exemptions. The app layout handles authenticated navigation and onboarding. API responses passing through the hook receive private, no-store cache headers; the public homepage has separate CDN caching rules. Inspect hooks before relying on an endpoint's cache behavior.
 
@@ -55,7 +55,7 @@ Available operational commands in `package.json` include:
 
 - `pool:fill` and `pool:reconcile` for inventory operations.
 - `pool:retire` for explicit retirement, with an impact report and confirmation token.
-- `questions:preview`, `quality`, and `quality:eval` for generation previews and quality workflows.
+- `questions:preview` for generation previews.
 
 Read each command's options before running it against a database. Retiring inventory can temporarily leave affected practice buckets unavailable.
 
@@ -81,7 +81,7 @@ Coach image bytes use private Vercel Blob storage in production. Local developme
 | ------------------------- | ------------------------------------------------------------------------------------------------ |
 | Neon `auth`               | Accounts, sessions, and subscription records                                                     |
 | Neon `app`                | User activity, profiles, conversations, plans, billing access, attachment metadata, and feedback |
-| Neon `content`            | Question library, quality workflows, and generation statistics                                   |
+| Neon `content`            | Question library, quality labels, student question reports, and generation statistics            |
 | Neon `ops`                | Durable refill coordination, generation budgets, and cleanup jobs                                |
 | Neon public memory tables | Environment-scoped Mem0 vectors, payloads, and entities                                          |
 | Neon `feedback_analytics` | Restricted views exported for feedback reporting                                                 |

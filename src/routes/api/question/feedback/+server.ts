@@ -1,5 +1,5 @@
 import type { RequestHandler } from './$types';
-import { submitQuestionFeedback } from '#lib/question-bank/quality/dashboard.server.js';
+import { submitQuestionFeedback } from '#lib/question-bank/quality/feedback.server.js';
 import { feedbackRequestSchema } from '#lib/question-bank/quality/payloads.js';
 
 export const POST: RequestHandler = async ({ locals, request }) => {

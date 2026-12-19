@@ -106,11 +106,6 @@ export async function findFrqQuestionById(questionId: string): Promise<IFrqQuest
 	return rows[0] ? frqQuestionRow(rows[0]) : null;
 }
 
-export async function listFrqQuestions(): Promise<IFrqQuestion[]> {
-	const rows = await getNeonDatabase().select().from(frqQuestions);
-	return rows.map(frqQuestionRow);
-}
-
 export async function getFrqQuestionsLookupMap(questionIds: string[]) {
 	if (!questionIds.length) return new Map<string, FrqQuestion>();
 	const rows = await getNeonDatabase()

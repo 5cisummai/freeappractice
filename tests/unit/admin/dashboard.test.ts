@@ -14,7 +14,7 @@ vi.mock('#lib/server/db', () => ({ connectDb: mocks.connectDb }));
 vi.mock('#lib/question-bank/gen-stats.server.js', () => ({
 	getMcqGenerationCountsByCourse: vi.fn(async () => ({}))
 }));
-vi.mock('#lib/question-bank/quality/dashboard.server.js', () => ({
+vi.mock('#lib/question-bank/quality/service.server.js', () => ({
 	getQualityDashboardSnapshot: mocks.getQualityDashboardSnapshot
 }));
 vi.mock('#lib/billing/admin.server.js', () => ({
@@ -53,11 +53,8 @@ describe('admin dashboard query ownership', () => {
 			new Map([['user-1', { plan: 'free', accessReason: null, hasAdminGrant: false }]])
 		);
 		mocks.getQualityDashboardSnapshot.mockResolvedValue({
-			counts: { unreviewed: 1, awaitingHuman: 0, good: 0, bad: 0, highPriority: 0 },
-			model: 'model',
-			calibrated: true,
-			jobs: [],
-			humanQueue: []
+			counts: { good: 0, bad: 0 },
+			unlabeledReports: []
 		});
 		mocks.getSuperAdminOverview.mockResolvedValue({
 			activeSubscriptions: 2,
@@ -106,7 +103,7 @@ describe('admin dashboard query ownership', () => {
 	it('loads only quality data for the quality tab', async () => {
 		const result = await getAdminDashboardData({ ...baseOptions, tab: 'quality' });
 
-		expect(result.quality.counts.unreviewed).toBe(1);
+		expect(result.quality.counts.good).toBe(0);
 		expect(mocks.getQualityDashboardSnapshot).toHaveBeenCalledOnce();
 		expect(mocks.listUsers).not.toHaveBeenCalled();
 		expect(mocks.getSuperAdminOverview).not.toHaveBeenCalled();

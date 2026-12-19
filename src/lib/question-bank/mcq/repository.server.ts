@@ -433,11 +433,6 @@ export async function findCachedQuestions(questionIds: string[]): Promise<IQuest
 	return rows.map(fromRow);
 }
 
-export async function findAllCachedQuestions(): Promise<IQuestion[]> {
-	const rows = await getNeonDatabase().select().from(mcqQuestions);
-	return rows.map(fromRow);
-}
-
 /** Load active MCQs for quiz assembly across one or more real units. */
 export async function findActiveQuestionsForQuiz(input: {
 	course: string;
@@ -594,10 +589,4 @@ export async function getQuestionsByIds(questionIds: string[]): Promise<StoredQu
 
 	const map = await getQuestionsLookupMap(uniqueIds);
 	return uniqueIds.map((id) => map.get(id)).filter((q): q is StoredQuestion => q !== undefined);
-}
-
-/** List all canonical MCQs for maintenance and quality tooling. */
-export async function getAllQuestions(): Promise<StoredQuestion[]> {
-	const questions = await findAllCachedQuestions();
-	return questions.map(toStoredQuestion);
 }

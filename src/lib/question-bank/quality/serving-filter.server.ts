@@ -13,30 +13,11 @@ export function ownQualityNotBadPredicate(questionIdColumn: QuestionIdColumn): S
 				)`;
 }
 
-/**
- * Serving-pool filter: drop finalized-bad questions, and drop stimulus siblings
- * when a shared stimulus/set failure marked another sibling bad.
- */
+/** Serving-pool filter: drop finalized-bad MCQ rows. */
 export function mcqServableQualityPredicate(
-	questionIdColumn: typeof mcqQuestions.questionId = mcqQuestions.questionId,
-	dataColumn: typeof mcqQuestions.data = mcqQuestions.data
+	questionIdColumn: typeof mcqQuestions.questionId = mcqQuestions.questionId
 ): SQL {
-	return sql`${ownQualityNotBadPredicate(questionIdColumn)}
-				and (
-					${dataColumn}->>'stimulusId' is null
-					or not exists (
-						select 1
-						from content.question_quality shared_quality
-						join content.mcq_questions shared_question
-						  on shared_question.question_id = shared_quality.question_id
-						where shared_quality.final_verdict = 'bad'
-						  and coalesce(
-							shared_quality.ai_assessment->>'failure_scope',
-							shared_quality.ai_assessment->>'failureScope'
-						  ) in ('stimulus', 'set')
-						  and shared_question.data->>'stimulusId' = ${dataColumn}->>'stimulusId'
-					)
-				)`;
+	return ownQualityNotBadPredicate(questionIdColumn);
 }
 
 /** Serving-pool filter: drop finalized-bad FRQ rows. */

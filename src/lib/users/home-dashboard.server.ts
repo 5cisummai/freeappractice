@@ -1,5 +1,6 @@
 import { AP_DATA } from '#lib/catalog/courses.js';
 import type { ProgressEntry, StatsData } from '#lib/users/types.js';
+import { loadUserDashboardData } from '#lib/users/dashboard.server.js';
 
 /** Home subject cards measure progress toward this many MCQ attempts. */
 export const SUBJECT_PROGRESS_GOAL = 100;
@@ -76,7 +77,7 @@ export function buildHomeCourseCards(
 		const shown = Math.min(answered, SUBJECT_PROGRESS_GOAL);
 		const percent = Math.min(
 			Math.floor((answered / SUBJECT_PROGRESS_GOAL) * 100),
-			SUBJECT_PROGRESS_GOAL
+			100
 		);
 		return {
 			...toSelectedCourseEntry(name),
@@ -111,5 +112,22 @@ export function recommendHomeCourse(courses: HomeCourseCard[]): HomeRecommendati
 	return {
 		rule: 'most_recently_practiced_selected_course_else_first_selected',
 		course: best
+	};
+}
+
+/** Load the home dashboard. */
+export async function buildHomeDashboard(userId: string, timeZone: string | undefined) {
+	const dashboard = await loadUserDashboardData(userId, timeZone);
+	const courses = buildHomeCourseCards(
+		dashboard.selectedCourses,
+		dashboard.stats,
+		dashboard.progress
+	);
+	return {
+		...dashboard,
+		selectedCourses: buildSelectedCourseEntries(dashboard.selectedCourses),
+		courses,
+		progressGoal: SUBJECT_PROGRESS_GOAL,
+		recommendation: recommendHomeCourse(courses)
 	};
 }

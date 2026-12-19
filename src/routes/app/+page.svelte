@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { SvelteMap } from 'svelte/reactivity';
 	import ArrowRightIcon from '@tabler/icons-svelte/icons/arrow-right';
 	import CalendarIcon from '@tabler/icons-svelte/icons/calendar-week-filled';
 	import CheckIcon from '@tabler/icons-svelte/icons/check';
@@ -13,11 +12,9 @@
 	import PageShell from '#lib/components/layout/page-shell.svelte';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import type { StudyTask } from '#lib/agent/plans/types.js';
-	import type { ProgressEntry, StatsData } from '#lib/users/types.js';
+	import type { StatsData } from '#lib/users/types.js';
 	import { onboardingCourses } from '#lib/onboarding-courses.js';
 	const lightbulbImage = '/illustrations/lightbulb.png';
-
-	const SUBJECT_PROGRESS_GOAL = 20;
 
 	let { data } = $props();
 
@@ -28,7 +25,6 @@
 	});
 
 	const statsData = $derived(data.stats as StatsData);
-	const progressData = $derived((data.progress as ProgressEntry[] | undefined) ?? []);
 	const planAccess = $derived(data.planAccess);
 	const studyPlan = $derived(data.studyPlan);
 	const canViewStudyPlan = $derived(data.canViewStudyPlan ?? false);
@@ -55,59 +51,16 @@
 	const hasActivity = $derived(
 		(statsData?.overview.totalQuestions ?? 0) > 0 || (statsData?.overview.frqSubmissions ?? 0) > 0
 	);
-	const answeredByCourse = $derived(
-		new Map((statsData?.courseBreakdown ?? []).map((entry) => [entry.course, entry.total]))
-	);
-
-	const lastMcqAtByCourse = $derived.by(() => {
-		const map = new SvelteMap<string, string>();
-		for (const entry of progressData) {
-			if (!entry.lastAttemptAt) continue;
-			const current = map.get(entry.course);
-			if (!current || entry.lastAttemptAt > current) {
-				map.set(entry.course, entry.lastAttemptAt);
-			}
-		}
-		return map;
-	});
-
 	const courseMeta = new Map(onboardingCourses.map((course) => [course.name, course]));
-
-	const courseCards = $derived.by(() =>
-		((data.selectedCourses as string[] | undefined) ?? [])
-			.map((name) => {
-				const course = courseMeta.get(name);
-				if (!course) return null;
-
-				const answered = answeredByCourse.get(name) ?? 0;
-				const shown = Math.min(answered, SUBJECT_PROGRESS_GOAL);
-				const percent = Math.min(Math.floor((answered / SUBJECT_PROGRESS_GOAL) * 100), 100);
-				const lastPracticedAt = lastMcqAtByCourse.get(name) ?? null;
-
-				return {
-					...course,
-					answered,
-					shown,
-					percent,
-					lastPracticedAt,
-					href: `${resolve('app/practice')}?course=${encodeURIComponent(name)}`
-				};
-			})
-			.filter((course): course is NonNullable<typeof course> => course !== null)
+	const courseCards = $derived(
+		data.courses.flatMap((course) => {
+			const meta = courseMeta.get(course.name);
+			return meta ? [{ ...course, icon: meta.icon, iconClass: meta.iconClass }] : [];
+		})
 	);
-
-	const recommendation = $derived.by(() => {
-		if (courseCards.length === 0) return null;
-
-		let best = courseCards[0];
-		for (const course of courseCards) {
-			if (!course.lastPracticedAt) continue;
-			if (!best.lastPracticedAt || course.lastPracticedAt > best.lastPracticedAt) {
-				best = course;
-			}
-		}
-		return best;
-	});
+	const recommendation = $derived(
+		courseCards.find((course) => course.name === data.recommendation.course?.name) ?? null
+	);
 
 	const shellTitle = $derived(
 		hasActivity ? `Welcome back, ${firstName}` : `Welcome, ${firstName}!`
@@ -363,7 +316,7 @@
 
 					<div class="mt-auto space-y-2">
 						<p class="text-sm text-muted-foreground">
-							{recommendation.percent}% complete · {recommendation.shown} / {SUBJECT_PROGRESS_GOAL}
+							{recommendation.percent}% complete · {recommendation.shown} / {data.progressGoal}
 							questions
 						</p>
 						<div
@@ -393,7 +346,7 @@
 					<div class="mt-auto w-full sm:w-auto">
 						<Button
 							id="dashboard-practice-hint-target"
-							href={recommendation.href}
+							href={resolve(`app/practice?course=${encodeURIComponent(recommendation.name)}`)}
 							class="w-full sm:w-auto"
 						>
 							{hasPracticedRecommendation ? 'Continue practicing' : 'Start practicing'}

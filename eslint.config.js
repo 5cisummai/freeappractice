@@ -38,8 +38,6 @@ export default defineConfig(
 			'src/lib/admin/dashboard.server.ts',
 			'src/lib/grading/frq/storage.server.ts',
 			'src/lib/question-bank/frq/model.server.ts',
-			'src/lib/question-bank/quality/models.server.ts',
-			'src/lib/question-bank/quality/service.server.ts',
 			'src/lib/question-bank/mcq/repository.server.ts',
 			'src/lib/question-bank/gen-stats.server.ts',
 			'src/lib/question-bank/pool-refill.server.ts',

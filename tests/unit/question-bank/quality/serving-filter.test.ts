@@ -11,7 +11,7 @@ import { frqQuestions, mcqQuestions } from '#lib/server/neon/schema.js';
 describe('quality serving filters', () => {
 	const db = drizzle('postgresql://test:test@localhost/test');
 
-	it('excludes finalized-bad MCQs and stimulus/set siblings from the serving pool', () => {
+	it('excludes finalized-bad MCQs from the serving pool', () => {
 		const { sql, params } = db
 			.select({ questionId: mcqQuestions.questionId })
 			.from(mcqQuestions)
@@ -19,10 +19,9 @@ describe('quality serving filters', () => {
 			.toSQL();
 		expect(sql).toContain('final_verdict');
 		expect(sql).toContain('bad');
-		expect(sql).toContain('stimulusId');
-		expect(sql).toContain('stimulus');
-		expect(sql).toContain('set');
-		expect(sql).toContain('shared_quality');
+		expect(sql).toContain('own_quality');
+		expect(sql).not.toContain('shared_quality');
+		expect(sql).not.toContain('stimulusId');
 		expect(params).toEqual([]);
 	});
 
@@ -38,7 +37,7 @@ describe('quality serving filters', () => {
 		expect(params).toEqual([]);
 	});
 
-	it('own-quality filter skips the stimulus sibling scan', () => {
+	it('own-quality filter matches the MCQ serving predicate', () => {
 		const { sql, params } = db
 			.select({ questionId: mcqQuestions.questionId, data: mcqQuestions.data })
 			.from(mcqQuestions)
