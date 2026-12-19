@@ -2,7 +2,7 @@
 	import { getCourses, isMcqPracticeCourse } from '#lib/catalog/courses.js';
 	import { frqPracticeFor } from '#lib/question-bank/frq/practice.js';
 	import { getFocusedPracticeHref } from '#lib/catalog/practice-pages.js';
-	import { tick } from 'svelte';
+	import { tick, type Snippet } from 'svelte';
 	import BugIcon from '@tabler/icons-svelte/icons/bug-filled';
 	import CheckIcon from '@tabler/icons-svelte/icons/check-filled';
 	import SelectorIcon from '@tabler/icons-svelte/icons/selector';
@@ -14,8 +14,7 @@
 	import BugReportDialog from '#lib/components/questions/bug-report-dialog.svelte';
 	import FirstUseHint from '#lib/components/onboarding/first-use-hint.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
-	import { Input } from '#lib/components/ui/input/index.js';
-	import { Label } from '#lib/components/ui/label/index.js';
+	import * as Select from '#lib/components/ui/select/index.js';
 	import { Slider } from '#lib/components/ui/slider/index.js';
 	import * as Command from '#lib/components/ui/command/index.js';
 	import * as Popover from '#lib/components/ui/popover/index.js';
@@ -23,7 +22,10 @@
 	import { capturePracticeSelectorUsed } from '#lib/client/activation-analytics.js';
 	import { capturePostHogEvent } from '#lib/client/posthog-analytics.js';
 
+	const questionCounts = Array.from({ length: 50 }, (_, index) => index + 1);
+
 	type QuestionSelectorProps = {
+		modePicker: Snippet;
 		selectedCourse?: string;
 		selectedUnit?: string;
 		unitRange?: number[];
@@ -40,6 +42,7 @@
 	};
 
 	let {
+		modePicker,
 		selectedCourse = $bindable(''),
 		selectedUnit = $bindable(''),
 		unitRange = $bindable<number[] | undefined>(undefined),
@@ -86,12 +89,6 @@
 	let bugReportOpen = $state(false);
 	let optionsOpen = $state(false);
 	let shareStatus = $state('');
-
-	function updateCount(event: Event): void {
-		const value = Number((event.currentTarget as HTMLInputElement).value);
-		if (!Number.isFinite(value)) return;
-		count = Math.min(50, Math.max(1, Math.floor(value)));
-	}
 
 	function notifySelectionChange(): void {
 		shareStatus = '';
@@ -212,9 +209,9 @@
 </script>
 
 <div class="space-y-4">
-	<div class="flex flex-wrap items-end gap-4">
-		<div class="flex min-w-48 flex-1 flex-col gap-2">
-			<Label id="question-selector-class-label">AP Class</Label>
+	<div class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 lg:flex">
+		<div class="col-span-2 shrink-0">{@render modePicker()}</div>
+		<div class="col-span-2 min-w-0 flex-1">
 			<Popover.Root bind:open={classOpen}>
 				<Popover.Trigger bind:ref={classTriggerRef}>
 					{#snippet child({ props })}
@@ -223,11 +220,11 @@
 							id="practice-class-hint-target"
 							variant="outline"
 							role="combobox"
-							aria-labelledby="question-selector-class-label"
+							aria-label={selectedCourse ? `AP Class: ${selectedCourse}` : 'AP Class'}
 							aria-expanded={classOpen}
 							class="w-full justify-between font-normal"
 						>
-							<span class="truncate">{selectedCourse || 'Select a course'}</span>
+							<span class="truncate">{selectedCourse || 'AP Class'}</span>
 							<SelectorIcon class="ml-2 size-4 shrink-0 opacity-50" />
 						</Button>
 					{/snippet}
@@ -270,8 +267,7 @@
 			{/if}
 		</div>
 
-		<div class="flex min-w-48 flex-1 flex-col gap-2">
-			<Label id="question-selector-unit-label">{scopeLabel}</Label>
+		<div class="col-span-2 min-w-0 flex-[1.5]">
 			<Popover.Root bind:open={unitOpen}>
 				<Popover.Trigger bind:ref={unitTriggerRef}>
 					{#snippet child({ props })}
@@ -279,14 +275,14 @@
 							{...props}
 							variant="outline"
 							role="combobox"
-							aria-labelledby="question-selector-unit-label"
+							aria-label={scopeLabel}
 							aria-expanded={unitOpen}
 							disabled={!selectedCourse}
 							class="w-full justify-between font-normal"
 						>
 							<span class="truncate">
 								{#if !selectedCourse}
-									Select a course first
+									{scopeLabel}
 								{:else if !taskControl && unitRange}
 									Custom range
 								{:else if taskControl}
@@ -360,24 +356,28 @@
 		</div>
 
 		{#if quizMode}
-			<div class="flex w-24 shrink-0 flex-col gap-2">
-				<Label for="quiz-question-count">Count</Label>
-				<Input
-					id="quiz-question-count"
-					type="number"
-					min="1"
-					max="50"
-					step="1"
-					value={count}
-					oninput={updateCount}
-				/>
+			<div class="col-span-2 shrink-0">
+				<Select.Root
+					type="single"
+					value={String(count)}
+					onValueChange={(value) => (count = Number(value || count))}
+				>
+					<Select.Trigger aria-label="Question count" class="w-full lg:w-auto">
+						{count} {count === 1 ? 'question' : 'questions'}
+					</Select.Trigger>
+					<Select.Content>
+						{#each questionCounts as option (option)}
+							<Select.Item value={String(option)} label={String(option)}>{option}</Select.Item>
+						{/each}
+					</Select.Content>
+				</Select.Root>
 			</div>
 		{/if}
 
 		<Button
 			onclick={onGenerate}
 			disabled={!selectedCourse || generateDisabled}
-			class="h-10 shrink-0 px-4 text-sm"
+			class="h-9 shrink-0 px-4 text-sm"
 		>
 			{generateLabel}
 		</Button>
@@ -389,7 +389,7 @@
 						type="button"
 						variant="ghost"
 						size="icon"
-						class="size-10 shrink-0 text-muted-foreground hover:text-foreground"
+						class="size-9 shrink-0 text-muted-foreground hover:text-foreground"
 					>
 						<span class="sr-only">More options</span>
 						<EllipsisIcon class="size-4" />

@@ -1,263 +1,215 @@
 <script lang="ts">
-	import { performanceBarClass, performanceTextClass } from '#lib/components/app/performance.js';
-	import TutorWidget from '#lib/components/questions/tutor-widget.svelte';
-	import SectionIntro from '#lib/components/marketing/section-intro.svelte';
-	import { twAnimateInViewSubtle } from '#lib/tw-animate.js';
-	import { DEMO_TUTOR_QUESTION } from '#lib/tutor/demo-question.js';
-	import ArrowRightIcon from '@tabler/icons-svelte/icons/arrow-right';
-	import TargetIcon from '@tabler/icons-svelte/icons/target';
-	import TrendingUpIcon from '@tabler/icons-svelte/icons/trending-up';
+	import FeatureOverlay from './feature-overlay.svelte';
+	import SectionIntro from './section-intro.svelte';
+	import PipIcon from '#lib/components/agent/pip-icon.svelte';
+	import Bookmark from '@tabler/icons-svelte/icons/bookmark-filled';
+	import Check from '@tabler/icons-svelte/icons/check';
+	import Strikethrough from '@tabler/icons-svelte/icons/strikethrough';
+	import Maximize from '@tabler/icons-svelte/icons/maximize';
+	import { demoSequence } from './demo-sequence.js';
 
 	let { showTutor = true }: { showTutor?: boolean } = $props();
-
-	const questionChoices = [
-		{ letter: 'A', text: 'Krebs cycle', correct: false },
-		{ letter: 'B', text: 'Light reactions', correct: true },
-		{ letter: 'C', text: 'Glycolysis', correct: false },
-		{ letter: 'D', text: 'Calvin cycle', correct: false }
+	let step = $state(3);
+	const play = demoSequence((value) => (step = value));
+	const choices = [
+		'The Krebs cycle',
+		'The light-dependent reactions',
+		'Glycolysis',
+		'The Calvin cycle'
 	];
-
-	type NextQuestion = {
-		n: number;
-		prompt: string;
-		choices?: string[];
-		current?: boolean;
-	};
-
-	const nextQuestions: NextQuestion[] = [
-		{ n: 13, prompt: 'Where is ATP synthase located in the chloroplast?' },
-		{
-			n: 14,
-			prompt: 'What is the primary electron donor in photosynthesis?',
-			choices: ['NADPH', 'Water', 'CO₂', 'G3P'],
-			current: true
-		}
+	const units = [
+		{ name: 'Chemistry of Life', score: 90 },
+		{ name: 'Cell Structure and Function', score: 80 },
+		{ name: 'Cellular Energetics', score: 60 }
 	];
-
-	const masteryUnits = [
-		{ name: 'Unit 1: Chemistry of Life', mastery: 82, attempts: 24 },
-		{ name: 'Unit 3: Cellular Energetics', mastery: 38, attempts: 18 },
-		{ name: 'Unit 4: Cell Communication', mastery: 71, attempts: 12 }
-	];
-
-	const cardClass = `rounded-3xl border border-border bg-muted/50 p-6 ${twAnimateInViewSubtle}`;
-	const largeCardClass = cardClass;
-	const masteryCardClass = cardClass;
-	const titleClass = 'text-xl font-semibold tracking-tight';
-	const descClass = 'mt-2 text-sm leading-6 text-muted-foreground';
-	const mockCardClass = 'rounded-2xl border border-border bg-background';
-	const fadeWellClass = 'relative min-h-44 flex-1 overflow-hidden -mb-6';
 </script>
 
-<section id="unlimited" class="w-full space-y-10" aria-labelledby="unlimited-section-heading">
-	<SectionIntro id="unlimited-section-heading">
-		{#snippet title()}
-			Truly free AP practice
-		{/snippet}
-		{#snippet description()}
-			<p>Questions, explanations, a tutor, and unit mastery map without those annoying limits.</p>
-		{/snippet}
+<section
+	id="unlimited"
+	aria-labelledby="unlimited-section-heading"
+	class="mx-auto max-w-7xl scroll-mt-24"
+>
+	<SectionIntro
+		id="unlimited-section-heading"
+		descriptionClass="text-base leading-7 text-pretty text-muted-foreground sm:text-lg"
+	>
+		{#snippet title()}Truly free AP practice{/snippet}
+		{#snippet description()}<p>
+				Practice by unit or take a graded quiz. No account required.
+			</p>{/snippet}
 	</SectionIntro>
-
-	<div class="grid gap-5 lg:grid-cols-5 lg:gap-6">
-		<article class="{cardClass} flex flex-col lg:col-span-2">
-			<div class="relative min-h-44 flex-1 overflow-hidden" aria-hidden="true">
-				<div class="{mockCardClass} p-4">
-					<p class="text-sm font-semibold">Question 1</p>
-					<p class="mt-2 font-serif text-sm leading-6 text-foreground/90">
-						Which process occurs in the thylakoid membrane during photosynthesis?
-					</p>
-					<div class="mt-3 space-y-1.5">
-						{#each questionChoices as choice (choice.letter)}
-							<div
-								class="rounded-lg border px-3 py-2 {choice.correct
-									? 'border-emerald-500/70 bg-emerald-500/10'
-									: 'border-border/60 opacity-70'}"
-							>
-								<div class="flex gap-2.5">
-									<span
-										class="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border text-[0.65rem] font-semibold {choice.correct
-											? 'border-emerald-500 bg-emerald-500 text-white'
-											: 'border-border bg-muted/40 text-muted-foreground'}"
-									>
-										{choice.letter}
-									</span>
-									<span class="font-serif text-xs leading-5">{choice.text}</span>
-								</div>
-							</div>
-						{/each}
+	<div class="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-5 lg:gap-5">
+		<article
+			{@attach play}
+			class="relative isolate flex flex-col overflow-hidden rounded-2xl bg-muted/50 px-5 pt-6 sm:px-8 sm:pt-8 md:col-span-2 lg:col-span-3 lg:row-span-2"
+		>
+			<FeatureOverlay
+				title="Unlimited questions"
+				description="Check each answer as you go and keep practicing at your own pace."
+			/>
+			<div class="mt-auto rounded-t-xl border border-b-0 bg-card p-4 sm:p-7">
+				<div class="flex items-center gap-3 rounded-sm bg-muted pr-3 text-sm font-medium">
+					<span class="grid size-9 place-items-center rounded-sm bg-foreground text-background"
+						>12</span
+					>
+					AP Biology · Unit 3
+					<Strikethrough class="ml-auto size-4" /><Maximize class="size-4" />
+				</div>
+				<p class="my-6 font-serif text-lg leading-relaxed sm:text-2xl">
+					Which process takes place in the thylakoid membrane of a chloroplast?
+				</p>
+				{#each choices as choice, i (choice)}
+					{@const selected = i === 1 && step > 0}
+					<div
+						class="mt-2 flex items-center gap-3 rounded-lg border p-3 motion-safe:transition-colors motion-safe:duration-300 {selected
+							? step >= 2
+								? 'border-emerald-500 bg-emerald-500/10'
+								: 'border-primary bg-primary/5'
+							: 'border-border'}"
+					>
+						<span
+							class="grid size-7 shrink-0 place-items-center rounded-full border text-sm font-semibold {selected
+								? step >= 2
+									? 'border-emerald-600 bg-emerald-600 text-white'
+									: 'border-primary bg-primary text-primary-foreground'
+								: ''}">{'ABCD'[i]}</span
+						>
+						<span class="font-serif sm:text-lg">{choice}</span>
+						{#if selected && step >= 2}<Check
+								class="ml-auto size-5 shrink-0 text-emerald-600"
+							/>{/if}
 					</div>
-					<div class="mt-3 space-y-1 border-t border-border pt-3">
-						<p class="text-xs font-medium text-emerald-700 dark:text-emerald-400">Correct</p>
-						<p class="font-serif text-xs leading-5 text-foreground/85">
-							Light reactions happen in the thylakoid membrane, where chlorophyll absorbs photons
-							and splits water.
+				{/each}
+				<div class="mt-5 flex items-center justify-between border-t pt-4 text-sm font-medium">
+					<span class="text-emerald-600 dark:text-emerald-400">{step >= 2 ? 'Correct!' : ''}</span>
+					<span
+						class="rounded-lg bg-primary px-4 py-2 text-primary-foreground {step === 0
+							? 'opacity-50'
+							: ''}">{step >= 3 ? 'Next question' : 'Check answer'}</span
+					>
+				</div>
+			</div>
+		</article>
+		<article
+			class="relative isolate flex flex-col rounded-2xl bg-muted/50 p-5 sm:p-8 lg:col-span-2"
+		>
+			<FeatureOverlay
+				title="Graded quizzes"
+				description="Pick a unit and set the number of questions. Get your score when you submit."
+			/>
+			<div class="my-auto space-y-3 rounded-xl border bg-card p-4 text-sm">
+				<div class="flex justify-between gap-2 font-medium">
+					<span>AP Biology</span><span class="text-muted-foreground">10 questions</span>
+				</div>
+				<div class="flex items-center justify-between gap-2 border-t pt-3">
+					<span>Unit 3 · Cellular Energetics</span>
+					<span class="shrink-0 rounded-lg bg-primary px-3 py-2 font-medium text-primary-foreground"
+						>Start quiz</span
+					>
+				</div>
+			</div>
+		</article>
+		<article
+			class="relative isolate flex flex-col rounded-2xl bg-muted/50 p-5 sm:p-8 lg:col-span-2"
+		>
+			{#if showTutor}
+				<FeatureOverlay
+					title="AI tutor"
+					description="Ask a follow-up about the question you’re working on."
+				/>
+				<div class="my-auto space-y-4 rounded-xl border bg-card p-4 text-sm">
+					<p class="ml-auto w-fit max-w-[90%] rounded-2xl rounded-br-sm bg-muted px-3 py-2">
+						Why does the membrane matter?
+					</p>
+					<div class="flex items-start gap-3">
+						<PipIcon class="size-6! shrink-0" />
+						<p>
+							It keeps protons concentrated inside the thylakoid. As they flow back through ATP
+							synthase, the enzyme makes ATP.
 						</p>
 					</div>
 				</div>
-			</div>
-			<div class="mt-4">
-				<h3 class={titleClass}>Instant feedback</h3>
-				<p class={descClass}>Answer, result, and get an explanation immediately.</p>
-			</div>
+			{:else}
+				<FeatureOverlay
+					title="Mark for review"
+					description="Flag tricky questions and come back to them before you turn in your quiz."
+				/>
+				<div class="my-auto rounded-xl border bg-card p-4 text-sm">
+					<p class="flex items-center justify-between font-medium">
+						Review answers <span class="text-muted-foreground">2 marked</span>
+					</p>
+					<div class="mt-4 grid grid-cols-5 gap-2">
+						{#each [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as number (number)}
+							{@const marked = number === 3 || number === 7}
+							<span
+								class="relative grid h-8 place-items-center rounded-md border font-medium {marked
+									? 'border-primary bg-primary/5 text-primary'
+									: ''}"
+							>
+								{number}
+								{#if marked}<Bookmark class="absolute -top-1 right-0 size-3" />{/if}
+							</span>
+						{/each}
+					</div>
+				</div>
+			{/if}
 		</article>
-
-		<article
-			class="{largeCardClass} flex flex-col overflow-hidden lg:col-span-3 lg:flex-row lg:items-stretch lg:gap-8"
-		>
-			<div class={fadeWellClass} aria-hidden="true">
-				<div class="space-y-2.5">
-					<div class="flex items-center justify-between px-0.5">
-						<p class="text-xs text-muted-foreground">AP Biology · Unit 3</p>
-						<p class="text-xs font-medium text-muted-foreground tabular-nums">14 answered</p>
-					</div>
-					{#each nextQuestions as card (card.n)}
-						<div class="{mockCardClass} p-3.5 {card.current ? '' : 'opacity-80'}">
-							<div class="flex items-start justify-between gap-3">
-								<p class="text-xs font-medium text-muted-foreground">Question {card.n}</p>
-								{#if card.current}
-									<span
-										class="rounded-full bg-primary/10 px-2 py-0.5 text-[0.65rem] font-medium text-primary"
-									>
-										Up next
-									</span>
-								{/if}
-							</div>
-							<p class="mt-1 font-serif text-sm leading-6 text-foreground/90">{card.prompt}</p>
-							{#if card.choices}
-								<div class="mt-2.5 grid grid-cols-2 gap-1.5">
-									{#each card.choices as choice, index (choice)}
-										<div
-											class="rounded-lg border border-border px-2.5 py-1.5 font-serif text-xs leading-5 {card.current &&
-											index === 1
-												? 'border-primary/40 bg-primary/5'
-												: 'opacity-70'}"
-										>
-											<span class="mr-1.5 font-semibold">{String.fromCharCode(65 + index)}</span>
-											{choice}
-										</div>
-									{/each}
-								</div>
-							{/if}
-							{#if card.current}
-								<span
-									class="mt-3 inline-flex h-8 items-center rounded-md border border-border bg-background px-2.5 text-xs font-medium"
-								>
-									Next Question
-								</span>
-							{/if}
-						</div>
-					{/each}
-				</div>
+	</div>
+</section>
+<section
+	aria-labelledby="understand-heading"
+	class="mx-auto mt-16 max-w-7xl border-t border-border/60 pt-16 lg:mt-24 lg:pt-24"
+>
+	<SectionIntro
+		id="understand-heading"
+		descriptionClass="text-base leading-7 text-pretty text-muted-foreground sm:text-lg"
+	>
+		{#snippet title()}Understand why each answer works{/snippet}
+		{#snippet description()}<p>See why you missed a question and where to focus next.</p>{/snippet}
+	</SectionIntro>
+	<div class="mt-8 grid gap-4 md:grid-cols-5 lg:gap-5">
+		<article class="relative isolate rounded-2xl bg-muted/50 p-5 sm:p-8 md:col-span-3">
+			<FeatureOverlay
+				title="Answer explanations"
+				description="Compare the right answer with the choice that caught you out."
+			/>
+			<div class="rounded-xl border bg-card p-5 pb-10 sm:mr-12">
+				<p class="flex items-center gap-2 font-medium">
+					<Check class="size-5 text-emerald-600" />Why B is correct
+				</p>
+				<p class="mt-3 font-serif leading-7">
+					The thylakoid membrane holds the photosystems that capture light for the light-dependent
+					reactions.
+				</p>
 			</div>
-			<div class="mt-4 lg:mt-0 lg:w-56 lg:shrink-0 lg:self-center">
-				<h3 class={titleClass}>Unlimited questions</h3>
-				<p class={descClass}>Keep on practicing until you make it stick</p>
-			</div>
-		</article>
-
-		<article
-			class="{masteryCardClass} flex flex-col overflow-hidden {showTutor
-				? 'lg:col-span-3'
-				: 'lg:col-span-5'} lg:flex-row lg:items-stretch lg:gap-8"
-		>
-			<div class="{fadeWellClass} space-y-3" aria-hidden="true">
-				<div class="{mockCardClass} p-4">
-					<div class="flex items-center gap-3">
-						<div
-							class="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-muted {performanceTextClass(
-								62
-							)}"
-						>
-							<TargetIcon class="size-5" />
-						</div>
-						<div class="min-w-0 flex-1">
-							<p class="text-xs text-muted-foreground">AP Biology · Overall mastery</p>
-							<p class="text-sm font-semibold">Developing · 62%</p>
-						</div>
-						<div class="hidden shrink-0 text-right sm:block">
-							<p class="text-xs text-muted-foreground">Questions</p>
-							<p class="text-sm font-semibold tabular-nums">47</p>
-						</div>
-					</div>
-				</div>
-
-				<div class="{mockCardClass} p-4">
-					<div class="flex items-center justify-between gap-3">
-						<div class="flex min-w-0 items-start gap-3">
-							<div class="mt-0.5 rounded-lg bg-rose-500/10 p-2 text-rose-600 dark:text-rose-400">
-								<TrendingUpIcon class="size-4" />
-							</div>
-							<div class="min-w-0">
-								<p class="text-xs text-muted-foreground">Recommended next</p>
-								<p class="truncate text-sm font-semibold">Unit 3: Cellular Energetics</p>
-								<p class="mt-0.5 text-xs text-muted-foreground">38% mastery · 3 recent mistakes</p>
-							</div>
-						</div>
-						<span
-							class="inline-flex h-8 shrink-0 items-center gap-1 rounded-md bg-primary px-2.5 text-xs font-medium text-primary-foreground"
-						>
-							Practice
-							<ArrowRightIcon class="size-3.5" />
-						</span>
-					</div>
-				</div>
-
-				<div class="{mockCardClass} overflow-hidden">
-					{#each masteryUnits as unit (unit.name)}
-						<div class="border-b border-border last:border-b-0">
-							<div class="flex items-center gap-3 px-4 py-3">
-								<div class="min-w-0 flex-1">
-									<p class="truncate text-sm font-medium">{unit.name}</p>
-									<div class="mt-1.5 flex items-center gap-3">
-										<div class="h-2 min-w-16 flex-1 overflow-hidden rounded-full bg-muted">
-											<div
-												class="h-full rounded-full {performanceBarClass(unit.mastery)}"
-												style:width="{unit.mastery}%"
-											></div>
-										</div>
-										<span
-											class="w-10 text-right text-sm font-semibold tabular-nums {performanceTextClass(
-												unit.mastery
-											)}"
-										>
-											{unit.mastery}%
-										</span>
-									</div>
-								</div>
-								<p class="hidden shrink-0 text-xs text-muted-foreground sm:block">
-									{unit.attempts} attempts
-								</p>
-							</div>
-						</div>
-					{/each}
-				</div>
-			</div>
-			<div class="mt-4 lg:mt-0 lg:w-56 lg:shrink-0 lg:self-center">
-				<h3 class={titleClass}>Unit mastery</h3>
-				<p class={descClass}>
-					Analyze your weaknesses and strengths to improve your scores efficiently
+			<div class="relative -mt-5 ml-4 rounded-xl border bg-card p-5 sm:ml-12">
+				<p class="font-medium">Why D is incorrect</p>
+				<p class="mt-3 font-serif leading-7">
+					The Calvin cycle takes place in the stroma, the fluid surrounding the thylakoids.
 				</p>
 			</div>
 		</article>
-
-		{#if showTutor}
-			<article
-				class="{cardClass} flex h-80 min-h-0 flex-col overflow-hidden lg:col-span-2 lg:h-0 lg:min-h-full"
-			>
-				<div class="relative min-h-0 flex-1 overflow-hidden">
-					<TutorWidget
-						embedded
-						questionId={DEMO_TUTOR_QUESTION.id}
-						course={DEMO_TUTOR_QUESTION.course}
-						unit={DEMO_TUTOR_QUESTION.unit}
-					/>
-				</div>
-				<div class="mt-4">
-					<h3 class={titleClass}>AI Tutor</h3>
-					<p class={descClass}>Get personalized assistance built for learning first</p>
-				</div>
-			</article>
-		{/if}
+		<article
+			class="relative isolate flex flex-col rounded-2xl bg-muted/50 p-5 sm:p-8 md:col-span-2"
+		>
+			<FeatureOverlay
+				title="Unit mastery"
+				description="Compare your scores across units to decide what to review."
+			/>
+			<div class="my-auto rounded-xl border bg-card p-5">
+				<p class="font-medium">AP Biology</p>
+				{#each units as unit (unit.name)}
+					<div class="mt-4 flex justify-between gap-2 text-sm">
+						<span>{unit.name}</span><span class="tabular-nums">{unit.score}%</span>
+					</div>
+					<div class="mt-1.5 h-1.5 rounded-full bg-muted">
+						<div
+							class="h-full rounded-full {unit.score < 70 ? 'bg-amber-500' : 'bg-primary'}"
+							style:width={unit.score + '%'}
+						></div>
+					</div>
+				{/each}
+			</div>
+		</article>
 	</div>
 </section>

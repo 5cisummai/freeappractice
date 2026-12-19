@@ -33,11 +33,6 @@
 	import CoachConversationMenu from '#lib/components/agent/coach-conversation-menu.svelte';
 	import CoachAvatar from '#lib/components/agent/coach-avatar.svelte';
 
-	import {
-		type CoachPracticeQuestionToolOutput,
-		type CoachPracticeQuestionOutput
-	} from '#lib/agent/tools/practice.js';
-	import { persistCoachPracticeQuestionAssignment } from '#lib/agent/tools/practice.client.js';
 	import type { AgentUIMessage } from '#lib/agent/agent.server.js';
 	import { createAgentTransport } from '#lib/agent/transport.js';
 	import { useCoachPageToolbar } from '#lib/components/agent/coach-context.svelte.js';
@@ -408,51 +403,18 @@
 		}
 	}
 
-	async function submitPracticeQuestionResult(
-		toolCallId: string,
-		output: CoachPracticeQuestionToolOutput
-	): Promise<boolean> {
-		if (!toolCallId || streaming) return false;
+	async function dismissPracticeQuestion(toolCallId: string): Promise<void> {
+		if (!toolCallId || streaming) return;
 		try {
 			await coach.addToolOutput({
 				tool: 'give_practice_question',
 				toolCallId,
-				output
+				state: 'output-error',
+				errorText: 'Interactive practice is temporarily unavailable.'
 			});
-			return true;
 		} catch (error) {
-			toast.error(
-				error instanceof Error ? error.message : 'Could not submit your practice answer.'
-			);
-			return false;
+			toast.error(error instanceof Error ? error.message : 'Could not continue the conversation.');
 		}
-	}
-
-	async function persistPracticeQuestionAssignment(
-		toolCallId: string,
-		assignedQuestion: CoachPracticeQuestionOutput
-	): Promise<boolean> {
-		if (!conversationId || !toolCallId) return false;
-		const ok = await persistCoachPracticeQuestionAssignment({
-			conversationId,
-			toolCallId,
-			assignedQuestion
-		});
-		if (!ok) return false;
-		coach.messages = coach.messages.map((message) => ({
-			...message,
-			parts: message.parts.map((part) => {
-				if (
-					part.type === 'tool-give_practice_question' &&
-					part.toolCallId === toolCallId &&
-					part.state === 'input-available'
-				) {
-					return { ...part, assignedQuestion };
-				}
-				return part;
-			})
-		}));
-		return true;
 	}
 
 	async function submitCoachQuestionResult(
@@ -656,9 +618,7 @@
 								{copyMessage}
 								{toggleMessageFeedback}
 								{openNotHelpfulFeedback}
-								{submitPracticeQuestionResult}
-								conversationId={conversationId || undefined}
-								{persistPracticeQuestionAssignment}
+								{dismissPracticeQuestion}
 							/>
 							{#if showThinkingIndicator}
 								<Message.Root from="assistant" class="max-w-3xl">

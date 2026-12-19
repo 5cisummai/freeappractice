@@ -7,8 +7,8 @@
 		QualityVerdict
 	} from '#lib/question-bank/quality/types.js';
 	import RichText from '#lib/components/content/rich-text.svelte';
-	import QuestionCard from '#lib/components/questions/question-card.svelte';
-	import { unlimitedQuestionCardModel } from '#lib/question-bank/question-card-model.js';
+
+
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
@@ -247,21 +247,7 @@
 					</div>
 
 					{#if lookup.kind === 'mcq'}
-						{#key lookup.questionId}
-							<QuestionCard
-								model={unlimitedQuestionCardModel({
-									selectedCourse: lookup.course ?? '',
-									selectedUnit: lookup.unit ?? '',
-									requestVersion: 1,
-									presetQuestionId: lookup.questionId
-								})}
-								tutorMode="hidden"
-								showUtilityActions={false}
-								showFirstUseHint={false}
-								nextDisabled={true}
-								class="border-0 bg-transparent shadow-none ring-0"
-							/>
-						{/key}
+						<p class="text-sm text-muted-foreground">Question preview is being rebuilt.</p>
 					{:else if lookup.frqPrompt}
 						<div>
 							<p class="mb-2 text-sm font-medium">Prompt</p>

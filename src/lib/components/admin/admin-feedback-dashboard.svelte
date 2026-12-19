@@ -2,12 +2,11 @@
 	import * as Card from '#lib/components/ui/card/index.js';
 	import { Badge } from '#lib/components/ui/badge/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
-	import QuestionCard from '#lib/components/questions/question-card.svelte';
+
 	import { toast } from 'svelte-sonner';
-	import { unlimitedQuestionCardModel } from '#lib/question-bank/question-card-model.js';
+
 	import type { AdminFeedbackItem } from '#lib/admin/types.js';
 	import { APP_FEEDBACK_CATEGORY_LABELS } from '#lib/schemas/app-feedback.js';
-	import { SvelteSet } from 'svelte/reactivity';
 
 	let {
 		items = [],
@@ -25,16 +24,6 @@
 
 	let markingBadQuestionId = $state<string | null>(null);
 	let markedBadQuestionIds = $state<Record<string, true>>({});
-	let expandedPreviewIds = new SvelteSet<string>();
-
-	function previewExpandKey(itemId: string, questionId: string): string {
-		return `${itemId}:${questionId}`;
-	}
-
-	function setPreviewExpanded(key: string, open: boolean): void {
-		if (open) expandedPreviewIds.add(key);
-		else expandedPreviewIds.delete(key);
-	}
 
 	function formatDateTime(value: Date | string | null | undefined): string {
 		if (!value) return '—';
@@ -189,7 +178,6 @@
 								{/if}
 								{@const preview = questionPreview(item)}
 								{#if preview}
-									{@const expandKey = previewExpandKey(item.id, preview.questionId)}
 									<div class="flex justify-end">
 										<Button
 											size="sm"
@@ -206,33 +194,7 @@
 													: 'Mark bad'}
 										</Button>
 									</div>
-									<details
-										class="rounded-lg border border-border/60"
-										ontoggle={(event) => setPreviewExpanded(expandKey, event.currentTarget.open)}
-									>
-										<summary class="cursor-pointer px-3 py-2 text-sm font-medium text-foreground">
-											Question preview
-										</summary>
-										{#if expandedPreviewIds.has(expandKey)}
-											<div class="border-t border-border/60 p-2">
-												{#key preview.questionId}
-													<QuestionCard
-														model={unlimitedQuestionCardModel({
-															selectedCourse: preview.selectedCourse,
-															selectedUnit: preview.selectedUnit,
-															requestVersion: 1,
-															presetQuestionId: preview.questionId
-														})}
-														tutorMode="hidden"
-														showUtilityActions={false}
-														showFirstUseHint={false}
-														nextDisabled={true}
-														class="border-0 bg-transparent shadow-none ring-0"
-													/>
-												{/key}
-											</div>
-										{/if}
-									</details>
+									<p class="text-sm text-muted-foreground">Question preview is being rebuilt.</p>
 								{/if}
 							{/if}
 						</div>

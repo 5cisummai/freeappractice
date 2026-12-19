@@ -1,3 +1,5 @@
+import { createExamCore as createSession } from './v2/exam-core.svelte.js';
+import { evaluateMcqAnswer } from './v2/question-core.svelte.js';
 import type {
 	AnswerResult,
 	ExamCoreOpts,
@@ -33,13 +35,6 @@ function normalizeCount(value: number, maxCount: number): number {
 	return Math.min(maxCount, Math.max(1, Math.floor(value)));
 }
 
-function toggleIndex(indexes: number[], index: number): number[] {
-	return indexes.includes(index)
-		? indexes.filter((value) => value !== index)
-		: [...indexes, index].sort((a, b) => a - b);
-}
-
-/** Non-reactive wall-clock ISO stamp; Date is only used to format. */
 function toIsoTimestamp(ms: number = Date.now()): string {
 	return new Date(ms).toISOString();
 }
@@ -55,27 +50,25 @@ export function createExamCore(opts: ExamCoreOpts = {}) {
 	let examKind = $state<ExamKind>('quiz');
 	let examMeta = $state<ExamMeta>({});
 	let questions = $state<Array<GeneratedQuestion | null>>([]);
-	let draftSelections = $state<Array<string | null>>([]);
+	let session = $state.raw<ReturnType<typeof createSession> | null>(null);
 	let answers = $state<Array<AnswerResult | null>>([]);
-	let flaggedIndexes = $state<number[]>([]);
 	let failedIndexes = $state<number[]>([]);
-	let currentIndex = $state(0);
 	let requestedCount = $state(0);
 	let loadingCount = $state(0);
 	let errorMessage = $state('');
-	let startedAtMs = $state(0);
 	let startedAtIso = $state('');
 	let completedAtIso = $state('');
 	let timeLimitMs = $state<number | null>(null);
-	let isPaused = $state(false);
-	let pausedAtMs = $state<number | null>(null);
-	let accumulatedPauseMs = $state(0);
-	let timerNowMs = $state(Date.now());
 	let runToken = 0;
 	let timerInterval: ReturnType<typeof setInterval> | null = null;
 	let questionTimeSpentMs: number[] = [];
 	let enteredQuestionAtMs = 0;
 
+	const currentIndex = $derived(session?.itemIndex ?? 0);
+	const draftSelections = $derived(
+		questions.map((_, index) => session?.responses[String(index)] || null)
+	);
+	const flaggedIndexes = $derived(Array.from(session?.flags ?? [], Number).sort((a, b) => a - b));
 	const loadedCount = $derived(questions.filter(Boolean).length);
 	const currentQuestion = $derived(questions[currentIndex] ?? null);
 	const currentDraft = $derived(draftSelections[currentIndex] ?? null);
@@ -94,14 +87,9 @@ export function createExamCore(opts: ExamCoreOpts = {}) {
 	const scorePercent = $derived(
 		requestedCount > 0 ? Math.round((correctCount / requestedCount) * 100) : 0
 	);
-	const elapsedMs = $derived.by(() => {
-		if (!startedAtMs) return 0;
-		const pauseMs =
-			accumulatedPauseMs + (isPaused && pausedAtMs !== null ? timerNowMs - pausedAtMs : 0);
-		return Math.max(0, timerNowMs - startedAtMs - pauseMs);
-	});
-	const remainingMs = $derived(timeLimitMs === null ? null : Math.max(0, timeLimitMs - elapsedMs));
-	const isExpired = $derived(timeLimitMs !== null && remainingMs === 0);
+	const elapsedMs = $derived(session?.elapsedMs ?? 0);
+	const remainingMs = $derived(session?.remainingMs ?? null);
+	const isExpired = $derived(remainingMs === 0);
 	const navItems = $derived.by((): ExamNavItem[] =>
 		Array.from({ length: requestedCount }, (_, index) => ({
 			index,
@@ -130,38 +118,25 @@ export function createExamCore(opts: ExamCoreOpts = {}) {
 		timerInterval = null;
 	}
 
-	function activeElapsedNow(): number {
-		if (!startedAtMs) return 0;
-		const now = Date.now();
-		const pauseMs = accumulatedPauseMs + (isPaused && pausedAtMs !== null ? now - pausedAtMs : 0);
-		return Math.max(0, now - startedAtMs - pauseMs);
-	}
-
 	function leaveCurrentQuestion(): void {
 		if (!Number.isFinite(enteredQuestionAtMs)) return;
-		questionTimeSpentMs[currentIndex] += Math.max(0, activeElapsedNow() - enteredQuestionAtMs);
+		questionTimeSpentMs[currentIndex] += Math.max(0, performance.now() - enteredQuestionAtMs);
 		enteredQuestionAtMs = NaN;
 	}
 
 	function visitQuestion(index: number): void {
 		leaveCurrentQuestion();
-		currentIndex = index;
-		enteredQuestionAtMs = activeElapsedNow();
+		session?.goTo(index);
+		enteredQuestionAtMs = performance.now();
 	}
 
 	function startTimer(): void {
 		stopTimer();
-		timerInterval = setInterval(() => {
-			timerNowMs = Date.now();
-			if (
-				timeLimitMs !== null &&
-				!isPaused &&
-				startedAtMs > 0 &&
-				elapsedMs >= timeLimitMs &&
-				(status === 'active' || status === 'review')
-			) {
-				void submit(true);
-			}
+		timerInterval = setInterval(async () => {
+			const run = session;
+			if (!run) return;
+			await run.tick();
+			if (session === run && run.submitted) await complete();
 		}, TIMER_TICK_MS);
 	}
 
@@ -169,52 +144,53 @@ export function createExamCore(opts: ExamCoreOpts = {}) {
 		runToken += 1;
 		stopTimer();
 		status = 'idle';
+		session = null;
 		examId = '';
 		examKind = 'quiz';
 		examMeta = {};
 		questions = [];
-		draftSelections = [];
 		answers = [];
-		flaggedIndexes = [];
 		failedIndexes = [];
-		currentIndex = 0;
 		requestedCount = 0;
 		loadingCount = 0;
 		errorMessage = '';
-		startedAtMs = 0;
 		startedAtIso = '';
 		completedAtIso = '';
 		timeLimitMs = null;
-		isPaused = false;
-		pausedAtMs = null;
-		accumulatedPauseMs = 0;
-		timerNowMs = Date.now();
 		questionTimeSpentMs = [];
 		enteredQuestionAtMs = 0;
 	}
 
 	function initializeSlots(count: number): void {
 		questions = Array.from({ length: count }, () => null);
-		draftSelections = Array.from({ length: count }, () => null);
 		answers = Array.from({ length: count }, () => null);
 		questionTimeSpentMs = Array.from({ length: count }, () => 0);
-		flaggedIndexes = [];
 		failedIndexes = [];
-		currentIndex = 0;
 		requestedCount = count;
 	}
 
 	function beginTiming(limitMs: number | null | undefined, savedStart?: number): void {
-		const now = Date.now();
-		startedAtMs = savedStart ?? now;
-		startedAtIso = toIsoTimestamp(startedAtMs);
+		const start = savedStart ?? Date.now();
+		startedAtIso = toIsoTimestamp(start);
 		completedAtIso = '';
 		timeLimitMs = limitMs ?? null;
-		isPaused = false;
-		pausedAtMs = null;
-		accumulatedPauseMs = 0;
-		timerNowMs = now;
-		enteredQuestionAtMs = 0;
+		const run = createSession({
+			sections: [
+				{
+					id: 'quiz',
+					kind: 'mcq',
+					title: 'Quiz',
+					timeLimitMs,
+					items: questions.map((question, index) => ({
+						id: String(index),
+						questionId: question?.questionId ?? String(index)
+					}))
+				}
+			]
+		});
+		session = run;
+		void run.startSection(start);
+		enteredQuestionAtMs = performance.now();
 		startTimer();
 	}
 
@@ -331,16 +307,13 @@ export function createExamCore(opts: ExamCoreOpts = {}) {
 	function buildFinalAnswers(): Array<AnswerResult | null> {
 		return questions.map((question, index) => {
 			const selectedAnswer = draftSelections[index];
-			if (!question || !selectedAnswer || !question.correctAnswer) return null;
-			const recorded = answers[index];
-			return {
-				questionId: question.questionId?.trim() || undefined,
-				questionNumber: String(index + 1),
+			if (!question || !selectedAnswer) return null;
+			return evaluateMcqAnswer(
+				question,
 				selectedAnswer,
-				correctAnswer: question.correctAnswer,
-				isCorrect: selectedAnswer === question.correctAnswer,
-				timeTakenMs: recorded?.timeTakenMs ?? 0
-			};
+				index + 1,
+				answers[index]?.timeTakenMs ?? 0
+			);
 		});
 	}
 
@@ -508,92 +481,57 @@ export function createExamCore(opts: ExamCoreOpts = {}) {
 
 	function exitReviewTo(index: number): void {
 		if (!questions[index]) return;
-		currentIndex = index;
-		enteredQuestionAtMs = activeElapsedNow();
+		visitQuestion(index);
 		status = 'active';
 	}
 
 	function setDraft(index: number, optionId: string | null): void {
 		if (status !== 'active' && status !== 'review') return;
-		if (index < 0 || index >= draftSelections.length) return;
-		if (!optionId) {
-			draftSelections[index] = null;
-			answers[index] = null;
-			return;
-		}
 		const question = questions[index];
-		if (!question) return;
-		if (!question.correctAnswer) {
-			draftSelections[index] = optionId;
-			return;
-		}
+		if (!question || (optionId && !question.options.some(({ id }) => id === optionId))) return;
+		if (!session?.setMcqResponse(String(index), optionId)) return;
 		const currentVisitMs =
 			index === currentIndex && Number.isFinite(enteredQuestionAtMs)
-				? Math.max(0, activeElapsedNow() - enteredQuestionAtMs)
+				? Math.max(0, performance.now() - enteredQuestionAtMs)
 				: 0;
-		recordAnswer(index, {
-			questionId: questionId(question),
-			questionNumber: String(index + 1),
-			selectedAnswer: optionId,
-			correctAnswer: question.correctAnswer,
-			isCorrect: optionId === question.correctAnswer,
-			timeTakenMs: questionTimeSpentMs[index] + currentVisitMs
-		});
+		answers[index] = optionId
+			? evaluateMcqAnswer(
+					question,
+					optionId,
+					index + 1,
+					questionTimeSpentMs[index] + currentVisitMs
+				)
+			: null;
 	}
 
 	function setDraftCurrent(optionId: string | null): void {
 		setDraft(currentIndex, optionId);
 	}
 
-	function recordAnswer(index: number, result: AnswerResult): void {
-		if (index < 0 || index >= answers.length) return;
-		answers[index] = result;
-		if (result.selectedAnswer) draftSelections[index] = result.selectedAnswer;
-	}
-
 	function toggleFlag(index = currentIndex): void {
-		if (index < 0 || index >= requestedCount) return;
-		flaggedIndexes = toggleIndex(flaggedIndexes, index);
+		session?.toggleFlag(String(index));
 	}
 
-	function clearFlags(): void {
-		flaggedIndexes = [];
+	async function submit(): Promise<void> {
+		const run = session;
+		if (!run || !canSubmit || !(await run.submitSection()) || session !== run) return;
+		await complete();
 	}
 
-	function pause(): void {
-		if (isPaused || status === 'idle' || status === 'complete' || status === 'error') return;
-		isPaused = true;
-		pausedAtMs = Date.now();
-		timerNowMs = pausedAtMs;
-	}
-
-	function resume(): void {
-		if (!isPaused || pausedAtMs === null) return;
-		accumulatedPauseMs += Date.now() - pausedAtMs;
-		pausedAtMs = null;
-		isPaused = false;
-		timerNowMs = Date.now();
-	}
-
-	async function submit(expired = false): Promise<void> {
+	async function complete(): Promise<void> {
 		if (status !== 'active' && status !== 'review') return;
-		if (!expired && !canSubmit) return;
-		// Discard pending question loads once the section is closed.
 		runToken += 1;
-
 		const finalAnswers = buildFinalAnswers();
 		answers = finalAnswers;
 		completedAtIso = toIsoTimestamp();
-		timerNowMs = Date.now();
 		status = 'complete';
 		stopTimer();
-
-		const snapshot = buildSnapshot(finalAnswers);
-		await opts.onComplete?.(snapshot);
+		await opts.onComplete?.(buildSnapshot(finalAnswers));
 	}
 
 	function destroy(): void {
 		runToken += 1;
+		session = null;
 		stopTimer();
 	}
 
@@ -709,9 +647,6 @@ export function createExamCore(opts: ExamCoreOpts = {}) {
 		get isExpired() {
 			return isExpired;
 		},
-		get isPaused() {
-			return isPaused;
-		},
 		start,
 		retryFailed,
 		goTo,
@@ -721,11 +656,7 @@ export function createExamCore(opts: ExamCoreOpts = {}) {
 		exitReviewTo,
 		setDraft,
 		setDraftCurrent,
-		recordAnswer,
 		toggleFlag,
-		clearFlags,
-		pause,
-		resume,
 		submit,
 		destroy,
 		resetRunState

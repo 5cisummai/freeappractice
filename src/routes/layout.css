@@ -614,3 +614,8 @@
 .dark .hljs-strong {
 	font-weight: bold;
 }
+
+@keyframes question-fade-in {
+	from { opacity: 0; transform: translateX(-8px); }
+	to { opacity: 1; transform: translateX(0); }
+}

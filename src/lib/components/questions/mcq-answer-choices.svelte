@@ -127,6 +127,12 @@
 		if (selectedOption === optionId && !isStruck(optionId)) return 'selected';
 		return 'none';
 	}
+	const choiceBorders = {
+		none: 'border-[color-mix(in_oklab,var(--border),var(--foreground)_12%)]',
+		selected: 'border-primary/50',
+		correct: 'border-emerald-500/70',
+		incorrect: 'border-destructive/60'
+	} as const;
 </script>
 
 <div
@@ -137,6 +143,7 @@
 	{#each options as option (option.id)}
 		{@const struck = isStruck(option.id)}
 		{@const tone = feedbackTone(option.id)}
+		{@const borderColor = isExam && tone === 'selected' ? 'border-primary' : choiceBorders[tone]}
 		{@const selected = selectedOption === option.id && !struck}
 		{@const showEliminatorButton = eliminatorActive && Boolean(onToggleStrike) && !hasCheckedAnswer}
 		<div class={cn('flex items-center', showEliminatorButton && 'gap-2')}>
@@ -153,18 +160,13 @@
 						? 'rounded-lg border px-3 py-2.5'
 						: cn('rounded-md border', compact ? 'px-2.5 py-2' : 'px-3 py-2.5'),
 					struck && 'opacity-55',
+					borderColor,
 					tone === 'none' &&
-						(isExam
-							? 'border-border bg-background hover:bg-muted/30'
-							: 'border-border bg-card hover:bg-muted/40 dark:hover:bg-muted/20'),
+						(isExam ? 'bg-background hover:bg-muted/30' : 'bg-muted/25 hover:bg-muted/60'),
 					tone === 'selected' &&
-						(isExam
-							? 'border-primary ring-1 ring-primary'
-							: 'border-primary/50 bg-primary/5 ring-1 ring-primary/30'),
-					tone === 'correct' &&
-						'border-emerald-500/70 bg-emerald-500/10 ring-1 ring-emerald-500/25',
-					tone === 'incorrect' &&
-						'border-destructive/60 bg-destructive/10 ring-1 ring-destructive/20',
+						(isExam ? 'ring-1 ring-primary' : 'bg-primary/5 ring-1 ring-primary/30'),
+					tone === 'correct' && 'bg-emerald-500/10 ring-1 ring-emerald-500/25',
+					tone === 'incorrect' && 'bg-destructive/10 ring-1 ring-destructive/20',
 					struck && 'hover:bg-background',
 					!hasCheckedAnswer && 'cursor-pointer',
 					hasCheckedAnswer && !showFeedback && 'pointer-events-none opacity-60'
@@ -175,15 +177,13 @@
 				<span
 					class={cn(
 						'flex shrink-0 items-center justify-center rounded-full border font-sans text-xs font-semibold tabular-nums select-none',
-						isExam ? 'size-7' : compact ? 'size-6' : 'size-7',
+						isExam ? 'size-7' : compact ? 'size-6 leading-none' : 'size-7 leading-none',
 						struck && 'line-through opacity-70',
-						tone === 'selected' && 'border-primary bg-primary text-primary-foreground',
-						tone === 'correct' && 'border-emerald-500 bg-emerald-500 text-white',
-						tone === 'incorrect' && 'border-destructive bg-destructive text-white',
-						tone === 'none' &&
-							(isExam
-								? 'border-foreground/35 bg-transparent text-foreground'
-								: 'border-border bg-muted/40 text-muted-foreground')
+						borderColor,
+						tone === 'selected' && 'bg-primary text-primary-foreground',
+						tone === 'correct' && 'bg-emerald-500 text-white',
+						tone === 'incorrect' && 'bg-destructive text-white',
+						tone === 'none' && 'bg-transparent text-foreground'
 					)}
 					aria-hidden="true"
 				>

@@ -1,6 +1,5 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import { twAnimateInView } from '#lib/tw-animate.js';
 
 	type HeadingLevel = 'h1' | 'h2';
 
@@ -27,7 +26,7 @@
 	} = $props();
 </script>
 
-<div class="space-y-3 {twAnimateInView} {className}">
+<div class="space-y-3 {className}">
 	{#if eyebrow}
 		<div>{@render eyebrow()}</div>
 	{/if}

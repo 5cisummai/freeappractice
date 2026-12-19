@@ -1,228 +1,123 @@
 <script lang="ts">
-	import CoachChatDemo from '#lib/components/marketing/coach-chat-demo.svelte';
-	import SectionIntro from '#lib/components/marketing/section-intro.svelte';
-	import { twAnimateInViewSubtle } from '#lib/tw-animate.js';
-	import BookOpenIcon from '@tabler/icons-svelte/icons/book-filled';
-	import PlayerPlayFilledIcon from '@tabler/icons-svelte/icons/player-play-filled';
+	import FeatureOverlay from './feature-overlay.svelte';
+	import SectionIntro from './section-intro.svelte';
+	import PipIcon from '#lib/components/agent/pip-icon.svelte';
+	import Calendar from '@tabler/icons-svelte/icons/calendar-event';
+	import { demoSequence } from './demo-sequence.js';
 
-	const planTasks = [
-		{
-			label: 'AP Biology · Unit 3',
-			meta: 'Aug 11 · 20 min · MCQ',
-			done: true
-		},
-		{
-			label: 'AP Calculus AB · Unit 2',
-			meta: 'Aug 12 · 25 min · MCQ',
-			done: false
-		},
-		{
-			label: 'AP Chemistry · Unit 4',
-			meta: 'Aug 13 · 30 min · FRQ',
-			done: false
-		}
+	let step = $state(3);
+	const play = demoSequence((value) => (step = value));
+	const tasks = [
+		['Review the light reactions', '5 min'],
+		['Try five photosynthesis questions', '10 min'],
+		['Explain each missed answer', '5 min']
 	];
-
-	const wellClass = 'relative min-h-0 flex-1 overflow-hidden';
-	const cardClass =
-		'flex min-h-0 flex-col overflow-hidden rounded-3xl border border-border bg-muted/50';
-	const coachCardClass =
-		'flex min-h-0 flex-col overflow-hidden rounded-3xl border border-border bg-background';
-	const captionClass = 'space-y-1 px-8 py-6';
 </script>
 
-<section id="super" class="w-full space-y-12" aria-labelledby="super-section-heading">
-	<SectionIntro id="super-section-heading">
-		{#snippet title()}
-			Intelligent coaching built around
-			<span class="relative inline-block px-1">
-				you<svg
-					class="pointer-events-none absolute -bottom-1 left-0 h-3 w-full text-primary"
-					viewBox="0 0 88 10"
-					fill="none"
-					aria-hidden="true"
-				>
-					<path
-						d="M2 7.2c12.5-3.8 26.4 1.6 39.2-.4C54.2 5 66.8 2.1 86 6.4"
-						stroke="currentColor"
-						stroke-width="2.6"
-						stroke-linecap="round"
-					/>
-				</svg>
-			</span>
-		{/snippet}
-		{#snippet description()}
-			<p>
-				Supercharge your studying with personalized intelligence that learns from your context to
-				give you the next best steps.
-			</p>
-		{/snippet}
-	</SectionIntro>
-
-	<div
-		class="grid min-h-[52svh] items-stretch gap-4 sm:gap-5 lg:min-h-152 lg:grid-cols-12 lg:grid-rows-2"
+<section id="super" class="mx-auto max-w-7xl scroll-mt-24" aria-labelledby="super-section-heading">
+	<SectionIntro
+		id="super-section-heading"
+		descriptionClass="text-base leading-7 text-pretty text-muted-foreground sm:text-lg"
 	>
-		<article class="{coachCardClass} min-h-112 lg:col-span-7 lg:row-span-2 {twAnimateInViewSubtle}">
-			<div class="{wellClass} bg-background" inert>
-				<CoachChatDemo />
-			</div>
-		</article>
-
-		<article class="{cardClass} min-h-72 {twAnimateInViewSubtle} lg:col-span-5">
-			<div class="{wellClass} min-h-52 p-4 sm:p-5" aria-hidden="true">
+		{#snippet title()}Meet Pip, your AP coach{/snippet}
+		{#snippet description()}<p>
+				Turn your practice history into a plan for the time you have.
+			</p>{/snippet}
+	</SectionIntro>
+	<div class="mt-8 grid gap-4 md:grid-cols-5 lg:gap-5">
+		<article
+			{@attach play}
+			class="relative isolate flex flex-col justify-center overflow-hidden rounded-2xl bg-muted/50 p-5 sm:p-8 md:col-span-3 md:row-span-2"
+		>
+			<div
+				class="absolute inset-0 -z-10 bg-[url('/hero-bg.webp')] bg-cover bg-bottom opacity-25 dark:bg-[url('/hero-bg-dark.webp')]"
+				aria-hidden="true"
+			></div>
+			<FeatureOverlay
+				title="Personal study plans"
+				description="Tell Pip how much time you have to get a short list of tasks."
+			/>
+			<div class="mx-auto w-full max-w-2xl rounded-xl border bg-card p-4 sm:p-8">
+				<p class="ml-auto w-fit max-w-[90%] rounded-2xl rounded-br-sm bg-muted px-4 py-3">
+					I have 20 minutes before class. What should I review?
+				</p>
+				<div class="mt-6 flex items-center gap-2 font-semibold">
+					<PipIcon class="size-7!" /> Pip
+				</div>
+				<p
+					class="mt-2 leading-7 motion-safe:transition-opacity motion-safe:duration-500 {step < 1
+						? 'opacity-0'
+						: ''}"
+				>
+					Let’s focus on Cellular Energetics. You scored 60% there, and photosynthesis is a good
+					place to start.
+				</p>
 				<div
-					class="pointer-events-none flex h-full min-h-44 flex-col overflow-hidden rounded-xl border border-border bg-white shadow-sm ring-1 ring-foreground/10"
+					class="mt-5 rounded-xl border motion-safe:transition-all motion-safe:duration-500 {step <
+					2
+						? 'translate-y-2 opacity-0'
+						: ''}"
 				>
 					<div
-						class="flex items-center justify-between gap-2 border-b border-border bg-neutral-50 px-3 py-2"
+						class="flex items-center gap-2 rounded-t-xl bg-muted/60 px-4 py-3 text-sm font-medium"
 					>
-						<div class="flex min-w-0 items-center gap-2">
-							<span class="size-2 shrink-0 rounded-full bg-emerald-500"></span>
-							<p class="truncate text-[0.7rem] font-medium text-neutral-800">Projectile Motion</p>
-						</div>
-						<div class="flex shrink-0 items-center gap-1">
-							<span
-								class="rounded-md bg-primary px-1.5 py-0.5 text-[0.6rem] font-medium text-primary-foreground"
-								>Physics</span
-							>
-							<span class="rounded-md px-1.5 py-0.5 text-[0.6rem] font-medium text-neutral-400"
-								>Math</span
-							>
-						</div>
+						<Calendar class="size-5 text-primary" />Today’s plan
+						<span class="ml-auto text-muted-foreground">20 min</span>
 					</div>
-					<div class="relative flex-1 bg-neutral-50/80">
-						<svg
-							class="absolute inset-0 h-full w-full"
-							viewBox="0 0 320 140"
-							fill="none"
-							preserveAspectRatio="xMidYMid slice"
-							aria-hidden="true"
-						>
-							<line
-								x1="16"
-								y1="118"
-								x2="304"
-								y2="118"
-								stroke="rgba(15,23,42,0.12)"
-								stroke-width="1"
-							/>
-							<path
-								d="M 40 118 Q 120 20 200 118"
-								stroke="rgba(14,165,233,0.35)"
-								stroke-width="2"
-								stroke-dasharray="4 3"
-								fill="none"
-							/>
-							<path
-								d="M 40 118 Q 160 8 280 118"
-								stroke="rgb(2,132,199)"
-								stroke-width="2.5"
-								fill="none"
-							/>
-							<line
-								x1="40"
-								y1="118"
-								x2="88"
-								y2="78"
-								stroke="rgba(217,119,6,0.75)"
-								stroke-width="1.5"
-								stroke-dasharray="3 2"
-							/>
-							<circle cx="168" cy="42" r="5" fill="rgb(2,132,199)" />
-							<circle cx="40" cy="118" r="4" fill="rgb(217,119,6)" />
-						</svg>
-					</div>
-					<div class="space-y-2.5 border-t border-border bg-white px-3 py-2.5">
-						<div class="flex items-center gap-2">
-							<span
-								class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm"
-							>
-								<PlayerPlayFilledIcon class="size-3.5" />
-							</span>
-							<div class="min-w-0 flex-1 space-y-2">
-								<div class="flex items-center gap-2">
-									<span class="w-14 shrink-0 text-[0.6rem] text-neutral-500">Angle</span>
-									<div class="relative h-1.5 flex-1 rounded-full bg-neutral-200">
-										<div class="absolute inset-y-0 left-0 w-[55%] rounded-full bg-sky-500"></div>
-										<div
-											class="absolute top-1/2 left-[55%] size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border border-sky-600/20 bg-white shadow-sm"
-										></div>
-									</div>
-									<span class="w-7 shrink-0 text-right text-[0.6rem] font-medium text-neutral-700"
-										>45°</span
-									>
-								</div>
-								<div class="flex items-center gap-2">
-									<span class="w-14 shrink-0 text-[0.6rem] text-neutral-500">Speed</span>
-									<div class="relative h-1.5 flex-1 rounded-full bg-neutral-200">
-										<div class="absolute inset-y-0 left-0 w-[72%] rounded-full bg-sky-500"></div>
-										<div
-											class="absolute top-1/2 left-[72%] size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border border-sky-600/20 bg-white shadow-sm"
-										></div>
-									</div>
-									<span class="w-7 shrink-0 text-right text-[0.6rem] font-medium text-neutral-700"
-										>18</span
-									>
-								</div>
-							</div>
-						</div>
-					</div>
+					<ul
+						class="divide-y px-4 motion-safe:transition-opacity motion-safe:duration-500 {step < 3
+							? 'opacity-0'
+							: ''}"
+					>
+						{#each tasks as [task, duration] (task)}
+							<li class="flex items-center gap-3 py-3 text-sm sm:text-base">
+								<span class="size-4 shrink-0 rounded-full border border-muted-foreground/50"
+								></span>{task}<span class="ml-auto shrink-0 text-sm text-muted-foreground"
+									>{duration}</span
+								>
+							</li>
+						{/each}
+					</ul>
 				</div>
-			</div>
-			<div class={captionClass}>
-				<h3 class="text-xl font-semibold tracking-tight">Learn with Physics and Math Sims</h3>
-				<p class="mt-2 text-sm leading-6 text-muted-foreground">
-					Coach opens interactive canvas sims so you can manipulate the model, not just read about
-					it.
-				</p>
 			</div>
 		</article>
-
-		<article class="{cardClass} min-h-72 {twAnimateInViewSubtle} lg:col-span-5">
-			<div class="{wellClass} min-h-52 p-4 sm:p-5" aria-hidden="true">
-				<div
-					class="pointer-events-none overflow-hidden rounded-2xl border border-border bg-card py-4 text-sm shadow-none ring-1 ring-foreground/10"
-				>
-					<div class="space-y-0.5 px-4">
-						<p class="text-sm leading-normal font-medium">Active weekly study plan</p>
-						<p class="text-xs text-muted-foreground">Every task is capped at 30 minutes.</p>
-					</div>
-					<div class="mt-2 px-4">
-						{#each planTasks as task (task.label)}
-							<div
-								class="flex min-w-0 items-center justify-between gap-2 border-b border-border py-2.5 last:border-b-0"
-							>
-								<div class="min-w-0 flex-1">
-									<p class="truncate text-sm font-medium {task.done ? 'line-through' : ''}">
-										{task.label}
-									</p>
-									<p class="text-[0.65rem] text-muted-foreground">{task.meta}</p>
-								</div>
-								<div class="flex shrink-0 gap-1.5">
-									<span
-										class="inline-flex h-7 items-center gap-1 rounded-md border border-border bg-background px-2 text-xs font-medium shadow-xs"
-									>
-										<BookOpenIcon class="size-3" />
-										Practice
-									</span>
-									<span
-										class="inline-flex h-7 items-center rounded-md bg-primary px-2 text-xs font-medium text-primary-foreground {task.done
-											? 'opacity-50'
-											: ''}"
-									>
-										Complete
-									</span>
-								</div>
-							</div>
-						{/each}
-					</div>
+		<article
+			class="relative isolate flex flex-col rounded-2xl bg-muted/50 p-5 sm:p-8 md:col-span-2"
+		>
+			<FeatureOverlay
+				title="Guided review"
+				description="Talk through a concept with Pip and try explaining it in your own words."
+			/>
+			<div class="my-auto space-y-4 rounded-xl border bg-card p-4 text-sm sm:p-5">
+				<div class="flex items-start gap-3">
+					<PipIcon class="size-6! shrink-0" />
+					<p>What do the light reactions supply to the Calvin cycle?</p>
+				</div>
+				<p class="ml-auto w-fit rounded-2xl rounded-br-sm bg-muted px-4 py-2">ATP and NADPH?</p>
+				<div class="flex items-start gap-3">
+					<PipIcon class="size-6! shrink-0" />
+					<p>Exactly. Which one supplies energy, and which one carries electrons?</p>
 				</div>
 			</div>
-			<div class={captionClass}>
-				<h3 class="text-xl font-semibold tracking-tight">Finish this week</h3>
-				<p class="mt-2 text-sm leading-6 text-muted-foreground">
-					Get personalized study plans to fill the gaps.
+		</article>
+		<article
+			class="relative isolate flex flex-col rounded-2xl bg-muted/50 p-5 sm:p-8 md:col-span-2"
+		>
+			<FeatureOverlay
+				title="Adapts to how you learn"
+				description="Ask Pip for an analogy, a simpler explanation, or a walkthrough one step at a time."
+			/>
+			<div class="my-auto space-y-4 rounded-xl border bg-card p-4 text-sm sm:p-5">
+				<p class="ml-auto w-fit max-w-[90%] rounded-2xl rounded-br-sm bg-muted px-4 py-2">
+					Can you explain ATP synthase with an analogy?
 				</p>
+				<div class="flex items-start gap-3">
+					<PipIcon class="size-6! shrink-0" />
+					<p>
+						Picture a dam. Water flowing through a turbine spins it to generate electricity. Inside
+						a chloroplast, protons flow through ATP synthase and spin it to make ATP.
+					</p>
+				</div>
 			</div>
 		</article>
 	</div>

@@ -25,9 +25,15 @@
 	import MapPinIcon from '@tabler/icons-svelte/icons/map-pin';
 	import StrikethroughIcon from '@tabler/icons-svelte/icons/strikethrough';
 	import XIcon from '@tabler/icons-svelte/icons/x';
+	import MaximizeIcon from '@tabler/icons-svelte/icons/maximize';
 
 	interface FullQuestionProps {
 		stem: PresentedStem;
+		layout?: 'fullscreen' | 'compact';
+		choiceExplanations?: Record<string, string> | null;
+		toolbarActions?: Snippet;
+		compactHeader?: Snippet;
+		footerActions?: Snippet;
 		questionNumber: string | number;
 		totalQuestions?: number;
 		title?: string;
@@ -69,12 +75,18 @@
 		reviewPageDisabled?: boolean;
 		onSubmit?: () => void;
 		onClose?: () => void;
+		onExpand?: () => void;
 	}
 
 	const FIVE_MIN_MS = 5 * 60 * 1000;
 
 	let {
 		stem,
+		layout = 'fullscreen',
+		choiceExplanations,
+		toolbarActions,
+		compactHeader,
+		footerActions,
 		questionNumber,
 		totalQuestions,
 		title,
@@ -115,7 +127,8 @@
 		onEnterReview,
 		reviewPageDisabled = false,
 		onSubmit,
-		onClose
+		onClose,
+		onExpand
 	}: FullQuestionProps = $props();
 
 	let menuOpen = $state(false);
@@ -123,15 +136,17 @@
 	let submitting = $state(false);
 	let stimulusScrollNode = $state<HTMLElement | null>(null);
 	const isMobile = new IsMobile();
+	const isCompact = $derived(layout === 'compact');
 	const isReviewStage = $derived(stage === 'review');
 	const usesCustomResponse = $derived(Boolean(response));
+	const hasStimulusPane = $derived(
+		Boolean(stem.hasStimulus && (stem.leftPanel || stem.materials?.length || stem.diagramSpec))
+	);
+	const hasLongPrompt = $derived(
+		isCompact && (stem.prompt.length > 450 || /```|\n\s{2,}|<code/i.test(stem.prompt))
+	);
 	const showSplit = $derived(
-		!isReviewStage &&
-			!isMobile.current &&
-			Boolean(
-				stem.hasStimulus &&
-				(stem.leftPanel || (stem.materials?.length ?? 0) > 0 || stem.diagramSpec)
-			)
+		!isReviewStage && !isMobile.current && (hasStimulusPane || hasLongPrompt)
 	);
 	const displayNumber = $derived(Number(questionNumber));
 	const currentIndex = $derived(
@@ -156,7 +171,7 @@
 		Boolean(onToggleStrike) && !hasCheckedAnswer && !usesCustomResponse
 	);
 	const canAnnotate = $derived(Boolean(onAddTextAnnotation) && !hasCheckedAnswer);
-	const showQuestionChrome = $derived(Boolean(onToggleFlag) || canUseEliminator);
+	const showQuestionChrome = $derived(isCompact || Boolean(onToggleFlag) || canUseEliminator);
 
 	$effect(() => {
 		if (stimulusScrollNode) stimulusScrollNode.scrollTop = stimulusScrollTop;
@@ -298,7 +313,7 @@
 {/snippet}
 
 {#snippet questionChrome()}
-	<div class="mb-2 flex items-center gap-2 rounded-sm bg-muted">
+	<div class={cn('relative flex items-center gap-2 rounded-sm bg-muted', !isCompact && 'mb-2')}>
 		<span
 			class="flex h-8 min-w-8 shrink-0 items-center justify-center rounded-sm bg-foreground font-sans text-xs font-semibold text-background tabular-nums"
 			aria-hidden="true"
@@ -322,11 +337,12 @@
 			</Button>
 		{/if}
 
-		<div class="ms-auto flex items-center gap-2">
+		<div class="ms-auto flex items-center gap-1" role="group" aria-label="Question tools">
+			{#if toolbarActions}{@render toolbarActions()}{/if}
 			{#if canUseEliminator}
 				<Button
 					variant={eliminatorActive ? 'default' : 'ghost'}
-					size="sm"
+					size="icon-sm"
 					aria-pressed={eliminatorActive}
 					aria-label="Answer eliminator"
 					onclick={() => (eliminatorActive = !eliminatorActive)}
@@ -334,7 +350,16 @@
 					<StrikethroughIcon />
 				</Button>
 			{/if}
+			{#if isCompact && onExpand}
+				<Button variant="ghost" size="icon-sm" aria-label="Expand question" onclick={onExpand}>
+					<MaximizeIcon />
+				</Button>
+			{/if}
 		</div>
+		<span
+			aria-hidden="true"
+			class="pointer-events-none absolute inset-x-1 top-full mt-1 h-0.5 bg-[repeating-linear-gradient(90deg,var(--border)_0_10px,transparent_10px_14px,var(--border)_14px_24px,transparent_24px_28px,color-mix(in_oklab,var(--primary)_45%,var(--border))_28px_38px,transparent_38px_42px,var(--border)_42px_52px,transparent_52px_56px,color-mix(in_oklab,var(--color-teal-500)_45%,var(--border))_56px_66px,transparent_66px_70px,var(--border)_70px_80px,transparent_80px_84px,color-mix(in_oklab,var(--color-amber-500)_45%,var(--border))_84px_94px,transparent_94px_98px)]"
+		></span>
 	</div>
 {/snippet}
 
@@ -342,7 +367,7 @@
 	{#if showQuestionChrome}
 		{@render questionChrome()}
 	{:else}
-		<div class="mb-2">
+		<div class={cn(!isCompact && 'mb-2')}>
 			<span
 				class="inline-flex h-8 min-w-8 items-center justify-center rounded-sm bg-foreground font-sans text-xs font-semibold text-background tabular-nums"
 				aria-hidden="true"
@@ -352,7 +377,17 @@
 		</div>
 	{/if}
 
-	<div class="mt-4 space-y-4">
+	{#if !showSplit || hasStimulusPane}
+		{#if isCompact}
+			<div aria-hidden="true" class="min-h-4 max-h-7 grow basis-4"></div>
+		{/if}
+		{@render questionPrompt(isCompact)}
+	{/if}
+	{@render questionResponse()}
+{/snippet}
+
+{#snippet questionPrompt(useFlexibleSpacing = false)}
+	<div class={cn('space-y-4', !useFlexibleSpacing && 'mt-4', isCompact && 'motion-safe:animate-[question-fade-in_200ms_ease-out_both]')}>
 		{#if !showSplit && (stem.leftPanel || (stem.materials?.length ?? 0) > 0)}
 			{@render stimulusContent()}
 		{/if}
@@ -386,19 +421,25 @@
 			</div>
 		{/if}
 
-		{#if stem.diagramSpec && !showSplit}
+		{#if stem.diagramSpec && (!showSplit || !hasStimulusPane)}
 			<ExamfigDiagram spec={stem.diagramSpec} />
 		{/if}
 	</div>
+{/snippet}
 
+{#snippet questionResponse()}
 	{#if response}
 		<div class="mt-8">
 			{@render response()}
 		</div>
 	{:else if stem.options}
-		<div class="mt-8">
+		{#if isCompact}
+			<div aria-hidden="true" class="min-h-5 max-h-9 grow basis-5"></div>
+		{/if}
+		<div class={cn(!isCompact && 'mt-8', isCompact && 'motion-safe:animate-[question-fade-in_200ms_ease-out_60ms_both]')}>
 			<McqAnswerChoices
-				variant="exam"
+				variant={isCompact ? 'default' : 'exam'}
+				{choiceExplanations}
 				options={stem.options}
 				{selectedOption}
 				{struckOptionIds}
@@ -521,189 +562,253 @@
 {/snippet}
 
 <Tooltip.Provider>
-	<div
-		{@attach portalToBody()}
-		{@attach trapFocus}
-		{@attach focusQuestionOnChange(stem.questionId ?? stem.prompt)}
-		class={cn(
-			'fixed inset-0 z-40 flex h-dvh w-screen flex-col bg-background text-foreground',
-			className
-		)}
-		role="dialog"
-		aria-modal="true"
-		tabindex="-1"
-		aria-label={isReviewStage ? 'Review your answers' : (title ?? `Question ${questionNumber}`)}
-	>
-		<header
-			class="grid min-h-14 shrink-0 grid-cols-3 items-center border-b border-border px-3 py-2 sm:px-4"
+	{#if isCompact}
+		<section
+			class={cn(
+				'overflow-hidden rounded-xl border border-border/70 bg-card text-card-foreground',
+				'relative z-10',
+				className
+			)}
+			aria-label={`Question ${questionNumber}`}
 		>
-			<p class="min-w-0 truncate text-sm font-medium text-foreground">
-				{title ?? 'Quiz'}
-			</p>
-
-			<div class="flex items-center justify-center">
-				{#if hasTimer}
-					<span
-						class={cn(
-							'text-lg leading-none font-semibold tabular-nums',
-							timerUrgent ? 'text-destructive' : 'text-foreground'
-						)}
-						aria-live="polite"
+			{#if compactHeader}
+				<header class="px-4 py-3 sm:px-5">
+					{@render compactHeader()}
+				</header>
+			{/if}
+			{#snippet compactQuestionPane()}
+				{#key stem.questionId ?? stem.prompt}
+					<div
+						class="flex flex-auto flex-col"
+						{@attach () => {
+							eliminatorActive = false;
+						}}
 					>
-						{timerLabel}
-					</span>
-				{/if}
-			</div>
-
-			<div class="flex items-center justify-end gap-1">
-				<ThemeToggle class="size-8 shrink-0" />
-				{#if onClose}
-					<Button
-						variant="ghost"
-						size="icon-sm"
-						aria-label="Leave quiz"
-						onclick={() => onClose?.()}
-					>
-						<XIcon class="size-4" />
-					</Button>
-				{/if}
-			</div>
-		</header>
-
-		<main class="min-h-0 flex-1 overflow-hidden">
-			{#if isReviewStage}
-				<div class="h-full overflow-y-auto">
-					<div class="mx-auto w-full max-w-4xl px-4 py-6 sm:px-6 sm:py-8">
-						{@render reviewPane()}
+						{@render questionPane()}
 					</div>
-				</div>
-			{:else if showSplit}
-				<Resizable.PaneGroup direction="horizontal" class="h-full">
-					<Resizable.Pane defaultSize={50} minSize={28} class="min-h-0">
-						<div
-							bind:this={stimulusScrollNode}
-							onscroll={(event) => onStimulusScroll?.(event.currentTarget.scrollTop)}
-							class="h-full overflow-y-auto px-4 pt-8 pb-4 sm:px-5"
-						>
-							<div class="mx-auto w-full max-w-3xl">
+				{/key}
+			{/snippet}
+
+			{#if showSplit}
+				<Resizable.PaneGroup direction="horizontal" class="h-auto! min-h-128">
+					<Resizable.Pane defaultSize={44} minSize={28} class="min-w-0">
+						<div class="p-4 sm:p-5">
+							{#if hasStimulusPane}
 								{@render stimulusPane()}
-							</div>
+							{:else}
+								{@render questionPrompt()}
+							{/if}
 						</div>
 					</Resizable.Pane>
 					<Resizable.Handle withHandle />
-					<Resizable.Pane defaultSize={50} minSize={28} class="min-h-0">
-						<div class="h-full overflow-y-auto px-4 pt-8 pb-4 sm:px-5">
-							<div class="mx-auto w-full max-w-3xl">
-								{@render questionPane()}
-							</div>
+					<Resizable.Pane defaultSize={56} minSize={28} class="min-w-0">
+						<div class="flex min-h-128 flex-col p-4 sm:p-5">
+							{@render compactQuestionPane()}
 						</div>
 					</Resizable.Pane>
 				</Resizable.PaneGroup>
 			{:else}
-				<div class="h-full overflow-y-auto">
-					<div class="mx-auto w-full max-w-3xl px-4 pt-8 pb-5 sm:px-6">
-						{@render questionPane()}
-					</div>
+				<div class="flex min-h-128 min-w-0 flex-col p-4 sm:p-5">
+					{@render compactQuestionPane()}
 				</div>
 			{/if}
-		</main>
-
-		<footer
-			class="relative flex h-12 shrink-0 items-center justify-end gap-2 border-t border-border bg-background px-3 sm:px-4"
+			{#if footerActions}
+				<footer class={cn("border-t border-border/70 px-4 py-3 sm:px-5", isCompact && "motion-safe:animate-[question-fade-in_200ms_ease-out_120ms_both]")}>
+					{@render footerActions()}
+				</footer>
+			{/if}
+		</section>
+	{:else}
+		<div
+			{@attach portalToBody()}
+			{@attach trapFocus}
+			{@attach focusQuestionOnChange(stem.questionId ?? stem.prompt)}
+			class={cn(
+				'fixed inset-0 z-40 flex h-dvh w-screen flex-col bg-background text-foreground',
+				className
+			)}
+			role="dialog"
+			aria-modal="true"
+			tabindex="-1"
+			aria-label={isReviewStage ? 'Review your answers' : (title ?? `Question ${questionNumber}`)}
 		>
-			<div class="absolute inset-x-0 z-10 flex justify-center">
-				{#if menuItems.length > 0 && onGoTo}
-					<Popover.Root bind:open={menuOpen}>
-						<Popover.Trigger>
-							{#snippet child({ props })}
-								<Button variant="secondary" size="sm" {...props}>
-									<span class="tabular-nums">
-										{isReviewStage ? 'Review' : progressLabel}
-									</span>
-									<ChevronUpIcon class="size-4 opacity-70" />
-								</Button>
-							{/snippet}
-						</Popover.Trigger>
-						<Popover.Content
-							align="center"
-							side="top"
-							sideOffset={10}
-							class="max-h-[calc(100vh-2rem)] w-[min(42rem,calc(100vw-2rem))] gap-0 overflow-y-auto p-0"
-						>
-							<Popover.Header class="relative border-none px-4 py-3 text-center">
-								<Popover.Title class="text-base font-semibold">
-									{title ?? 'Quiz'}
-								</Popover.Title>
-								<Popover.Close
-									class="absolute top-3 right-3 rounded-sm text-muted-foreground transition-colors hover:text-foreground"
-								>
-									<XIcon class="size-4" />
-									<span class="sr-only">Close question menu</span>
-								</Popover.Close>
-							</Popover.Header>
-							<div class="px-4 py-4">
-								{@render questionMenuPopover()}
-							</div>
-							{#if onEnterReview && !isReviewStage}
-								<div class="flex justify-center px-4 py-4">
-									<Button
-										variant="outline"
-										class="rounded-full border-blue-700 px-6 text-blue-700 hover:bg-blue-50 hover:text-blue-800 dark:hover:bg-blue-950/40"
-										disabled={reviewPageDisabled}
-										onclick={enterReviewPage}
-									>
-										Go to Review Page
-									</Button>
-								</div>
-							{/if}
-						</Popover.Content>
-					</Popover.Root>
-				{:else if progressLabel}
-					<span class="text-sm text-muted-foreground tabular-nums">
-						{isReviewStage ? 'Review' : progressLabel}
-					</span>
-				{/if}
-			</div>
+			<header
+				class="grid min-h-14 shrink-0 grid-cols-3 items-center border-b border-border px-3 py-2 sm:px-4"
+			>
+				<p class="min-w-0 truncate text-sm font-medium text-foreground">
+					{title ?? 'Quiz'}
+				</p>
 
-			{#if showFooterNav}
-				<div class="relative z-10 flex items-center gap-2">
-					{#if isReviewStage}
-						<Button
-							variant="default"
-							size="sm"
-							disabled={submitDisabled || submitting || !onSubmit}
-							onclick={() => {
-								if (submitting || submitDisabled || !onSubmit) return;
-								submitting = true;
-								onSubmit();
-							}}
+				<div class="flex items-center justify-center">
+					{#if hasTimer}
+						<span
+							class={cn(
+								'text-lg leading-none font-semibold tabular-nums',
+								timerUrgent ? 'text-destructive' : 'text-foreground'
+							)}
+							aria-live="polite"
 						>
-							{submitting ? 'Submitting…' : 'Submit quiz'}
-						</Button>
-					{:else}
-						{#if onPrev}
-							<Button
-								variant="default"
-								size="sm"
-								disabled={prevDisabled}
-								onclick={() => onPrev?.()}
-							>
-								Back
-							</Button>
-						{/if}
-						{#if onNext}
-							<Button
-								variant="default"
-								size="sm"
-								disabled={nextDisabled}
-								onclick={() => onNext?.()}
-							>
-								{nextLabel}
-							</Button>
-						{/if}
+							{timerLabel}
+						</span>
 					{/if}
 				</div>
+
+				<div class="flex items-center justify-end gap-1">
+					<ThemeToggle class="size-8 shrink-0" />
+					{#if onClose}
+						<Button
+							variant="ghost"
+							size="icon-sm"
+							aria-label={footerActions ? "Close full screen" : "Leave quiz"}
+							onclick={() => onClose?.()}
+						>
+							<XIcon class="size-4" />
+						</Button>
+					{/if}
+				</div>
+			</header>
+
+			<main class="min-h-0 flex-1 overflow-hidden">
+				{#if isReviewStage}
+					<div class="h-full overflow-y-auto">
+						<div class="mx-auto w-full max-w-4xl px-4 py-6 sm:px-6 sm:py-8">
+							{@render reviewPane()}
+						</div>
+					</div>
+				{:else if showSplit}
+					<Resizable.PaneGroup direction="horizontal" class="h-full">
+						<Resizable.Pane defaultSize={50} minSize={28} class="min-h-0">
+							<div
+								bind:this={stimulusScrollNode}
+								onscroll={(event) => onStimulusScroll?.(event.currentTarget.scrollTop)}
+								class="h-full overflow-y-auto px-4 pt-8 pb-4 sm:px-5"
+							>
+								<div class="mx-auto w-full max-w-3xl">
+									{@render stimulusPane()}
+								</div>
+							</div>
+						</Resizable.Pane>
+						<Resizable.Handle withHandle />
+						<Resizable.Pane defaultSize={50} minSize={28} class="min-h-0">
+							<div class="h-full overflow-y-auto px-4 pt-8 pb-4 sm:px-5">
+								<div class="mx-auto w-full max-w-3xl">
+									{@render questionPane()}
+								</div>
+							</div>
+						</Resizable.Pane>
+					</Resizable.PaneGroup>
+				{:else}
+					<div class="h-full overflow-y-auto">
+						<div class="mx-auto w-full max-w-3xl px-4 pt-8 pb-5 sm:px-6">
+							{@render questionPane()}
+						</div>
+					</div>
+				{/if}
+			</main>
+
+			{#if footerActions}
+				<footer class="shrink-0 border-t border-border bg-background px-4 py-3 sm:px-5">
+					<div class="w-full">{@render footerActions()}</div>
+				</footer>
+			{:else}
+			<footer
+				class="relative flex h-12 shrink-0 items-center justify-end gap-2 border-t border-border bg-background px-3 sm:px-4"
+			>
+				<div class="absolute inset-x-0 z-10 flex justify-center">
+					{#if menuItems.length > 0 && onGoTo}
+						<Popover.Root bind:open={menuOpen}>
+							<Popover.Trigger>
+								{#snippet child({ props })}
+									<Button variant="secondary" size="sm" {...props}>
+										<span class="tabular-nums">
+											{isReviewStage ? 'Review' : progressLabel}
+										</span>
+										<ChevronUpIcon class="size-4 opacity-70" />
+									</Button>
+								{/snippet}
+							</Popover.Trigger>
+							<Popover.Content
+								align="center"
+								side="top"
+								sideOffset={10}
+								class="max-h-[calc(100vh-2rem)] w-[min(42rem,calc(100vw-2rem))] gap-0 overflow-y-auto p-0"
+							>
+								<Popover.Header class="relative border-none px-4 py-3 text-center">
+									<Popover.Title class="text-base font-semibold">
+										{title ?? 'Quiz'}
+									</Popover.Title>
+									<Popover.Close
+										class="absolute top-3 right-3 rounded-sm text-muted-foreground transition-colors hover:text-foreground"
+									>
+										<XIcon class="size-4" />
+										<span class="sr-only">Close question menu</span>
+									</Popover.Close>
+								</Popover.Header>
+								<div class="px-4 py-4">
+									{@render questionMenuPopover()}
+								</div>
+								{#if onEnterReview && !isReviewStage}
+									<div class="flex justify-center px-4 py-4">
+										<Button
+											variant="outline"
+											class="rounded-full border-blue-700 px-6 text-blue-700 hover:bg-blue-50 hover:text-blue-800 dark:hover:bg-blue-950/40"
+											disabled={reviewPageDisabled}
+											onclick={enterReviewPage}
+										>
+											Go to Review Page
+										</Button>
+									</div>
+								{/if}
+							</Popover.Content>
+						</Popover.Root>
+					{:else if progressLabel}
+						<span class="text-sm text-muted-foreground tabular-nums">
+							{isReviewStage ? 'Review' : progressLabel}
+						</span>
+					{/if}
+				</div>
+
+				{#if showFooterNav}
+					<div class="relative z-10 flex items-center gap-2">
+						{#if isReviewStage}
+							<Button
+								variant="default"
+								size="sm"
+								disabled={submitDisabled || submitting || !onSubmit}
+								onclick={() => {
+									if (submitting || submitDisabled || !onSubmit) return;
+									submitting = true;
+									onSubmit();
+								}}
+							>
+								{submitting ? 'Submitting…' : 'Submit quiz'}
+							</Button>
+						{:else}
+							{#if onPrev}
+								<Button
+									variant="default"
+									size="sm"
+									disabled={prevDisabled}
+									onclick={() => onPrev?.()}
+								>
+									Back
+								</Button>
+							{/if}
+							{#if onNext}
+								<Button
+									variant="default"
+									size="sm"
+									disabled={nextDisabled}
+									onclick={() => onNext?.()}
+								>
+									{nextLabel}
+								</Button>
+							{/if}
+						{/if}
+					</div>
+				{/if}
+			</footer>
 			{/if}
-		</footer>
-	</div>
+		</div>
+	{/if}
 </Tooltip.Provider>

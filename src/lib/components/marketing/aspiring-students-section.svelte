@@ -239,7 +239,7 @@
 	<div
 		bind:this={carouselEl}
 		id="student-stories-carousel"
-		class="flex snap-x snap-mandatory scrollbar-none gap-4 overflow-x-auto mask-[linear-gradient(to_right,transparent,black_2.5rem,black_calc(100%-2.5rem),transparent)] pb-1 [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden {prefersReducedMotion
+		class="flex snap-x snap-mandatory scrollbar-none gap-4 overflow-x-auto pb-1 [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden {prefersReducedMotion
 			? 'scroll-auto'
 			: 'scroll-smooth'}"
 		role="region"

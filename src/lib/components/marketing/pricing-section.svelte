@@ -1,13 +1,12 @@
 <script lang="ts">
 	import PricingCards from '#lib/components/marketing/pricing-cards.svelte';
 	import SectionIntro from '#lib/components/marketing/section-intro.svelte';
-	import { twAnimateInView } from '#lib/tw-animate.js';
 
 	let { asPage = false }: { asPage?: boolean } = $props();
 </script>
 
 <section
-	class="mx-auto w-full max-w-7xl space-y-10 {twAnimateInView}"
+	class="mx-auto w-full max-w-7xl space-y-10"
 	aria-labelledby="pricing-section-heading"
 >
 	<SectionIntro

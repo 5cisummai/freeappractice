@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { onDestroy, onMount } from 'svelte';
+	import { onDestroy, onMount, type Snippet } from 'svelte';
+	import QuestionPlaceholder from '#lib/components/practice/question-placeholder.svelte';
 	import { SvelteSet } from 'svelte/reactivity';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
@@ -39,6 +40,8 @@
 	import ShareIcon from '@tabler/icons-svelte/icons/share';
 
 	type QuizSessionProps = {
+		setupControls?: Snippet;
+		cardShadow?: boolean;
 		selectedCourse: string;
 		selectedUnit: string;
 		unitRange?: readonly number[];
@@ -65,6 +68,8 @@
 	const trackedExplanationQuestions = new WeakSet<object>();
 
 	let {
+		setupControls,
+		cardShadow = false,
 		selectedCourse,
 		selectedUnit,
 		unitRange,
@@ -82,6 +87,7 @@
 		examSection
 	}: QuizSessionProps = $props();
 
+	let expanded = $state(false);
 	let mounted = $state(false);
 	let exitConfirmOpen = $state(false);
 	let historyStatus = $state<'idle' | 'saving' | 'saved' | 'error'>('idle');
@@ -715,7 +721,13 @@
 	</Popover.Root>
 {/snippet}
 
-{#if exam.status === 'idle' && !lastStartFailure}
+{#if setupControls && (exam.status === 'loading' || exam.status === 'error' || exam.status === 'complete' || (exam.status === 'idle' && lastStartFailure))}
+	<div class="mb-4">{@render setupControls()}</div>
+{/if}
+
+{#if exam.status === 'idle' && !lastStartFailure && setupControls}
+	<QuestionPlaceholder controls={setupControls} quiz shadow={cardShadow} />
+{:else if exam.status === 'idle' && !lastStartFailure}
 	<EmptyState
 		title="No quiz yet"
 		description="Choose a course and unit, then start a quiz."
@@ -1009,7 +1021,50 @@
 		</div>
 	{/if}
 
+	{#snippet compactQuizHeader()}
+		{#if setupControls}
+			<div class="mb-4">{@render setupControls()}</div>
+		{/if}
+		<div class="flex flex-wrap items-center justify-between gap-2">
+			<span class="text-sm font-medium">{quizTitle}</span>
+			<div class="flex items-center gap-3">
+				{#if showTimer || exam.remainingMs != null}
+					{@const seconds = Math.max(0, Math.floor((exam.remainingMs ?? exam.elapsedMs) / 1000))}
+					<span class="text-sm font-semibold tabular-nums">{String(Math.floor(seconds / 60)).padStart(2, '0')}:{String(seconds % 60).padStart(2, '0')}</span>
+				{/if}
+				<Button variant="ghost" size="sm" onclick={requestExit}>Leave quiz</Button>
+			</div>
+		</div>
+	{/snippet}
+	{#snippet compactQuizFooter()}
+		<div class="flex flex-wrap items-center justify-between gap-2">
+			<Button variant="ghost" size="sm" onclick={() => exam.enterReview()} disabled={!exam.canFinish}>Review answers</Button>
+			<Popover.Root>
+				<Popover.Trigger>
+					{#snippet child({ props })}
+						<Button variant="secondary" size="sm" {...props}>Question {exam.currentIndex + 1} of {exam.requestedCount}</Button>
+					{/snippet}
+				</Popover.Trigger>
+				<Popover.Content class="w-64">
+					<div class="grid grid-cols-5 gap-2" aria-label="Question navigation">
+						{#each exam.navItems as item (item.index)}
+							<Button variant={item.index === exam.currentIndex ? 'default' : 'outline'} size="sm" disabled={!item.loaded} aria-label="Question {item.index + 1}{item.answered ? ', answered' : ''}{item.flagged ? ', marked for review' : ''}" onclick={() => exam.goTo(item.index)}>{item.index + 1}</Button>
+						{/each}
+					</div>
+				</Popover.Content>
+			</Popover.Root>
+			<div class="flex gap-2">
+				<Button variant="outline" size="sm" disabled={exam.currentIndex === 0} onclick={() => exam.prev()}>Back</Button>
+				<Button size="sm" disabled={exam.isLastQuestion ? !exam.canFinish : !exam.nextQuestionReady} onclick={() => exam.next()}>{nextLabel}</Button>
+			</div>
+		</div>
+	{/snippet}
 	<FullQuestion
+		class={cardShadow && !expanded && !examSection ? 'shadow-md' : ''}
+		layout={expanded || examSection ? 'fullscreen' : 'compact'}
+		compactHeader={expanded || examSection ? undefined : compactQuizHeader}
+		footerActions={expanded || examSection ? undefined : compactQuizFooter}
+		onExpand={() => (expanded = true)}
 		stem={presentedStemFromMcq(exam.currentQuestion)}
 		questionNumber={exam.currentIndex + 1}
 		totalQuestions={exam.requestedCount}
@@ -1040,7 +1095,7 @@
 		onGoTo={(index) => exam.goTo(index)}
 		onEnterReview={() => exam.enterReview()}
 		reviewPageDisabled={!exam.canFinish}
-		onClose={requestExit}
+		onClose={examSection ? requestExit : () => (expanded = false)}
 	/>
 {/if}
 

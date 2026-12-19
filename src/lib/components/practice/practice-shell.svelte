@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import QuestionCard from '#lib/components/questions/question-card.svelte';
+	import McqPractice from '#lib/components/practice/mcq-practice.svelte';
 	import QuestionSelector from '#lib/components/questions/question-selector.svelte';
 	import type { AnswerResult, TutorMode } from '#lib/question-bank/mcq/types.js';
 	import type { FrqAttemptView } from '#lib/question-bank/frq/types.js';
@@ -8,9 +8,8 @@
 	import { captureGenerateClicked } from '#lib/client/activation-analytics.js';
 	import { createLazyComponentLoader } from '#lib/client/lazy-component.js';
 	import LazyComponent from '#lib/components/app/lazy-component.svelte';
-	import * as Tabs from '#lib/components/ui/tabs/index.js';
+	import * as Select from '#lib/components/ui/select/index.js';
 	import { cn } from '#lib/utils.js';
-	import { unlimitedQuestionCardModel } from '#lib/question-bank/question-card-model.js';
 
 	export type PracticeMode = 'unlimited' | 'graded' | 'frq';
 	export type PracticeInitialState = {
@@ -44,7 +43,7 @@
 		initial?: PracticeInitialState;
 		capabilities?: PracticeCapabilities;
 		quiz?: PracticeQuizConfig;
-		presentation?: 'standard' | 'hero';
+		presentation?: 'standard' | 'hero' | 'hero-card';
 		onEvent?: (event: PracticeEvent) => void;
 	};
 
@@ -90,8 +89,6 @@
 	let presetQuestionId = $state(untrack(() => initial.presetQuestionId ?? ''));
 	let count = $state(untrack(() => Math.min(50, Math.max(1, quiz.count ?? 10))));
 	let practiceMode = $state<PracticeMode>(startingSelection.practiceMode);
-	let expandedSelectorOpen = $state(false);
-	let cardExpanded = $state(false);
 	const loadQuizSession = createLazyComponentLoader(
 		() => import('#lib/components/practice/quiz-session.svelte')
 	);
@@ -102,19 +99,10 @@
 	const sharedQuiz = $derived(quiz.sharedQuiz ?? null);
 	const persistQuizHistory = $derived(quiz.persistHistory ?? true);
 	const frqCourses = $derived(capabilities.frqCourses ?? []);
-	const frqTabEnabled = $derived(frqCourses.length > 0);
+	const frqEnabled = $derived(frqCourses.length > 0);
 	const tutorMode = $derived(capabilities.tutorMode ?? 'free');
 	const showFirstUseHints = $derived(capabilities.showFirstUseHints ?? false);
 	const mode = $derived<'mcq' | 'frq'>(practiceMode === 'frq' ? 'frq' : 'mcq');
-	const modeSwitcherAlignment = $derived(presentation === 'hero' ? 'center' : 'left');
-	const tabsListClass = $derived(
-		cn(
-			'h-auto w-full gap-1',
-			frqTabEnabled ? 'max-w-xl' : 'max-w-md',
-			modeSwitcherAlignment === 'center' ? 'mx-auto justify-center' : 'justify-start'
-		)
-	);
-
 	const activeQuizMode = $derived(Boolean(sharedQuiz) || practiceMode === 'graded');
 	const showUnlimitedMcq = $derived(!activeQuizMode && practiceMode === 'unlimited');
 
@@ -123,7 +111,7 @@
 			case 'graded':
 				return 'graded';
 			case 'frq':
-				return frqTabEnabled ? 'frq' : 'unlimited';
+				return frqEnabled ? 'frq' : 'unlimited';
 			case 'unlimited':
 				return 'unlimited';
 			default:
@@ -135,20 +123,6 @@
 		const previous = practiceMode;
 		const nextMode = parsePracticeMode(next);
 		practiceMode = nextMode;
-
-		switch (nextMode) {
-			case 'unlimited':
-				break;
-			case 'graded':
-			case 'frq':
-				cardExpanded = false;
-				expandedSelectorOpen = false;
-				break;
-			default: {
-				const _exhaustive: never = nextMode;
-				return _exhaustive;
-			}
-		}
 
 		if (nextMode === 'frq') unitRange = undefined;
 		if (nextMode === 'frq' && selectedCourse && !frqCourses.includes(selectedCourse)) {
@@ -165,11 +139,6 @@
 			requestVersion = 0;
 			onEvent?.({ type: 'mode-change', mode: nextQuestionMode });
 		}
-	}
-
-	function setCardExpanded(next: boolean): void {
-		cardExpanded = next;
-		if (!next) expandedSelectorOpen = false;
 	}
 
 	function handleSelectionChange(course: string, unit: string): void {
@@ -206,61 +175,58 @@
 	}
 </script>
 
-{#snippet practiceControls()}
-	{#if !sharedQuiz}
-		<div class="space-y-4">
-			<div class="mx-auto max-w-5xl">
-				<Tabs.Root
-					bind:value={() => practiceMode, (value) => setPracticeMode(value)}
-					class="mb-4 w-full"
-				>
-					<Tabs.List aria-label="Practice modes" class={tabsListClass}>
-						<Tabs.Trigger value="unlimited" aria-label="Unlimited MCQ">
-							<span class="sm:hidden">MCQ</span>
-							<span class="hidden sm:inline">Unlimited MCQ</span>
-						</Tabs.Trigger>
-						<Tabs.Trigger value="graded" aria-label="Graded Quizzes">
-							<span class="sm:hidden">Quiz</span>
-							<span class="hidden sm:inline">Graded Quizzes</span>
-						</Tabs.Trigger>
-						{#if frqTabEnabled}
-							<Tabs.Trigger value="frq" aria-label="Free Response">
-								<span class="sm:hidden">FRQ</span>
-								<span class="hidden sm:inline">Free Response</span>
-							</Tabs.Trigger>
-						{/if}
-					</Tabs.List>
-				</Tabs.Root>
+{#snippet modePicker()}
+	<Select.Root type="single" value={practiceMode} onValueChange={setPracticeMode}>
+		<Select.Trigger aria-label="Practice mode" class="w-full lg:w-auto">
+			{practiceMode === 'graded'
+				? 'Graded Quizzes'
+				: practiceMode === 'frq'
+					? 'Free Response'
+					: 'Unlimited MCQ'}
+		</Select.Trigger>
+		<Select.Content>
+			<Select.Item value="unlimited" label="Unlimited MCQ">Unlimited MCQ</Select.Item>
+			<Select.Item value="graded" label="Graded Quizzes">Graded Quizzes</Select.Item>
+			{#if frqEnabled}
+				<Select.Item value="frq" label="Free Response">Free Response</Select.Item>
+			{/if}
+		</Select.Content>
+	</Select.Root>
+{/snippet}
 
-				<QuestionSelector
-					bind:selectedCourse
-					bind:selectedUnit
-					bind:selectedFormat
-					bind:unitRange
-					{mode}
-					allowedCourses={practiceMode === 'frq' ? frqCourses : undefined}
-					showFirstUseHint={showFirstUseHints}
-					quizMode={activeQuizMode}
-					bind:count
-					generateLabel={activeQuizMode
-						? 'Start quiz'
-						: requestVersion > 0
-							? 'Next question'
-							: 'Practice'}
-					generateDisabled={activeQuizMode && quizGenerating}
-					onSelectionChange={handleSelectionChange}
-					onGenerate={handleGenerate}
-				/>
-			</div>
-		</div>
-	{/if}
+{#snippet practiceControls()}
+	<QuestionSelector
+		{modePicker}
+		bind:selectedCourse
+		bind:selectedUnit
+		bind:selectedFormat
+		bind:unitRange
+		{mode}
+		allowedCourses={practiceMode === 'frq' ? frqCourses : undefined}
+		showFirstUseHint={showFirstUseHints}
+		quizMode={activeQuizMode}
+		bind:count
+		generateLabel={activeQuizMode
+			? 'Start quiz'
+			: requestVersion > 0
+				? 'Next question'
+				: 'Start practice'}
+		generateDisabled={activeQuizMode && quizGenerating}
+		onSelectionChange={handleSelectionChange}
+		onGenerate={handleGenerate}
+	/>
 {/snippet}
 
 <div class="relative">
-	{#if !cardExpanded && !sharedQuiz}
+	{#if !sharedQuiz && !showUnlimitedMcq && !activeQuizMode}
 		<div
 			id="practice-shell-controls"
-			class={cn('mx-auto mb-8 max-w-5xl', presentation === 'hero' && 'max-sm:px-4')}
+			class={cn(
+				presentation === 'hero-card'
+					? 'rounded-t-xl bg-muted/25 px-4 py-3 sm:px-6'
+					: 'mx-auto mb-8 max-w-5xl',
+				presentation === 'hero' && 'max-sm:px-4'
+			)}
 		>
 			{@render practiceControls()}
 		</div>
@@ -276,6 +242,8 @@
 				>
 					{#snippet children(QuizSession)}
 						<QuizSession
+							cardShadow={presentation === 'hero-card'}
+							setupControls={!sharedQuiz ? practiceControls : undefined}
 							{selectedCourse}
 							{selectedUnit}
 							{unitRange}
@@ -295,19 +263,16 @@
 			{/key}
 		{:else if showUnlimitedMcq}
 			{#key `${mode}:${selectedCourse}:${selectedUnit}:${unitRange?.join(',') ?? ''}`}
-				<QuestionCard
-					model={unlimitedQuestionCardModel({
-						selectedCourse,
-						selectedUnit,
-						unitRange,
-						requestVersion,
-						presetQuestionId: presetQuestionId || undefined
-					})}
-					bind:expanded={() => cardExpanded, (value) => setCardExpanded(value)}
-					bind:controlsOpen={expandedSelectorOpen}
-					{practiceControls}
+				<McqPractice
+					cardShadow={presentation === 'hero-card'}
+					{selectedCourse}
+					{selectedUnit}
+					{unitRange}
+					{requestVersion}
+					presetQuestionId={presetQuestionId || undefined}
 					showFirstUseHint={showFirstUseHints}
 					{tutorMode}
+					setupControls={practiceControls}
 					onAnswered={(result) => onEvent?.({ type: 'answered', result })}
 				/>
 			{/key}

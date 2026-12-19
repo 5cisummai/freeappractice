@@ -5,11 +5,9 @@
 	import { authClient } from '#lib/auth/client.js';
 	import { captureLandingPageViewed } from '#lib/client/activation-analytics.js';
 	import PracticeRunner from '#lib/components/practice/practice-shell.svelte';
-	import { twAnimateInView } from '#lib/tw-animate.js';
 	import * as Accordion from '#lib/components/ui/accordion/index.js';
 	import AspiringStudentsSection from '#lib/components/marketing/aspiring-students-section.svelte';
 	import BottomCtaSection from '#lib/components/marketing/bottom-cta-section.svelte';
-	import LandingHero from '#lib/components/marketing/landing-hero.svelte';
 	import UnlimitedSection from '#lib/components/marketing/unlimited-section.svelte';
 	import SuperSection from '#lib/components/marketing/super-section.svelte';
 	import PricingSection from '#lib/components/marketing/pricing-section.svelte';
@@ -305,63 +303,94 @@
 
 <PublicShell showPricing={!data.superFreeBetaEnabled}>
 	<main id="main-content" class="flex-1">
-		<LandingHero>
-			<section
-				id="practice"
-				class="relative z-10 w-full max-sm:mr-[calc(50%-50vw)] max-sm:ml-[calc(50%-50vw)] max-sm:w-screen"
-			>
-				<div class="rounded-xl">
-					<div
-						class="relative overflow-hidden rounded-xl border border-border/70 bg-card/45 py-4 shadow-md shadow-black/5 backdrop-blur-md max-sm:px-0 sm:p-6"
-					>
-						<PracticeRunner
-							initial={{
-								selectedCourse: 'AP World History',
-								selectedUnit: 'Unit 1: The Global Tapestry'
-							}}
-							capabilities={{ tutorMode: data.assistantFeaturesEnabled ? 'free' : 'hidden' }}
-							quiz={{ persistHistory: false }}
-							presentation="hero"
-						/>
-					</div>
+		<section id="hero" aria-labelledby="hero-heading">
+			<div class="px-5 pt-12 pb-10 sm:px-8 lg:pt-16">
+				<h1
+					id="hero-heading"
+					class="mx-auto max-w-4xl text-center font-display text-4xl leading-[1.15] font-medium tracking-tight text-balance sm:text-5xl"
+				>
+					Get Ready for Your Next AP Exam!
+				</h1>
+
+				<p
+					class="mx-auto mt-6 max-w-md text-center text-base leading-7 text-muted-foreground sm:text-lg sm:leading-8"
+				>
+					Free practice questions and instant explanations for 26 AP subjects.
+				</p>
+
+				<div
+					id="practice"
+					class="mx-auto mt-10 max-w-7xl scroll-mt-20 rounded-2xl bg-muted bg-[url('/hero-bg.webp')] bg-cover bg-center px-3 py-5 sm:mt-12 sm:px-10 sm:py-10 lg:aspect-[16/10] lg:min-h-min lg:px-20 lg:py-14 dark:bg-[url('/hero-bg-dark.webp')]"
+				>
+					<PracticeRunner
+						initial={{
+							selectedCourse: 'AP World History',
+							selectedUnit: 'Unit 1: The Global Tapestry'
+						}}
+						capabilities={{ tutorMode: data.assistantFeaturesEnabled ? 'free' : 'hidden' }}
+						quiz={{ persistHistory: false }}
+						presentation="hero-card"
+					/>
 				</div>
-			</section>
-		</LandingHero>
+			</div>
+		</section>
 
-		<div
-			class="mx-auto w-full max-w-7xl space-y-20 px-5 pt-24 pb-12 sm:px-8 lg:space-y-24 lg:px-10 lg:pt-32 lg:pb-16"
-		>
-			<UnlimitedSection showTutor={data.assistantFeaturesEnabled} />
-
-			<SuperSection />
-
-			<AspiringStudentsSection />
+		<div class="relative">
+			<div
+				class="pointer-events-none absolute inset-0 mx-auto max-w-7xl border-x border-border/40"
+				aria-hidden="true"
+			></div>
+			<div class="border-t border-border/40">
+				<div class="mx-auto w-full max-w-7xl px-5 py-20 sm:px-8 lg:px-10 lg:py-24">
+					<UnlimitedSection showTutor={data.assistantFeaturesEnabled} />
+				</div>
+			</div>
+			<div class="border-t border-border/40">
+				<div class="mx-auto w-full max-w-7xl px-5 py-20 sm:px-8 lg:px-10 lg:py-24">
+					<SuperSection />
+				</div>
+			</div>
+			<div class="border-t border-border/40">
+				<div class="mx-auto w-full max-w-7xl px-5 py-20 sm:px-8 lg:px-10 lg:py-24">
+					<AspiringStudentsSection />
+				</div>
+			</div>
 
 			{#if !data.superFreeBetaEnabled}
-				<PricingSection />
+				<div class="border-t border-border/40">
+					<div class="mx-auto w-full max-w-7xl px-5 py-20 sm:px-8 lg:px-10 lg:py-24">
+						<PricingSection />
+					</div>
+				</div>
 			{/if}
 
-			<section class="mx-auto w-full max-w-3xl space-y-4 {twAnimateInView}">
-				<div class="space-y-1">
-					<h2 class="text-2xl font-semibold tracking-tight">FAQ</h2>
+			<div class="border-t border-border/40">
+				<section class="mx-auto w-full max-w-7xl space-y-4 px-5 py-20 sm:px-8 lg:px-10 lg:py-24">
+					<div class="space-y-1">
+						<h2 class="text-2xl font-semibold tracking-tight">FAQ</h2>
+					</div>
+
+					<Accordion.Root
+						type="single"
+						class="rounded-xl border border-border/70 bg-card px-4 transition-shadow duration-300 hover:shadow-sm"
+					>
+						{#each homeFaqItems as item (item.id)}
+							<Accordion.Item value={item.id}>
+								<Accordion.Trigger level={3}>{item.question}</Accordion.Trigger>
+								<Accordion.Content>
+									<p>{item.answer}</p>
+								</Accordion.Content>
+							</Accordion.Item>
+						{/each}
+					</Accordion.Root>
+				</section>
+			</div>
+
+			<div class="border-t border-border/40">
+				<div class="mx-auto w-full max-w-7xl px-5 py-20 sm:px-8 lg:px-10 lg:py-24">
+					<BottomCtaSection />
 				</div>
-
-				<Accordion.Root
-					type="single"
-					class="rounded-xl border border-border/70 bg-card px-4 transition-shadow duration-300 hover:shadow-sm"
-				>
-					{#each homeFaqItems as item (item.id)}
-						<Accordion.Item value={item.id}>
-							<Accordion.Trigger level={3}>{item.question}</Accordion.Trigger>
-							<Accordion.Content>
-								<p>{item.answer}</p>
-							</Accordion.Content>
-						</Accordion.Item>
-					{/each}
-				</Accordion.Root>
-			</section>
-
-			<BottomCtaSection />
+			</div>
 		</div>
 	</main>
 </PublicShell>

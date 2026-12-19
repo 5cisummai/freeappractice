@@ -6,17 +6,19 @@
 		description,
 		imageUrl,
 		imageAlt = '',
-		button
+		button,
+		border = true
 	}: {
 		title: string;
 		description: string;
 		imageUrl: string;
 		imageAlt?: string;
 		button?: Snippet;
+		border?: boolean;
 	} = $props();
 </script>
 
-<div class="rounded-2xl border border-dashed border-border/70 p-10 text-center">
+<div class="rounded-2xl p-10 text-center {border ? 'border border-dashed border-border/70' : ''}">
 	<img
 		src={imageUrl}
 		alt={imageAlt}

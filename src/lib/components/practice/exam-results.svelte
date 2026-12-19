@@ -6,8 +6,8 @@
 	import * as Select from '#lib/components/ui/select/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import RichText from '#lib/components/content/rich-text.svelte';
-	import QuestionCard from '#lib/components/questions/question-card.svelte';
-	import { quizQuestionCardModel } from '#lib/question-bank/question-card-model.js';
+	import FullQuestion from '#lib/components/questions/full-question.svelte';
+	import { presentedStemFromMcq } from '#lib/components/questions/presented-question.js';
 	import { AP_SCORE_BANDS, estimateBiologyScore } from '#lib/exams/score-estimate.js';
 	import type { ExamResults } from '#lib/users/exam-results.server.js';
 
@@ -225,26 +225,27 @@
 						(option) => option.id === active.question.correctAnswer
 					)}
 					{#key active.id}
-						<QuestionCard
-							model={quizQuestionCardModel({
-								selectedCourse: course,
-								selectedUnit: active.unit ?? '',
-								question: active.question,
-								questionNumber: String(active.number),
-								answer: {
-									questionNumber: String(active.number),
-									selectedAnswer: active.selected ?? '',
-									correctAnswer: active.question.correctAnswer ?? '',
-									isCorrect: active.correct,
-									timeTakenMs: 0
-								}
-							})}
-							tutorMode="hidden"
-							showUtilityActions={false}
-							fitTwoColumnContent
-							nextDisabled={!next}
-							onQuizNext={() => next && (selectedId = next.id)}
-						/>
+						<FullQuestion
+							layout="compact"
+							stem={presentedStemFromMcq(active.question)}
+							questionNumber={active.number}
+							selectedOption={active.selected}
+							checkedSelection={active.selected}
+							hasCheckedAnswer
+						>
+							{#snippet footerActions()}
+								<div class="flex justify-end">
+									<Button
+										variant="outline"
+										size="sm"
+										disabled={!next}
+										onclick={() => next && (selectedId = next.id)}
+									>
+										Next Question
+									</Button>
+								</div>
+							{/snippet}
+						</FullQuestion>
 					{/key}
 					{#if correctOption || active.question.explanation}
 						<div class="flex flex-col gap-1 text-sm">

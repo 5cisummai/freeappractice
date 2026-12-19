@@ -1,10 +1,9 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { Button } from '#lib/components/ui/button/index.js';
-	import { twAnimateInView } from '#lib/tw-animate.js';
 </script>
 
-<section class="mx-auto w-full max-w-7xl {twAnimateInView}" aria-labelledby="bottom-cta-heading">
+<section class="mx-auto w-full max-w-7xl" aria-labelledby="bottom-cta-heading">
 	<div class="px-6 py-14 text-center sm:px-10 sm:py-16 lg:px-14 lg:py-20">
 		<div class="mx-auto flex max-w-3xl flex-col items-center">
 			<h2

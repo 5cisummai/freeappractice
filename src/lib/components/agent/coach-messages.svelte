@@ -32,7 +32,6 @@
 	import { getCanvasHtmlOutput } from '#lib/canvas/canvas-ui.js';
 	import CoachCanvasPanel from '#lib/components/agent/coach-canvas-panel.svelte';
 	import { diagramDataUrl, getDiagramOutput } from '#lib/components/agent/diagram.js';
-	import CoachPracticeQuestionCard from '#lib/components/agent/coach-practice-question-card.svelte';
 	import CoachPracticeQuestionResult from '#lib/components/agent/coach-practice-question-result.svelte';
 
 	import CoachAvatar from '#lib/components/agent/coach-avatar.svelte';
@@ -42,10 +41,7 @@
 	} from '#lib/components/agent/avatar/avatar-state.js';
 	import {
 		getCoachPracticeQuestionToolOutput,
-		getCoachPracticeQuestionAssignment,
-		isCoachPracticeQuestionPending,
-		type CoachPracticeQuestionToolOutput,
-		type CoachPracticeQuestionOutput
+		isCoachPracticeQuestionPending
 	} from '#lib/agent/tools/practice.js';
 	import type { AgentUIMessage } from '#lib/agent/agent.server.js';
 	import { isCoachTextMediaType, resolveCoachTextMediaType } from '#lib/agent/attachments/text.js';
@@ -62,9 +58,7 @@
 		copyMessage,
 		toggleMessageFeedback,
 		openNotHelpfulFeedback,
-		submitPracticeQuestionResult,
-		conversationId,
-		persistPracticeQuestionAssignment
+		dismissPracticeQuestion
 	}: {
 		messages: AgentUIMessage[];
 		streaming: boolean;
@@ -74,15 +68,7 @@
 		copyMessage: (message: AgentUIMessage) => Promise<void>;
 		toggleMessageFeedback: (id: string, feedback: 'helpful' | 'not_helpful') => void;
 		openNotHelpfulFeedback: (id: string) => void;
-		submitPracticeQuestionResult: (
-			id: string,
-			output: CoachPracticeQuestionToolOutput
-		) => Promise<boolean>;
-		conversationId?: string;
-		persistPracticeQuestionAssignment?: (
-			toolCallId: string,
-			assignedQuestion: CoachPracticeQuestionOutput
-		) => Promise<boolean>;
+		dismissPracticeQuestion: (id: string) => Promise<void>;
 	} = $props();
 	function messageFeedback(id: string) {
 		return messageFeedbackById[id];
@@ -529,18 +515,16 @@
 				{@const toolPart = getToolPart(part)}
 				{#if toolPart?.type === 'tool-give_practice_question'}
 					{@const practiceQuestionResult = getCoachPracticeQuestionToolOutput(toolPart.output)}
-					{@const assignedQuestion = getCoachPracticeQuestionAssignment(toolPart)}
 					{#if isCoachPracticeQuestionPending(toolPart) && toolPart.toolCallId}
-						<CoachPracticeQuestionCard
-							input={toolPart.input}
-							toolCallId={toolPart.toolCallId}
-							{conversationId}
-							{assignedQuestion}
-							onAssigned={persistPracticeQuestionAssignment
-								? (question) => persistPracticeQuestionAssignment(toolPart.toolCallId!, question)
-								: undefined}
-							onResolve={(output) => submitPracticeQuestionResult(toolPart.toolCallId!, output)}
-						/>
+						<div class="mt-3 space-y-2 text-sm text-muted-foreground">
+							<p>Practice questions are being rebuilt.</p>
+							<button
+								type="button"
+								class="text-primary underline underline-offset-4"
+								disabled={streaming}
+								onclick={() => void dismissPracticeQuestion(toolPart.toolCallId!)}
+							>Continue without question</button>
+						</div>
 					{:else if practiceQuestionResult}
 						<CoachPracticeQuestionResult result={practiceQuestionResult} />
 					{/if}
