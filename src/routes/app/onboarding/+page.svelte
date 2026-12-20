@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { resolve } from '$app/paths';
 	import type { SubmitFunction } from './$types';
 	import ArrowLeftIcon from '@tabler/icons-svelte/icons/arrow-left';
 	import BrainIcon from '@tabler/icons-svelte/icons/brain';
@@ -406,6 +407,14 @@
 								role="alert"
 							>
 								{errorMessage || form?.error}
+								{#if !errorMessage && form?.signInRequired}
+									<a
+										href={resolve(`login?redirect=${encodeURIComponent('/app/onboarding')}`)}
+										target="_blank"
+										rel="noopener"
+										class="font-medium underline underline-offset-4">Sign in</a
+									>
+								{/if}
 							</p>{/if}
 					</div>
 

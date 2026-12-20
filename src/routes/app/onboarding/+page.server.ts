@@ -37,8 +37,16 @@ export const load: PageServerLoad = async ({ cookies, url, locals }) => {
 
 export const actions: Actions = {
 	default: async ({ cookies, request, locals }) => {
+		// Form actions run before the /app layout guard, so an expired session reaches here.
+		if (!locals.userId) {
+			return fail(401, {
+				error: 'Your session expired. Sign in again, then press Finish setup to save your choices.',
+				signInRequired: true
+			});
+		}
+
 		const formData = await request.formData();
-		const result = await completeOnboarding(locals.userId!, {
+		const result = await completeOnboarding(locals.userId, {
 			courses: formData.getAll('courses'),
 			goals: formData.getAll('goals')
 		});
