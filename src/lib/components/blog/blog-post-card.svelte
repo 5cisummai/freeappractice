@@ -64,7 +64,9 @@
 				</Badge>
 			</div>
 
-			<h2 class="mt-4 text-lg leading-snug font-semibold tracking-tight text-balance sm:text-xl">
+			<h2
+				class="mt-4 font-display text-xl leading-snug font-medium tracking-tight text-balance sm:text-2xl"
+			>
 				{title}
 			</h2>
 

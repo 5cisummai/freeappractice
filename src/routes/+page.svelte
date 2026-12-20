@@ -1,4 +1,5 @@
 <script lang="ts">
+	import '@fontsource/caveat/latin-700.css';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { onMount } from 'svelte';
@@ -8,8 +9,11 @@
 	import * as Accordion from '#lib/components/ui/accordion/index.js';
 	import AspiringStudentsSection from '#lib/components/marketing/aspiring-students-section.svelte';
 	import BottomCtaSection from '#lib/components/marketing/bottom-cta-section.svelte';
+	import HomeSectionDivider from '#lib/components/marketing/home-section-divider.svelte';
 	import UnlimitedSection from '#lib/components/marketing/unlimited-section.svelte';
+	import PipSection from '#lib/components/marketing/pip-section.svelte';
 	import PricingSection from '#lib/components/marketing/pricing-section.svelte';
+	import SubjectIconStack from '#lib/components/marketing/subject-icon-stack.svelte';
 	import PublicShell from '#lib/components/layout/public-shell.svelte';
 
 	let { data } = $props();
@@ -58,8 +62,8 @@
 				id: 'what-does-super-include',
 				question: 'What does Super include?',
 				answer: data.superFreeBetaEnabled
-					? 'During the free beta, you can claim Super for Tutor memory and saved study plans. MCQ and FRQ tutoring stays free for everyone.'
-					: 'Super includes Tutor memory and saved study plans. AP practice and question tutoring remain free without a Super subscription.'
+					? 'During the free beta, you can claim Super for Pip, Tutor memory, and saved study plans. MCQ and FRQ tutoring stays free for everyone.'
+					: 'Super includes Pip, Tutor memory, and saved study plans. AP practice and question tutoring remain free without a Super subscription.'
 			}
 		];
 		if (!data.superFreeBetaEnabled) {
@@ -87,6 +91,15 @@
 	const homeFaqJsonLdMarkup = $derived(
 		'<script type="application/ld+json">' + homeFaqJsonLd + '</' + 'script>'
 	);
+
+	let showPracticeHint = $state(false);
+
+	onMount(() => {
+		const timer = setTimeout(() => {
+			showPracticeHint = true;
+		}, 3000);
+		return () => clearTimeout(timer);
+	});
 
 	onMount(() => {
 		captureLandingPageViewed();
@@ -300,9 +313,13 @@
 	</script>
 </svelte:head>
 
-<PublicShell showPricing={!data.superFreeBetaEnabled}>
+<PublicShell>
 	<main id="main-content" class="flex-1">
-		<section id="hero" aria-labelledby="hero-heading">
+		<section id="hero" class="relative" aria-labelledby="hero-heading">
+			<div
+				class="pointer-events-none absolute inset-x-[3px] inset-y-0 mx-auto max-w-7xl border-x border-border/40 [mask-image:linear-gradient(to_bottom,transparent,black_35%)]"
+				aria-hidden="true"
+			></div>
 			<div class="px-5 pt-12 pb-10 sm:px-8 lg:pt-16">
 				<h1
 					id="hero-heading"
@@ -314,11 +331,13 @@
 				<p
 					class="mx-auto mt-6 max-w-md text-center text-base leading-7 text-muted-foreground sm:text-lg sm:leading-8"
 				>
-					Free practice questions and instant explanations for 26 AP subjects.
+					Free practice questions and instant explanations for
+					<span class="whitespace-nowrap"><SubjectIconStack /> 26 AP subjects.</span>
 				</p>
 
 				<div
 					id="practice"
+					data-show-hint={showPracticeHint}
 					class="mx-auto mt-10 max-w-7xl scroll-mt-20 rounded-2xl bg-muted bg-[url('/hero-bg.webp')] bg-cover bg-center px-3 py-5 sm:mt-12 sm:px-10 sm:py-10 lg:aspect-[16/10] lg:min-h-min lg:px-20 lg:py-14 dark:bg-[url('/hero-bg-dark.webp')]"
 				>
 					<PracticeRunner
@@ -336,29 +355,54 @@
 
 		<div class="relative">
 			<div
-				class="pointer-events-none absolute inset-0 mx-auto max-w-7xl border-x border-border/40"
+				class="pointer-events-none absolute inset-x-[3px] inset-y-0 mx-auto max-w-7xl border-x border-border/40"
 				aria-hidden="true"
 			></div>
 			<div class="border-t border-border/40">
-				<div class="mx-auto w-full max-w-7xl px-5 py-20 sm:px-8 lg:px-10 lg:py-24">
-					<UnlimitedSection showTutor={data.assistantFeaturesEnabled} />
+				<div class="mx-auto max-w-7xl px-5 py-4 sm:px-8 lg:px-10">
+					<ul
+						aria-label="What to expect from AP practice"
+						class="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm text-muted-foreground"
+					>
+						{#each ['Used by 700+ students', 'Start without signing up'] as fact (fact)}
+							<li class="flex items-center gap-2">
+								<span aria-hidden="true" class="size-1.5 rounded-full bg-primary"></span>
+								{fact}
+							</li>
+						{/each}
+					</ul>
 				</div>
 			</div>
-			<div class="border-t border-border/40">
+			<div>
+				<HomeSectionDivider />
+				<UnlimitedSection showTutor={data.assistantFeaturesEnabled} />
+			</div>
+			{#if data.assistantFeaturesEnabled}
+				<div>
+					<HomeSectionDivider />
+					<div class="mx-auto w-full max-w-7xl px-5 py-20 sm:px-8 lg:px-10 lg:py-24">
+						<PipSection />
+					</div>
+				</div>
+			{/if}
+			<div>
+				<HomeSectionDivider />
 				<div class="mx-auto w-full max-w-7xl px-5 py-20 sm:px-8 lg:px-10 lg:py-24">
 					<AspiringStudentsSection />
 				</div>
 			</div>
 
 			{#if !data.superFreeBetaEnabled}
-				<div class="border-t border-border/40">
+				<div>
+					<HomeSectionDivider />
 					<div class="mx-auto w-full max-w-7xl px-5 py-20 sm:px-8 lg:px-10 lg:py-24">
 						<PricingSection />
 					</div>
 				</div>
 			{/if}
 
-			<div class="border-t border-border/40">
+			<div>
+				<HomeSectionDivider />
 				<section class="mx-auto w-full max-w-7xl space-y-4 px-5 py-20 sm:px-8 lg:px-10 lg:py-24">
 					<div class="space-y-1">
 						<h2 class="text-2xl font-semibold tracking-tight">FAQ</h2>
@@ -380,8 +424,11 @@
 				</section>
 			</div>
 
-			<div class="border-t border-border/40">
-				<div class="mx-auto w-full max-w-7xl px-5 py-20 sm:px-8 lg:px-10 lg:py-24">
+			<div>
+				<HomeSectionDivider />
+				<div
+					class="relative isolate mx-auto w-full max-w-7xl bg-[url('/signup-bg.webp')] bg-size-[100%_100%] bg-center bg-no-repeat px-5 py-20 sm:px-8 lg:px-10 lg:py-24 dark:bg-slate-950/80 dark:bg-blend-multiply"
+				>
 					<BottomCtaSection />
 				</div>
 			</div>

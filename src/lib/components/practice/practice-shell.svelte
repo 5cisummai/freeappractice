@@ -44,6 +44,7 @@
 		capabilities?: PracticeCapabilities;
 		quiz?: PracticeQuizConfig;
 		presentation?: 'standard' | 'hero' | 'hero-card';
+		cardShadow?: boolean;
 		onEvent?: (event: PracticeEvent) => void;
 	};
 
@@ -52,6 +53,7 @@
 		capabilities = {},
 		quiz = {},
 		presentation = 'standard',
+		cardShadow,
 		onEvent
 	}: PracticeRunnerProps = $props();
 
@@ -242,7 +244,7 @@
 				>
 					{#snippet children(QuizSession)}
 						<QuizSession
-							cardShadow={presentation === 'hero-card'}
+							cardShadow={cardShadow ?? presentation === 'hero-card'}
 							setupControls={!sharedQuiz ? practiceControls : undefined}
 							{selectedCourse}
 							{selectedUnit}
@@ -263,7 +265,7 @@
 		{:else if showUnlimitedMcq}
 			{#key `${mode}:${selectedCourse}:${selectedUnit}:${unitRange?.join(',') ?? ''}`}
 				<McqPractice
-					cardShadow={presentation === 'hero-card'}
+					cardShadow={cardShadow ?? presentation === 'hero-card'}
 					{selectedCourse}
 					{selectedUnit}
 					{unitRange}

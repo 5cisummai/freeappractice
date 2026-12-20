@@ -96,6 +96,5 @@
 <PracticeLanding
 	page={data.page}
 	sampleQuestions={data.sampleQuestions}
-	showPricing={!data.superFreeBetaEnabled}
 	assistantFeaturesEnabled={data.assistantFeaturesEnabled}
 />

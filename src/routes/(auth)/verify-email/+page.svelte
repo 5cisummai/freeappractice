@@ -1,4 +1,7 @@
 <script lang="ts">
+	import * as Card from '#lib/components/ui/card/index.js';
+	import CheckIcon from '@tabler/icons-svelte/icons/check';
+	import AlertIcon from '@tabler/icons-svelte/icons/alert-circle';
 	import { page } from '$app/state';
 	import { onDestroy, onMount } from 'svelte';
 	import { goto } from '$app/navigation';
@@ -63,40 +66,26 @@
 	path="/verify-email"
 />
 
-<div class="text-center">
-	{#if status === 'loading'}
-		<div class="space-y-4">
+<Card.Root class="text-center wrap-anywhere" aria-live="polite">
+	<Card.Header>
+		{#if status === 'loading'}
 			<Spinner class="mx-auto" />
-			<p class="text-sm text-muted-foreground">Verifying your email...</p>
-		</div>
-	{:else if status === 'success'}
-		<div class="space-y-4">
-			<div
-				class="mx-auto flex size-12 items-center justify-center rounded-full bg-green-100 text-2xl text-green-600"
+			<Card.Title><h1>Verifying your email…</h1></Card.Title>
+		{:else if status === 'success'}
+			<CheckIcon class="mx-auto" />
+			<Card.Title><h1>Email verified!</h1></Card.Title>
+			<Card.Description>Your account is confirmed. Redirecting you to the app...</Card.Description>
+		{:else}
+			<AlertIcon class="mx-auto text-destructive" />
+			<Card.Title><h1>Verification failed</h1></Card.Title>
+			<Card.Description>{errorMessage}</Card.Description>
+		{/if}
+	</Card.Header>
+	{#if status === 'error'}
+		<Card.Content class="flex flex-col gap-2">
+			<a href={resolve('login')} class="text-sm underline underline-offset-4">Go to sign in</a>
+			<a href={resolve('signup')} class="text-sm underline underline-offset-4">Create new account</a
 			>
-				✓
-			</div>
-			<h1 class="text-xl font-semibold">Email verified!</h1>
-			<p class="text-sm text-muted-foreground">
-				Your account is confirmed. Redirecting you to the app...
-			</p>
-		</div>
-	{:else}
-		<div class="space-y-4">
-			<div
-				class="mx-auto flex size-12 items-center justify-center rounded-full bg-red-100 text-2xl text-red-600"
-			>
-				✗
-			</div>
-			<h1 class="text-xl font-semibold">Verification failed</h1>
-			<p class="text-sm text-destructive">{errorMessage}</p>
-			<div class="flex flex-col gap-2">
-				<a href={resolve('login')} class="text-sm underline underline-offset-4">Go to sign in</a>
-
-				<a href={resolve('signup')} class="text-sm underline underline-offset-4"
-					>Create new account</a
-				>
-			</div>
-		</div>
+		</Card.Content>
 	{/if}
-</div>
+</Card.Root>

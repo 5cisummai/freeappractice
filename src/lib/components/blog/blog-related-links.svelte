@@ -1,19 +1,16 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import type { BlogProductCta, BlogRelatedLink } from '#lib/blog/types.js';
-	import ArrowRightIcon from '@tabler/icons-svelte/icons/arrow-right';
+	import type { BlogRelatedLink } from '#lib/blog/types.js';
 
 	let {
-		relatedPosts,
-		productCta
+		relatedPosts
 	}: {
 		relatedPosts: BlogRelatedLink[];
-		productCta: BlogProductCta;
 	} = $props();
 </script>
 
-<aside class="mt-12 space-y-8 border-t border-border/70 pt-8" aria-label="Related links">
-	{#if relatedPosts.length > 0}
+{#if relatedPosts.length > 0}
+	<aside class="mt-12 border-t border-border/70 pt-8" aria-label="Related links">
 		<section>
 			<h2 class="mb-4 text-lg font-semibold tracking-tight">Related reading</h2>
 			<ul class="grid gap-3 sm:grid-cols-2">
@@ -32,17 +29,5 @@
 				{/each}
 			</ul>
 		</section>
-	{/if}
-
-	<section class="rounded-xl border border-border bg-muted/30 px-5 py-4">
-		<h2 class="text-sm font-semibold tracking-wide text-foreground uppercase">Keep practicing</h2>
-		<p class="mt-2 text-sm text-muted-foreground">{productCta.description}</p>
-		<a
-			href={resolve(productCta.href)}
-			class="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-primary underline-offset-4 hover:underline"
-		>
-			{productCta.label}
-			<ArrowRightIcon class="size-4" />
-		</a>
-	</section>
-</aside>
+	</aside>
+{/if}

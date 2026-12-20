@@ -1,5 +1,5 @@
 <script lang="ts">
-	import PublicPageHero from '#lib/components/marketing/public-page-hero.svelte';
+	import EditorialPage from '#lib/components/marketing/editorial-page.svelte';
 	import { resolve } from '$app/paths';
 </script>
 
@@ -23,13 +23,13 @@
 	<meta name="twitter:image" content="https://freeappractice.org/logo.png" />
 </svelte:head>
 
-<main id="main-content" class="flex-1 py-12">
-	<div class="mx-auto w-full max-w-3xl space-y-8 px-5 sm:px-8">
-		<PublicPageHero title="Privacy Policy" meta="Last Updated: December 17, 2026" />
-
-		<div class="prose prose-neutral dark:prose-invert max-w-none space-y-8 text-base leading-7">
+<EditorialPage title="Privacy Policy" meta="Last Updated: December 17, 2026">
+	<div class="mx-auto w-full max-w-3xl px-5 pt-10 sm:px-8 sm:pt-12">
+		<div
+			class="prose prose-neutral dark:prose-invert max-w-none space-y-10 text-base leading-8 [&_h2]:mt-0 [&_h2]:font-display [&_h2]:font-medium"
+		>
 			<section>
-				<h2 class="text-xl font-semibold">1. Introduction</h2>
+				<h2>1. Introduction</h2>
 				<p>
 					This Privacy Policy explains how Free AP Practice ("Service", "we", "us", or "our")
 					collects, uses, stores, and shares information when you use the website, account features,
@@ -40,7 +40,7 @@
 			</section>
 
 			<section>
-				<h2 class="text-xl font-semibold">2. Information We Collect</h2>
+				<h2>2. Information We Collect</h2>
 				<h3 class="text-lg font-medium">2.1 Information You Provide Directly</h3>
 				<ul class="list-disc space-y-1 pl-6">
 					<li>
@@ -147,7 +147,7 @@
 			</section>
 
 			<section>
-				<h2 class="text-xl font-semibold">3. How We Use Your Information</h2>
+				<h2>3. How We Use Your Information</h2>
 				<ul class="list-disc space-y-1 pl-6">
 					<li>
 						To create and serve practice questions, written-response grades, explanations, and tutor
@@ -169,7 +169,7 @@
 			</section>
 
 			<section>
-				<h2 class="text-xl font-semibold">4. Data Storage and Security</h2>
+				<h2>4. Data Storage and Security</h2>
 				<p>
 					We store account, practice, personalization, billing-mirror, and feature data in
 					Neon-hosted PostgreSQL. Generated question content and related assets may also be stored
@@ -181,7 +181,7 @@
 			</section>
 
 			<section>
-				<h2 class="text-xl font-semibold">5. Super AI and Tutor Memory</h2>
+				<h2>5. Super AI and Tutor Memory</h2>
 				<p>
 					Super’s Coach and study plans use your selected AP classes, target dates, study
 					availability, teaching-style preference, and scored practice patterns. We do not use these
@@ -205,7 +205,7 @@
 			</section>
 
 			<section>
-				<h2 class="text-xl font-semibold">6. Cookies and Local Storage</h2>
+				<h2>6. Cookies and Local Storage</h2>
 				<p>
 					We use HTTP-only session cookies to keep you signed in, plus first-party cookies for
 					onboarding, first-use hints, timezone, analytics consent, and sidebar state. Local storage
@@ -224,7 +224,7 @@
 			</section>
 
 			<section>
-				<h2 class="text-xl font-semibold">7. Optional Analytics and Monitoring</h2>
+				<h2>7. Optional Analytics and Monitoring</h2>
 				<p>
 					PostHog product analytics are off by default. A consent banner asks before detailed
 					PostHog tracking begins. We also use:
@@ -275,7 +275,7 @@
 			</section>
 
 			<section>
-				<h2 class="text-xl font-semibold">8. Third-Party Services and Sharing</h2>
+				<h2>8. Third-Party Services and Sharing</h2>
 				<ul class="list-disc space-y-1 pl-6">
 					<li>
 						<strong>OpenAI or an OpenAI-compatible provider:</strong> AI prompts, written responses, grading
@@ -286,12 +286,12 @@
 						and used
 					</li>
 					<li>
-						<strong>Neon-hosted PostgreSQL:</strong> database storage for accounts, practice,
-						shared practice sets, feature data, email-delivery metadata, and private bug reports
+						<strong>Neon-hosted PostgreSQL:</strong> database storage for accounts, practice, shared practice
+						sets, feature data, email-delivery metadata, and private bug reports
 					</li>
 					<li>
-						<strong>Resend:</strong> verification, password-reset, and account email
-						delivery; delivery status and webhook events may be mirrored in our database
+						<strong>Resend:</strong> verification, password-reset, and account email delivery; delivery
+						status and webhook events may be mirrored in our database
 					</li>
 					<li>
 						<strong>PostHog:</strong> optional product analytics, error tracking, and session replay
@@ -341,7 +341,7 @@
 			</section>
 
 			<section>
-				<h2 class="text-xl font-semibold">9. Retention and Deletion</h2>
+				<h2>9. Retention and Deletion</h2>
 				<p>
 					We retain information for as long as needed to provide the Service, maintain security,
 					resolve disputes, comply with law, and support legitimate operational needs. Current
@@ -378,17 +378,16 @@
 					progress, bookmarks, and written-response submissions while keeping your account. You can
 					request account deletion in Settings or by contacting us. Account deletion initiates
 					removal of app-owned account, profile, practice, personalization, billing-mirror,
-					study-plan, feedback, audit, and shared-practice records where
-					they are tied to your account; authentication records are handled by Better Auth, Stripe
-					subscriptions are canceled, and Mem0, PostHog person, and related cleanup jobs are queued
-					and retried when configured. Information held by third parties, backups, logs, email
-					providers, billing systems, or support records may persist under their own practices or
-					legal obligations.
+					study-plan, feedback, audit, and shared-practice records where they are tied to your
+					account; authentication records are handled by Better Auth, Stripe subscriptions are
+					canceled, and Mem0, PostHog person, and related cleanup jobs are queued and retried when
+					configured. Information held by third parties, backups, logs, email providers, billing
+					systems, or support records may persist under their own practices or legal obligations.
 				</p>
 			</section>
 
 			<section>
-				<h2 class="text-xl font-semibold">10. Your Rights and Choices</h2>
+				<h2>10. Your Rights and Choices</h2>
 				<p>
 					Depending on your location, you may have rights to access, correct, delete, or receive a
 					copy of personal information, and to object to or limit certain processing. You can change
@@ -405,7 +404,7 @@
 			</section>
 
 			<section>
-				<h2 class="text-xl font-semibold">11. Children’s Privacy</h2>
+				<h2>11. Children’s Privacy</h2>
 				<p>
 					The Service is intended for students aged 13 and older and is not directed to children
 					under 13. Do not create an account or submit personal information if you are under 13. We
@@ -416,7 +415,7 @@
 			</section>
 
 			<section>
-				<h2 class="text-xl font-semibold">12. International Transfers</h2>
+				<h2>12. International Transfers</h2>
 				<p>
 					Your information may be processed in the United States or other countries where we or our
 					service providers operate. Where required, we take steps intended to protect the
@@ -425,7 +424,7 @@
 			</section>
 
 			<section>
-				<h2 class="text-xl font-semibold">13. Changes to This Privacy Policy</h2>
+				<h2>13. Changes to This Privacy Policy</h2>
 				<p>
 					We may update this Privacy Policy from time to time. Changes will be posted on this page
 					with a revised "Last Updated" date. Where required, we will provide additional notice.
@@ -435,7 +434,7 @@
 			</section>
 
 			<section>
-				<h2 class="text-xl font-semibold">14. Contact Us</h2>
+				<h2>14. Contact Us</h2>
 				<p>
 					For questions about this policy or to exercise your privacy rights, contact us at:<br />
 					Operator: <strong>Ajay Saravanan</strong><br />
@@ -455,4 +454,4 @@
 			</section>
 		</div>
 	</div>
-</main>
+</EditorialPage>

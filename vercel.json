@@ -12,6 +12,8 @@
 		}
 	],
 	"redirects": [
+		{ "source": "/super", "destination": "/", "statusCode": 301 },
+		{ "source": "/pricing", "destination": "/", "statusCode": 301 },
 		{
 			"source": "/practice",
 			"destination": "/practice-tests",

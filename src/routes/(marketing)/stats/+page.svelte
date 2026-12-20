@@ -1,8 +1,8 @@
 <script lang="ts">
+	import BackToHome from '#lib/components/layout/back-to-home.svelte';
+	import EditorialPage from '#lib/components/marketing/editorial-page.svelte';
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
-	import PublicPageHero from '#lib/components/marketing/public-page-hero.svelte';
-	import BackToHome from '#lib/components/layout/back-to-home.svelte';
 	import { getCoursePracticePageByCourse } from '#lib/catalog/practice-pages.js';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import * as Table from '#lib/components/ui/table/index.js';
@@ -94,32 +94,30 @@
 	<meta name="twitter:image" content="https://freeappractice.org/logo.png" />
 </svelte:head>
 
-<main id="main-content" class="flex-1 py-12">
-	<div class="mx-auto w-full max-w-6xl space-y-10 px-5 sm:px-8">
-		<BackToHome />
-
-		<PublicPageHero
-			title="Question Generation Stats"
-			description="Real-time data on questions generated per AP class and unit."
-		/>
-
+<EditorialPage
+	title="Question Generation Stats"
+	description="Real-time data on questions generated per AP class and unit."
+>
+	<div class="mx-auto w-full max-w-6xl space-y-12 px-5 pt-12 sm:px-8">
 		{#if loading}
 			<!-- Overview Cards Skeleton -->
 			<section>
-				<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-					<Card.Root class="p-5">
+				<div
+					class="grid grid-cols-1 gap-px overflow-hidden rounded-2xl border bg-border min-[400px]:grid-cols-2 lg:grid-cols-4"
+				>
+					<Card.Root class="gap-2 rounded-none p-4 shadow-none ring-0 sm:p-6">
 						<Skeleton.Root class="mb-2 h-4 w-24" />
 						<Skeleton.Root class="h-8 w-32" />
 					</Card.Root>
-					<Card.Root class="p-5">
+					<Card.Root class="gap-2 rounded-none p-4 shadow-none ring-0 sm:p-6">
 						<Skeleton.Root class="mb-2 h-4 w-28" />
 						<Skeleton.Root class="h-8 w-20" />
 					</Card.Root>
-					<Card.Root class="p-5">
+					<Card.Root class="gap-2 rounded-none p-4 shadow-none ring-0 sm:p-6">
 						<Skeleton.Root class="mb-2 h-4 w-20" />
 						<Skeleton.Root class="h-8 w-16" />
 					</Card.Root>
-					<Card.Root class="p-5">
+					<Card.Root class="gap-2 rounded-none p-4 shadow-none ring-0 sm:p-6">
 						<Skeleton.Root class="mb-2 h-4 w-24" />
 						<Skeleton.Root class="h-8 w-16" />
 					</Card.Root>
@@ -128,7 +126,9 @@
 
 			<!-- By AP Class Skeleton -->
 			<section>
-				<h2 class="mb-4 text-2xl font-semibold">Questions by AP Class</h2>
+				<h2 class="mb-4 font-display text-2xl font-medium tracking-tight sm:text-3xl">
+					Questions by AP Class
+				</h2>
 				<Card.Root>
 					<div class="space-y-3 p-4">
 						<!-- eslint-disable-next-line svelte/require-each-key -->
@@ -146,7 +146,9 @@
 
 			<!-- By Unit Skeleton -->
 			<section>
-				<h2 class="mb-4 text-2xl font-semibold">Top Units (All Classes)</h2>
+				<h2 class="mb-4 font-display text-2xl font-medium tracking-tight sm:text-3xl">
+					Top Units (All Classes)
+				</h2>
 				<Card.Root>
 					<div class="space-y-3 p-4">
 						<!-- eslint-disable-next-line svelte/require-each-key -->
@@ -168,29 +170,41 @@
 		{:else}
 			<!-- Overview Cards -->
 			<section>
-				<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-					<Card.Root class="p-5">
+				<div
+					class="grid grid-cols-1 gap-px overflow-hidden rounded-2xl border bg-border min-[400px]:grid-cols-2 lg:grid-cols-4"
+				>
+					<Card.Root class="gap-2 rounded-none p-4 shadow-none ring-0 sm:p-6">
 						<div class="text-sm text-muted-foreground">Total Questions</div>
-						<div class="text-3xl font-bold">{totalGenerated.toLocaleString()}</div>
+						<div class="font-display text-3xl font-medium tracking-tight tabular-nums">
+							{totalGenerated.toLocaleString()}
+						</div>
 					</Card.Root>
-					<Card.Root class="p-5">
+					<Card.Root class="gap-2 rounded-none p-4 shadow-none ring-0 sm:p-6">
 						<div class="text-sm text-muted-foreground">Total Characters</div>
-						<div class="text-3xl font-bold">{(totalChars / 1000).toFixed(1)}K</div>
+						<div class="font-display text-3xl font-medium tracking-tight tabular-nums">
+							{(totalChars / 1000).toFixed(1)}K
+						</div>
 					</Card.Root>
-					<Card.Root class="p-5">
+					<Card.Root class="gap-2 rounded-none p-4 shadow-none ring-0 sm:p-6">
 						<div class="text-sm text-muted-foreground">AP Classes</div>
-						<div class="text-3xl font-bold">{courseesCount}</div>
+						<div class="font-display text-3xl font-medium tracking-tight tabular-nums">
+							{courseesCount}
+						</div>
 					</Card.Root>
-					<Card.Root class="p-5">
+					<Card.Root class="gap-2 rounded-none p-4 shadow-none ring-0 sm:p-6">
 						<div class="text-sm text-muted-foreground">Unique Units</div>
-						<div class="text-3xl font-bold">{unitsCount}</div>
+						<div class="font-display text-3xl font-medium tracking-tight tabular-nums">
+							{unitsCount}
+						</div>
 					</Card.Root>
 				</div>
 			</section>
 
 			<!-- By AP Class -->
 			<section>
-				<h2 class="mb-4 text-2xl font-semibold">Questions by AP Class</h2>
+				<h2 class="mb-4 font-display text-2xl font-medium tracking-tight sm:text-3xl">
+					Questions by AP Class
+				</h2>
 				<Card.Root>
 					<div class="overflow-x-auto">
 						<Table.Root>
@@ -238,7 +252,9 @@
 
 			<!-- By Unit (Global) -->
 			<section>
-				<h2 class="mb-4 text-2xl font-semibold">Top Units (All Classes)</h2>
+				<h2 class="mb-4 font-display text-2xl font-medium tracking-tight sm:text-3xl">
+					Top Units (All Classes)
+				</h2>
 				<Card.Root>
 					<div class="overflow-x-auto">
 						<Table.Root>
@@ -262,4 +278,5 @@
 			</section>
 		{/if}
 	</div>
-</main>
+	<div class="mt-10 text-center"><BackToHome /></div>
+</EditorialPage>

@@ -1,28 +1,15 @@
 <script lang="ts">
 	import PricingCards from '#lib/components/marketing/pricing-cards.svelte';
 	import SectionIntro from '#lib/components/marketing/section-intro.svelte';
-
-	let { asPage = false }: { asPage?: boolean } = $props();
 </script>
 
-<section
-	class="mx-auto w-full max-w-7xl space-y-10"
-	aria-labelledby="pricing-section-heading"
->
-	<SectionIntro
-		id="pricing-section-heading"
-		headingLevel={asPage ? 'h1' : 'h2'}
-		titleClass="font-display leading-tight font-medium tracking-tight text-balance {asPage
-			? 'text-4xl sm:text-5xl'
-			: 'text-3xl sm:text-4xl'}"
-	>
+<section class="mx-auto w-full max-w-7xl space-y-10" aria-labelledby="pricing-section-heading">
+	<SectionIntro id="pricing-section-heading">
 		{#snippet title()}
 			Free practice and tutoring.
 		{/snippet}
 		{#snippet description()}
-			<p>
-				Get help with every practice question for free.
-			</p>
+			<p>Get help with every practice question for free.</p>
 		{/snippet}
 	</SectionIntro>
 

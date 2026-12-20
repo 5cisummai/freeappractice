@@ -1,4 +1,5 @@
 <script lang="ts">
+	import EditorialPage from '#lib/components/marketing/editorial-page.svelte';
 	import BlogPostCard from '#lib/components/blog/blog-post-card.svelte';
 	import type { PageData } from './$types';
 
@@ -32,27 +33,17 @@
 	<meta name="twitter:image" content="https://freeappractice.org/logo.png" />
 </svelte:head>
 
-<main id="main-content" class="flex-1">
-	<div class="mx-auto w-full max-w-6xl px-5 py-14 sm:px-8 sm:py-20">
-		<header class="max-w-2xl space-y-4">
-			<h1
-				class="font-display text-4xl leading-[1.12] font-medium tracking-tight text-balance sm:text-5xl"
-			>
-				Our Blog
-			</h1>
-
-			<p class="text-base leading-8 text-muted-foreground sm:text-lg">
-				Expand your knowledge with hand-picked guides on course planning, summer study, and
-				evidence-backed exam prep.
-			</p>
-		</header>
-
+<EditorialPage
+	title="Our Blog"
+	description="Expand your knowledge with hand-picked guides on course planning, summer study, and evidence-backed exam prep."
+>
+	<div class="mx-auto w-full max-w-6xl px-5 pt-12 sm:px-8 lg:pt-16">
 		{#if data.posts.length === 0}
-			<div class="mt-12 rounded-2xl border border-border bg-card px-8 py-16 text-center">
+			<div class="rounded-2xl border border-border bg-card px-8 py-16 text-center">
 				<p class="text-muted-foreground">No posts yet — check back soon!</p>
 			</div>
 		{:else}
-			<ul class="mt-12 grid list-none grid-cols-1 gap-6 p-0 md:grid-cols-2 lg:grid-cols-3 lg:gap-8">
+			<ul class="grid list-none grid-cols-1 gap-6 p-0 md:grid-cols-2 lg:grid-cols-3 lg:gap-8">
 				{#each data.posts as post (post.id)}
 					<li class="min-h-0">
 						<BlogPostCard
@@ -69,4 +60,4 @@
 			</ul>
 		{/if}
 	</div>
-</main>
+</EditorialPage>

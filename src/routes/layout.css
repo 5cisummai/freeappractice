@@ -1,9 +1,5 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
-@import '@fontsource/open-runde/400.css';
-@import '@fontsource/open-runde/500.css';
-@import '@fontsource/open-runde/600.css';
-@import '@fontsource/open-runde/700.css';
 @import '@fontsource-variable/dm-sans/wght.css';
 @import '@fontsource/noto-serif/400.css';
 @import '@fontsource/noto-serif/400-italic.css';
@@ -12,6 +8,13 @@
 @import 'shadcn-svelte/tailwind.css';
 
 @custom-variant dark (&:is(.dark *));
+
+@font-face {
+	font-family: 'Timeless Sans';
+	src: url('/TimelessSansVF.woff2') format('woff2');
+	font-weight: 100 900;
+	font-display: swap;
+}
 
 :root {
 	--radius: 0.625rem;
@@ -91,7 +94,7 @@
 }
 
 @theme inline {
-	--font-sans: 'Open Runde', sans-serif;
+	--font-sans: 'Timeless Sans', sans-serif;
 	--font-display: 'DM Sans Variable', sans-serif;
 	--font-serif: 'Noto Serif', ui-serif, Georgia, serif;
 	--color-sidebar-ring: var(--sidebar-ring);
@@ -143,6 +146,20 @@
 	--animate-shine: shine var(--duration) infinite linear;
 	--animate-shimmer: shimmer var(--shimmer-duration, 2s) linear infinite;
 	--animate-tutor-caret-blink: tutor-caret-blink 1s steps(1, end) infinite;
+	--animate-subject-list: subject-list 450ms linear(0, 0.47, 0.89, 1.08, 1.1, 1.04, 0.99, 0.99, 1)
+		both;
+
+	@keyframes subject-list {
+		from {
+			opacity: 0;
+			scale: 0.85;
+		}
+		to {
+			opacity: 1;
+			scale: 1;
+		}
+	}
+
 	@keyframes aurora {
 		0% {
 			background-position: 0% 50%;
@@ -623,6 +640,24 @@
 	30% {
 		transform: translateY(-3px);
 		opacity: 1;
+	}
+}
+
+@keyframes practice-write {
+	from {
+		clip-path: inset(-25% 100% -25% -10%);
+	}
+	to {
+		clip-path: inset(-25% -10%);
+	}
+}
+
+@keyframes practice-draw {
+	from {
+		stroke-dashoffset: 1;
+	}
+	to {
+		stroke-dashoffset: 0;
 	}
 }
 

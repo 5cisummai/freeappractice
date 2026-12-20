@@ -5,14 +5,8 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import ThemeToggle from '#lib/components/layout/theme-toggle.svelte';
 	import * as NavigationMenu from '#lib/components/ui/navigation-menu/index.js';
-	import {
-		topbarAuthItems,
-		topbarNavItems,
-		topbarPricingItem,
-		topbarResourceItems
-	} from '#lib/site-nav.js';
+	import { topbarAuthItems, topbarNavItems, topbarResourceItems } from '#lib/site-nav.js';
 
-	let { showPricing = true }: { showPricing?: boolean } = $props();
 	let mobileOpen = $state(false);
 </script>
 
@@ -67,17 +61,6 @@
 							</ul>
 						</NavigationMenu.Content>
 					</NavigationMenu.Item>
-
-					{#if showPricing}
-						<NavigationMenu.Item>
-							<NavigationMenu.Link
-								href={resolve(topbarPricingItem.href)}
-								class="font-medium text-foreground hover:text-foreground"
-							>
-								{topbarPricingItem.label}
-							</NavigationMenu.Link>
-						</NavigationMenu.Item>
-					{/if}
 				</NavigationMenu.List>
 			</NavigationMenu.Root>
 		</nav>
@@ -136,14 +119,6 @@
 							{item.label}
 						</a>
 					{/each}
-					{#if showPricing}
-						<a
-							href={resolve(topbarPricingItem.href)}
-							class="rounded-md px-2 py-2.5 font-medium text-foreground transition-colors hover:bg-muted hover:text-primary"
-						>
-							{topbarPricingItem.label}
-						</a>
-					{/if}
 				</div>
 
 				<div class="mt-3 grid grid-cols-2 gap-2 pt-3">

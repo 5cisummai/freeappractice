@@ -1,9 +1,10 @@
 <script lang="ts">
+	import * as Card from '#lib/components/ui/card/index.js';
+	import MailIcon from '@tabler/icons-svelte/icons/mail-filled';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
 	import { onMount } from 'svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
-	import * as Card from '#lib/components/ui/card/index.js';
 	import { requestVerificationEmail } from '#lib/auth/request-verification-email.js';
 	import { safeAppPath } from '#lib/auth/urls.js';
 	import {
@@ -130,8 +131,13 @@
 
 <Card.Root>
 	<Card.Header class="text-center">
-		<Card.Title class="text-xl">Check your email</Card.Title>
-		<Card.Description>
+		<MailIcon class="mx-auto" />
+		<Card.Title
+			><h1>
+				{deliveryStatus === 'failed' ? 'Email delivery failed' : 'Check your email'}
+			</h1></Card.Title
+		>
+		<Card.Description class="wrap-anywhere">
 			{#if deliveryStatus === 'failed'}
 				Your account was created, but the verification email could not be sent.
 			{:else if deliveryStatus === 'pending' && activeDeliveryId}
@@ -195,5 +201,5 @@
 				class="text-sm underline underline-offset-4">Back to sign in</a
 			>
 		</div>
-	</Card.Content>
-</Card.Root>
+	</Card.Content></Card.Root
+>

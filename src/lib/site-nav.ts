@@ -8,7 +8,6 @@ type SiteNavItem = {
 		| 'stats'
 		| 'about'
 		| 'changelog'
-		| 'pricing'
 		| 'privacy'
 		| 'terms'
 		| 'login'
@@ -41,8 +40,6 @@ export const topbarResourceItems = [
 		description: 'See practice activity and progress.'
 	}
 ] satisfies Array<SiteNavItem & { description: string }>;
-
-export const topbarPricingItem: SiteNavItem = { href: 'pricing', label: 'Pricing' };
 
 export const topbarAuthItems: SiteNavItem[] = [
 	{ href: 'login', label: 'Sign in' },

@@ -39,7 +39,7 @@ describe('request policy', () => {
 		expect(shouldSkipSessionLookup('GET', '/practice/ap-biology')).toBe(true);
 		expect(shouldSkipSessionLookup('GET', '/blog')).toBe(true);
 		expect(shouldSkipSessionLookup('GET', '/blog/ap-biology-tips')).toBe(true);
-		expect(shouldSkipSessionLookup('GET', '/pricing')).toBe(true);
+		expect(shouldSkipSessionLookup('GET', '/subjects')).toBe(true);
 		expect(shouldSkipSessionLookup('GET', '/app')).toBe(false);
 		expect(shouldSkipSessionLookup('GET', '/login')).toBe(false);
 	});

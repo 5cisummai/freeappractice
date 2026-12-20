@@ -377,9 +377,41 @@
 		<Button
 			onclick={onGenerate}
 			disabled={!selectedCourse || generateDisabled}
-			class="h-9 shrink-0 px-4 text-sm"
+			class="relative h-9 shrink-0 px-4 text-sm"
 		>
 			{generateLabel}
+			{#if generateLabel === 'Start practice'}
+				<span
+					aria-hidden="true"
+					class="pointer-events-none absolute top-full right-1/2 z-10 mt-1 hidden w-max translate-x-32 items-end text-3xl sm:translate-x-24 font-bold text-primary sm:text-4xl lg:right-0 lg:translate-x-0 lg:text-5xl [#practice[data-show-hint=true]_&]:flex"
+				>
+					<span class="-rotate-6 [font-family:Caveat,cursive] motion-safe:animate-[practice-write_700ms_ease-in-out_both]">Try it out</span>
+					<svg
+						class="size-24! sm:size-28! lg:size-36!"
+						viewBox="0 0 144 144"
+						fill="none"
+						stroke="currentColor"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+					>
+						<path
+							pathLength="1"
+							class="motion-safe:[stroke-dasharray:1] motion-safe:animate-[practice-draw_750ms_ease-in-out_650ms_both]"
+							stroke-width="5"
+							d="M6 124C47 128 93 104 84 80C76 59 45 77 62 91C83 109 131 65 105 8" />
+						<path
+							pathLength="1"
+							class="motion-safe:[stroke-dasharray:1] motion-safe:animate-[practice-draw_240ms_ease-in-out_1400ms_both]"
+							stroke-width="4.5"
+							d="M90 42Q96 22 105 7Q117 17 132 29" />
+						<path
+							pathLength="1"
+							class="motion-safe:[stroke-dasharray:1] motion-safe:animate-[practice-draw_280ms_ease-in-out_1580ms_both]"
+							stroke-width="1.8"
+							d="M12 128Q51 129 78 102M114 60Q120 36 104 9L93 38M106 10L128 30" />
+					</svg>
+				</span>
+			{/if}
 		</Button>
 		<Popover.Root bind:open={optionsOpen}>
 			<Popover.Trigger>

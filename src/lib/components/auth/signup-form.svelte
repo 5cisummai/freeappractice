@@ -1,7 +1,7 @@
 <script lang="ts">
+	import * as Card from '#lib/components/ui/card/index.js';
 	import { cn } from '#lib/utils.js';
 	import { Button } from '#lib/components/ui/button/index.js';
-	import * as Card from '#lib/components/ui/card/index.js';
 	import * as Field from '#lib/components/ui/field/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import type { HTMLAttributes } from 'svelte/elements';
@@ -142,14 +142,16 @@
 	}
 </script>
 
-<div class={cn('flex flex-col gap-6', className)} {...restProps}>
+<div class={cn('w-full', className)} {...restProps}>
 	<Card.Root>
 		<Card.Header class="text-center">
-			<Card.Title class="text-xl">Create your account</Card.Title>
-			<Card.Description>Start practicing AP questions for free</Card.Description>
+			<Card.Title><h1>Create your account</h1></Card.Title>
+			<Card.Description class="wrap-anywhere">
+				Save your progress and review missed questions.
+			</Card.Description>
 		</Card.Header>
-		<Card.Content>
-			<form onsubmit={handleSubmit}>
+		<Card.Content
+			><form onsubmit={handleSubmit}>
 				<Field.Group>
 					<Field.Field>
 						<Button
@@ -163,13 +165,13 @@
 						</Button>
 					</Field.Field>
 					<Field.Separator class="*:data-[slot=field-separator-content]:bg-card">
-						Or continue with email
+						or use your email
 					</Field.Separator>
 					{#if errorMessage}
 						<p role="alert" class="text-center text-sm text-destructive">{errorMessage}</p>
 					{/if}
 					<Field.Field>
-						<Field.Label for="name">Full Name</Field.Label>
+						<Field.Label for="name">Full name</Field.Label>
 						<Input
 							id="name"
 							type="text"
@@ -185,14 +187,14 @@
 						<Input
 							id="email"
 							type="email"
-							placeholder="m@example.com"
+							placeholder="you@example.com"
 							required
 							bind:value={email}
 							autocomplete="email"
 						/>
 					</Field.Field>
 					<Field.Field>
-						<div class="grid grid-cols-2 gap-4">
+						<div class="grid gap-4 sm:grid-cols-2">
 							<Field.Field>
 								<Field.Label for="password">Password</Field.Label>
 								<Input
@@ -204,7 +206,7 @@
 								/>
 							</Field.Field>
 							<Field.Field>
-								<Field.Label for="confirm-password">Confirm Password</Field.Label>
+								<Field.Label for="confirm-password">Confirm password</Field.Label>
 								<Input
 									id="confirm-password"
 									type="password"
@@ -220,7 +222,7 @@
 					</Field.Field>
 					<Field.Field>
 						<Button type="submit" disabled={loading}>
-							{loading ? 'Creating account...' : 'Create Account'}
+							{loading ? 'Creating account...' : 'Create account'}
 						</Button>
 						<Field.Description class="text-center">
 							Already have an account?
@@ -232,18 +234,18 @@
 						</Field.Description>
 					</Field.Field>
 				</Field.Group>
-			</form>
-		</Card.Content>
-	</Card.Root>
-	<Field.Description class="px-6 text-center">
-		By continuing, you agree to our
+			</form></Card.Content
+		>
+		<Card.Footer>
+			<Field.Description class="text-center text-balance">
+				By continuing, you agree to our
 
-		<a href={resolve('terms')} class="underline underline-offset-4">Terms of Service</a>
+				<a href={resolve('terms')} class="underline underline-offset-4">Terms of Service</a>
 
-		and
+				and
 
-		<a href={resolve('privacy')} class="underline underline-offset-4">Privacy Policy</a>
-
-		.
-	</Field.Description>
+				<a href={resolve('privacy')} class="underline underline-offset-4">Privacy Policy</a>.
+			</Field.Description>
+		</Card.Footer></Card.Root
+	>
 </div>

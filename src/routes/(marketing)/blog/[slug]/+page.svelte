@@ -1,4 +1,5 @@
 <script lang="ts">
+	import EditorialPage from '#lib/components/marketing/editorial-page.svelte';
 	import 'highlight.js/styles/rose-pine-dawn.min.css';
 	import PublicPageHero from '#lib/components/marketing/public-page-hero.svelte';
 	import BlogRelatedLinks from '#lib/components/blog/blog-related-links.svelte';
@@ -38,59 +39,57 @@
 	/>
 </svelte:head>
 
-<div class="flex min-h-screen flex-col bg-background text-foreground">
-	<main id="main-content" class="flex-1">
-		<div class="mx-auto w-full max-w-3xl px-5 py-12 sm:px-8 lg:py-16">
-			<article class="w-full min-w-0">
-				<Button variant="ghost" href={resolve('blog')} class="mb-8"
-					><ArrowLeftIcon class="size-4" />All posts</Button
-				>
+<EditorialPage>
+	<div class="mx-auto w-full max-w-3xl px-5 pt-10 sm:px-8 lg:pt-12">
+		<article class="w-full min-w-0">
+			<Button variant="ghost" href={resolve('blog')} class="mb-10 border-b border-border/60 pb-8"
+				><ArrowLeftIcon class="size-4" />All posts</Button
+			>
 
-				{#if data.post.coverImage}
-					<img
-						src={data.post.coverImage}
-						alt={data.post.title}
-						class="mb-8 h-64 w-full rounded-xl object-cover sm:h-80"
-					/>
-				{/if}
-
-				<PublicPageHero
-					align="start"
-					class="mb-8"
-					title={data.post.title}
-					description={data.post.excerpt}
-					meta={formatBlogDate(data.post.publishedAt ?? data.post.createdAt)}
+			{#if data.post.coverImage}
+				<img
+					src={data.post.coverImage}
+					alt={data.post.title}
+					class="mb-8 h-64 w-full rounded-2xl object-cover sm:h-80"
 				/>
+			{/if}
 
-				<!-- Text is pre sanitized from the server and only the article is in the serif font because it look better I guess -->
-				<div class="prose">
-					<!-- eslint-disable-next-line svelte/no-at-html-tags -->
-					{@html data.htmlContent}
-				</div>
+			<PublicPageHero
+				align="start"
+				class="mb-10 border-b border-border/60 pb-8"
+				title={data.post.title}
+				description={data.post.excerpt}
+				meta={formatBlogDate(data.post.publishedAt ?? data.post.createdAt)}
+			/>
 
-				<BlogRelatedLinks relatedPosts={data.relatedPosts} productCta={data.productCta} />
+			<!-- Text is pre sanitized from the server and only the article is in the serif font because it look better I guess -->
+			<div class="prose [&_h2]:font-display [&_h2]:font-medium">
+				<!-- eslint-disable-next-line svelte/no-at-html-tags -->
+				{@html data.htmlContent}
+			</div>
 
-				<div class="mt-8 border-t border-border/70 pt-8">
-					<a
-						href={resolve('blog')}
-						class="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
+			<BlogRelatedLinks relatedPosts={data.relatedPosts} />
+
+			<div class="mt-8 border-t border-border/70 pt-8">
+				<a
+					href={resolve('blog')}
+					class="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
+				>
+					<svg
+						xmlns="http://www.w3.org/2000/svg"
+						class="h-4 w-4"
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg
 					>
-						<svg
-							xmlns="http://www.w3.org/2000/svg"
-							class="h-4 w-4"
-							viewBox="0 0 24 24"
-							fill="none"
-							stroke="currentColor"
-							stroke-width="2"
-							stroke-linecap="round"
-							stroke-linejoin="round"
-							aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg
-						>
 
-						Back to Blog
-					</a>
-				</div>
-			</article>
-		</div>
-	</main>
-</div>
+					Back to Blog
+				</a>
+			</div>
+		</article>
+	</div>
+</EditorialPage>

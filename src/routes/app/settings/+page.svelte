@@ -509,7 +509,7 @@
 								{claimingFreeBeta ? 'Claiming…' : 'Claim free Super'}
 							</Button>
 						{:else if data.planAccess.plan !== 'super' && !data.billing?.billingIssue}
-							<Button type="button" variant="outline" size="sm" href={resolve('pricing')}
+							<Button type="button" variant="outline" size="sm" href={resolve('app/super/setup')}
 								>Upgrade</Button
 							>
 						{/if}

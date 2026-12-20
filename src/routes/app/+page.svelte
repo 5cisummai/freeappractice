@@ -344,7 +344,7 @@
 	{#if courseCards.length > 0 && recommendation}
 		{#if planAccess?.plan !== 'super'}
 			<a
-				href={resolve('pricing')}
+				href={resolve('app/super/setup')}
 				class="flex items-center justify-between gap-3 rounded-2xl border border-primary/25 bg-primary/5 px-5 py-4 text-sm transition-colors hover:bg-primary/10"
 			>
 				<span><span class="font-medium">Super:</span> Tutor memory and saved study plans.</span>
@@ -430,7 +430,7 @@
 	{:else}
 		{#if planAccess?.plan !== 'super'}
 			<a
-				href={resolve('pricing')}
+				href={resolve('app/super/setup')}
 				class="flex items-center justify-between gap-3 rounded-2xl border border-primary/25 bg-primary/5 px-5 py-4 text-sm transition-colors hover:bg-primary/10"
 			>
 				<span><span class="font-medium">Super:</span> Tutor memory and saved study plans.</span>

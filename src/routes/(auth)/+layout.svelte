@@ -1,24 +1,29 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import ThemeToggle from '#lib/components/layout/theme-toggle.svelte';
+	import DitheredBackground from '#lib/components/marketing/dithered-background.svelte';
+	import HomeSectionDivider from '#lib/components/marketing/home-section-divider.svelte';
 
 	let { children } = $props();
 </script>
 
-<div class="relative min-h-svh">
-	<div class="fixed top-4 right-4 z-50 sm:top-6 sm:right-6 md:right-10">
+<div class="flex min-h-svh flex-col bg-background">
+	<header
+		class="mx-auto flex h-16 w-full max-w-7xl items-center justify-between px-5 sm:h-18 sm:px-8"
+	>
+		<a href={resolve('/')} class="flex items-center gap-3 font-semibold tracking-tight">
+			<img src="/logo.png" alt="" class="size-7 rounded-sm" />
+			Free AP Practice
+		</a>
 		<ThemeToggle />
-	</div>
-
+	</header>
+	<HomeSectionDivider />
 	<main
 		id="main-content"
-		class="bg flex min-h-svh flex-col items-center justify-center gap-6 p-6 md:p-10"
+		class="relative isolate mx-auto flex w-[calc(100%-6px)] max-w-7xl flex-1 items-center justify-center border-x border-border/40 bg-[url('/auth-bg.webp')] bg-size-[100%_100%] bg-center bg-no-repeat px-3 py-6 sm:px-8 sm:py-12 dark:bg-slate-950/80 dark:bg-blend-multiply"
 	>
-		<div class="flex w-full max-w-sm flex-col gap-6">
-			<a href={resolve('/')} class="flex items-center gap-2 self-center font-medium">
-				<img src="/logo.png" alt="Free AP Practice" class="size-6 rounded-sm" />
-				Free AP Practice
-			</a>
+		<DitheredBackground image="/auth-bg.webp" />
+		<div class="w-full max-w-sm">
 			{@render children()}
 		</div>
 	</main>

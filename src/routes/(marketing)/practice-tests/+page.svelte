@@ -1,11 +1,9 @@
 <script lang="ts">
-	import ArrowRightIcon from '@tabler/icons-svelte/icons/arrow-right';
+	import EditorialPage from '#lib/components/marketing/editorial-page.svelte';
+	import CourseDirectory from '#lib/components/practice/course-directory.svelte';
 	import BookOpenCheckIcon from '@tabler/icons-svelte/icons/book-filled';
 	import ExternalLinkIcon from '@tabler/icons-svelte/icons/external-link-filled';
-	import { resolve } from '$app/paths';
 	import { getSubjectsBrowsePracticePages } from '#lib/catalog/practice-pages.js';
-	import { Badge } from '#lib/components/ui/badge/index.js';
-	import { HERO_BADGE_CLASS } from '#lib/components/marketing/hero-badge.js';
 
 	const subjects = getSubjectsBrowsePracticePages();
 
@@ -85,76 +83,12 @@
 	{@html jsonLdMarkup}
 </svelte:head>
 
-<main id="main-content" class="flex-1">
-	<div class="mx-auto w-full max-w-6xl px-5 py-12 sm:px-8 sm:py-16">
-		<section class="mx-auto max-w-3xl text-center">
-			<Badge variant="outline" class="mb-4 {HERO_BADGE_CLASS}">Full-length ones coming soon</Badge>
-			<h1
-				class="font-display text-4xl leading-[1.1] font-medium tracking-tight text-balance sm:text-5xl lg:text-6xl"
-			>
-				AP Practice Tests by Course and Unit
-			</h1>
-
-			<p class="mx-auto mt-5 max-w-2xl text-base leading-8 text-muted-foreground sm:text-lg">
-				Free AP practice tests for every unit of Bio, Calc AB/BC, APUSH, Chem, Lang, Psych and 20
-				more. Unlimited AP-style questions with explanations.
-			</p>
-			<div class="mt-8 flex flex-wrap justify-center gap-3">
-				<a
-					href={resolve('subjects')}
-					class="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90"
-				>
-					Browse all AP subjects
-					<ArrowRightIcon class="size-4" />
-				</a>
-				<a
-					href="#courses"
-					class="inline-flex items-center gap-2 rounded-full border border-border px-5 py-3 text-sm font-semibold text-foreground transition-colors hover:bg-muted"
-				>
-					Choose a course
-				</a>
-			</div>
-		</section>
-
-		<section id="courses" class="mt-16 scroll-mt-8 sm:mt-20" aria-labelledby="courses-heading">
-			<div class="mb-6 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-				<div>
-					<h2 id="courses-heading" class="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">
-						Choose an AP course
-					</h2>
-				</div>
-				<p class="max-w-md text-sm leading-6 text-muted-foreground sm:text-right">
-					Every course hub below opens a working practice session with unit and mixed-unit options.
-				</p>
-			</div>
-
-			<div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-				{#each subjects as subject (subject.slug)}
-					<article
-						class="group flex flex-col rounded-2xl border border-border bg-card p-5 transition-colors hover:border-primary/40 hover:bg-muted/20"
-					>
-						<a
-							href={resolve(`practice/${subject.slug}`)}
-							class="flex items-start justify-between gap-4"
-						>
-							<div>
-								<h3 class="text-lg font-semibold tracking-tight group-hover:text-primary">
-									{subject.course} Practice Test
-								</h3>
-								<p class="mt-2 text-sm leading-6 text-muted-foreground">
-									Test yourself with AP-style multiple-choice questions across the {subject.course}
-									curriculum.
-								</p>
-							</div>
-							<ArrowRightIcon
-								class="mt-1 size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary"
-							/>
-						</a>
-					</article>
-				{/each}
-			</div>
-		</section>
-
+<EditorialPage
+	title="AP Practice Tests by Course and Unit"
+	description="Build an untimed practice session with free AP-style questions and instant explanations. Choose a course or jump straight to a unit."
+>
+	<CourseDirectory />
+	<div class="px-5 sm:px-8">
 		<section
 			class="mx-auto mt-16 max-w-3xl rounded-2xl border border-primary/20 bg-primary/5 p-6 sm:mt-20 sm:p-8"
 		>
@@ -201,4 +135,4 @@
 			</p>
 		</article>
 	</div>
-</main>
+</EditorialPage>

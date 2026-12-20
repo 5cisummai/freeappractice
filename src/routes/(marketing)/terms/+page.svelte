@@ -1,5 +1,5 @@
 <script lang="ts">
-	import PublicPageHero from '#lib/components/marketing/public-page-hero.svelte';
+	import EditorialPage from '#lib/components/marketing/editorial-page.svelte';
 	import { resolve } from '$app/paths';
 
 	let { data } = $props();
@@ -25,13 +25,13 @@
 	<meta name="twitter:image" content="https://freeappractice.org/logo.png" />
 </svelte:head>
 
-<main id="main-content" class="flex-1 py-12">
-	<div class="mx-auto w-full max-w-3xl space-y-8 px-5 sm:px-8">
-		<PublicPageHero title="Terms of Service" meta="Last Updated: November 19, 2026" />
-
-		<div class="prose prose-neutral dark:prose-invert max-w-none space-y-6 text-base leading-7">
+<EditorialPage title="Terms of Service" meta="Last Updated: November 19, 2026">
+	<div class="mx-auto w-full max-w-3xl px-5 pt-10 sm:px-8 sm:pt-12">
+		<div
+			class="prose prose-neutral dark:prose-invert max-w-none space-y-10 text-base leading-8 [&_h2]:mt-0 [&_h2]:font-display [&_h2]:font-medium"
+		>
 			<section>
-				<h2 class="text-xl font-semibold">1. Agreement to Terms</h2>
+				<h2>1. Agreement to Terms</h2>
 				<p>
 					By accessing or using Free AP Practice (the "Service", "we", "us", or "our"), you agree to
 					these Terms of Service and our Privacy Policy. Free AP Practice is a personal project
@@ -41,7 +41,7 @@
 			</section>
 
 			<section>
-				<h2 class="text-xl font-semibold">2. Accounts and Eligibility</h2>
+				<h2>2. Accounts and Eligibility</h2>
 				<p>
 					Some features require an account, including progress syncing, bookmarks, saved settings,
 					history across devices, Coach, study plans, and Super. You must provide accurate
@@ -53,7 +53,7 @@
 			</section>
 
 			<section>
-				<h2 class="text-xl font-semibold">3. Use License</h2>
+				<h2>3. Use License</h2>
 				<p>
 					We grant you a limited, revocable, non-exclusive license to use the Service for personal,
 					non-commercial study and exam preparation only. The Service is a practice aid. It is not
@@ -63,7 +63,7 @@
 			</section>
 
 			<section>
-				<h2 class="text-xl font-semibold">4. Free Service</h2>
+				<h2>4. Free Service</h2>
 				<p>
 					The Service includes free practice questions, explanations, progress features,
 					written-response practice, and the standard AI tutor. Free features may be changed,
@@ -73,7 +73,7 @@
 			</section>
 
 			<section>
-				<h2 class="text-xl font-semibold">5. Super Membership</h2>
+				<h2>5. Super Membership</h2>
 				{#if data.superFreeBetaEnabled}
 					<p>
 						During the Super free beta, authenticated students aged 13 or older can claim free
@@ -103,7 +103,7 @@
 			</section>
 
 			<section>
-				<h2 class="text-xl font-semibold">6. User Content and Rights</h2>
+				<h2>6. User Content and Rights</h2>
 				<p>
 					Content you submit, including profile information, answers, bookmarks, feedback, bug
 					reports, written-response submissions, and account-related requests, remains yours. By
@@ -123,7 +123,7 @@
 			</section>
 
 			<section>
-				<h2 class="text-xl font-semibold">7. AI-Generated Content and Personalization</h2>
+				<h2>7. AI-Generated Content and Personalization</h2>
 				<p>
 					The Service uses OpenAI or an OpenAI-compatible provider to generate practice questions,
 					explanations, written-response grades, tutoring content, Coach suggestions, and study
@@ -135,7 +135,7 @@
 			</section>
 
 			<section>
-				<h2 class="text-xl font-semibold">8. Acceptable Use</h2>
+				<h2>8. Acceptable Use</h2>
 				<p>
 					You agree not to misuse the Service. Prohibited activities include harassment, illegal
 					activity, distributing malware, attempting unauthorized access, scraping data at scale,
@@ -157,7 +157,7 @@
 			</section>
 
 			<section>
-				<h2 class="text-xl font-semibold">9. Third-Party Services</h2>
+				<h2>9. Third-Party Services</h2>
 				<p>
 					The Service depends on third-party providers, including OpenAI for AI operations, Google
 					for sign-in and Google One Tap, Neon-hosted PostgreSQL for database storage, Resend for
@@ -172,7 +172,7 @@
 			</section>
 
 			<section>
-				<h2 class="text-xl font-semibold">10. Independent Service and Intellectual Property</h2>
+				<h2>10. Independent Service and Intellectual Property</h2>
 				<p>
 					Free AP Practice is an independent service and is not affiliated with, endorsed by, or
 					sponsored by College Board. AP and related course names may be trademarks of their
@@ -191,7 +191,7 @@
 			</section>
 
 			<section>
-				<h2 class="text-xl font-semibold">11. Disclaimers and Limitations</h2>
+				<h2>11. Disclaimers and Limitations</h2>
 				<p>
 					The Service and all content are provided "as is" and "as available" without warranties of
 					any kind, express or implied. To the maximum extent permitted by law, we disclaim
@@ -203,7 +203,7 @@
 			</section>
 
 			<section>
-				<h2 class="text-xl font-semibold">12. Termination and Deletion</h2>
+				<h2>12. Termination and Deletion</h2>
 				<p>
 					We may suspend or terminate access to the Service at any time for violations of these
 					Terms, security concerns, or operational reasons. You may delete your account through the
@@ -216,7 +216,7 @@
 			</section>
 
 			<section>
-				<h2 class="text-xl font-semibold">13. Governing Law and Disputes</h2>
+				<h2>13. Governing Law and Disputes</h2>
 				<p>
 					These Terms are governed by the laws applicable in the United States, without regard to
 					conflict-of-law principles. Any dispute will be handled in a lawful forum with competent
@@ -225,7 +225,7 @@
 			</section>
 
 			<section>
-				<h2 class="text-xl font-semibold">14. Changes to Terms</h2>
+				<h2>14. Changes to Terms</h2>
 				<p>
 					We may update these Terms from time to time. The updated version will be posted on this
 					page with a revised "Last Updated" date. Where required, we will provide additional
@@ -235,7 +235,7 @@
 			</section>
 
 			<section>
-				<h2 class="text-xl font-semibold">15. Contact Information</h2>
+				<h2>15. Contact Information</h2>
 				<p>
 					If you have questions about these Terms, contact us at:<br />
 					Operator: <strong>Ajay Saravanan</strong><br />
@@ -248,4 +248,4 @@
 			</section>
 		</div>
 	</div>
-</main>
+</EditorialPage>

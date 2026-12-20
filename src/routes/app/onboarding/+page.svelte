@@ -272,7 +272,7 @@
 				plan: 'super',
 				annual,
 				successUrl: `${window.location.origin}${resolve('app/onboarding')}?super=1&checkout=success`,
-				cancelUrl: `${window.location.origin}${resolve('pricing')}`,
+				cancelUrl: `${window.location.origin}${resolve('app')}`,
 				returnUrl: `${window.location.origin}${resolve('app/onboarding')}?super=1`,
 				...(superSetup.billing?.subscriptionId
 					? { subscriptionId: superSetup.billing.subscriptionId }

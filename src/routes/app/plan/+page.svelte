@@ -82,7 +82,7 @@
 			</Card.Header>
 			{#if data.accessCode === 'age_required' || data.accessCode === 'subscription_required'}
 				<Card.Footer>
-					<Button href={data.accessCode === 'age_required' ? '/app/confirm-age' : '/pricing'}>
+					<Button href={data.accessCode === 'age_required' ? '/app/confirm-age' : '/app/super/setup'}>
 						{data.accessCode === 'age_required' ? 'Confirm age' : 'See Super'}
 					</Button>
 				</Card.Footer>

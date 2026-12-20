@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
+	import { Button } from '#lib/components/ui/button/index.js';
 	import {
 		FieldGroup,
 		Field,
@@ -142,14 +142,16 @@
 	}
 </script>
 
-<div class={cn('flex flex-col gap-6', className)} {...restProps}>
+<div class={cn('w-full', className)} {...restProps}>
 	<Card.Root>
 		<Card.Header class="text-center">
-			<Card.Title class="text-xl">Welcome back</Card.Title>
-			<Card.Description>Sign in to your Free AP Practice account</Card.Description>
+			<Card.Title><h1>Welcome back</h1></Card.Title>
+			<Card.Description class="wrap-anywhere">
+				Sign in to pick up where you left off.
+			</Card.Description>
 		</Card.Header>
-		<Card.Content>
-			<form onsubmit={handleSubmit}>
+		<Card.Content
+			><form onsubmit={handleSubmit}>
 				<FieldGroup>
 					<Field>
 						<Button
@@ -163,7 +165,7 @@
 						</Button>
 					</Field>
 					<FieldSeparator class="*:data-[slot=field-separator-content]:bg-card">
-						Or continue with
+						or use your email
 					</FieldSeparator>
 					{#if errorMessage}
 						<p class="text-center text-sm text-destructive" role="alert">{errorMessage}</p>
@@ -188,7 +190,7 @@
 						<Input
 							id="email-{id}"
 							type="email"
-							placeholder="m@example.com"
+							placeholder="you@example.com"
 							required
 							bind:value={email}
 							autocomplete="email"
@@ -214,7 +216,7 @@
 					</Field>
 					<Field>
 						<Button type="submit" disabled={loading}>
-							{loading ? 'Signing in...' : 'Login'}
+							{loading ? 'Signing in...' : 'Sign in'}
 						</Button>
 						<FieldDescription class="text-center">
 							Don't have an account?
@@ -226,18 +228,18 @@
 						</FieldDescription>
 					</Field>
 				</FieldGroup>
-			</form>
-		</Card.Content>
-	</Card.Root>
-	<FieldDescription class="px-6 text-center">
-		By clicking continue, you agree to our
+			</form></Card.Content
+		>
+		<Card.Footer>
+			<FieldDescription class="text-center text-balance">
+				By continuing, you agree to our
 
-		<a href={resolve('terms')} class="underline underline-offset-4">Terms of Service</a>
+				<a href={resolve('terms')} class="underline underline-offset-4">Terms of Service</a>
 
-		and
+				and
 
-		<a href={resolve('privacy')} class="underline underline-offset-4">Privacy Policy</a>
-
-		.
-	</FieldDescription>
+				<a href={resolve('privacy')} class="underline underline-offset-4">Privacy Policy</a>.
+			</FieldDescription>
+		</Card.Footer></Card.Root
+	>
 </div>

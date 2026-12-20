@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
+	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Field from '#lib/components/ui/field/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { resolve } from '$app/paths';
@@ -45,8 +45,10 @@
 
 <Card.Root>
 	<Card.Header class="text-center">
-		<Card.Title class="text-xl">Reset your password</Card.Title>
-		<Card.Description>Enter your email and we'll send a reset link</Card.Description>
+		<Card.Title><h1>{success ? 'Check your inbox' : 'Forgot your password?'}</h1></Card.Title>
+		{#if !success}<Card.Description class="wrap-anywhere">
+				Enter your email to get a password reset link.
+			</Card.Description>{/if}
 	</Card.Header>
 	<Card.Content>
 		{#if success}
@@ -69,7 +71,7 @@
 						<Input
 							id="email"
 							type="email"
-							placeholder="m@example.com"
+							placeholder="you@example.com"
 							required
 							bind:value={email}
 						/>
@@ -85,5 +87,5 @@
 				</Field.Group>
 			</form>
 		{/if}
-	</Card.Content>
-</Card.Root>
+	</Card.Content></Card.Root
+>

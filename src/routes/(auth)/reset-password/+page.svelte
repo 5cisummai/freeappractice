@@ -1,7 +1,7 @@
 <script lang="ts">
+	import * as Card from '#lib/components/ui/card/index.js';
 	import { page } from '$app/state';
 	import { Button } from '#lib/components/ui/button/index.js';
-	import * as Card from '#lib/components/ui/card/index.js';
 	import * as Field from '#lib/components/ui/field/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { goto } from '$app/navigation';
@@ -59,8 +59,10 @@
 
 <Card.Root>
 	<Card.Header class="text-center">
-		<Card.Title class="text-xl">Set new password</Card.Title>
-		<Card.Description>Choose a strong password for your account</Card.Description>
+		<Card.Title><h1>Choose a new password</h1></Card.Title>
+		<Card.Description class="wrap-anywhere">
+			Use a password you haven’t used before.
+		</Card.Description>
 	</Card.Header>
 	<Card.Content>
 		{#if !token}
@@ -88,7 +90,7 @@
 						/>
 					</Field.Field>
 					<Field.Field>
-						<Field.Label for="confirm">Confirm Password</Field.Label>
+						<Field.Label for="confirm">Confirm password</Field.Label>
 						<Input
 							id="confirm"
 							type="password"
@@ -108,5 +110,5 @@
 				</Field.Group>
 			</form>
 		{/if}
-	</Card.Content>
-</Card.Root>
+	</Card.Content></Card.Root
+>

@@ -2,6 +2,7 @@
 	import { resolve } from '$app/paths';
 	import { footerNavGroups } from '#lib/site-nav.js';
 	import MailIcon from '@tabler/icons-svelte/icons/mail-filled';
+	import HomeSectionDivider from '#lib/components/marketing/home-section-divider.svelte';
 
 	const contactLinks = [
 		{
@@ -43,82 +44,71 @@
 </script>
 
 <div class="relative">
-	<footer
-		class="relative overflow-hidden border-t border-border/60 bg-card/80 shadow-md shadow-black/5 backdrop-blur-lg"
-	>
-		<div class="mx-auto flex w-full max-w-6xl flex-col gap-4">
-			<div class="px-6 pt-14 pb-10 sm:px-10">
-				<div class="grid gap-10 sm:grid-cols-2 lg:grid-cols-5">
-					<div class="flex flex-col gap-4 lg:col-span-1">
-						<a
-							href={resolve('/')}
-							class="flex w-fit items-center gap-2.5 text-base font-semibold tracking-tight text-foreground"
-						>
-							<img src="/logo.png" alt="" class="size-7 rounded-sm" />
-							<span>Free AP Practice</span>
-						</a>
-						<p class="max-w-xs text-sm leading-6 text-muted-foreground">
-							Free AP exam practice for students.
+	<HomeSectionDivider />
+	<footer class="relative bg-background">
+		<div
+			class="pointer-events-none absolute inset-x-[3px] inset-y-0 mx-auto max-w-7xl border-x border-border/40"
+			aria-hidden="true"
+		></div>
+		<div class="mx-auto max-w-7xl px-5 py-10 text-sm sm:px-8 lg:px-10">
+			<div class="grid grid-cols-2 gap-8 pb-12 sm:grid-cols-4 lg:pb-24">
+				{#each footerNavGroups as group (group.label)}
+					<nav class="flex flex-col gap-3" aria-label="{group.label} links">
+						<p class="text-muted-foreground">
+							{group.label}
 						</p>
-						<nav class="flex flex-wrap items-center gap-3.5" aria-label="Contact links">
-							{#each contactLinks as link (link.label)}
-								<!-- eslint-disable svelte/no-navigation-without-resolve -->
-								<a
-									href={link.href}
-									target={link.external ? '_blank' : undefined}
-									rel={link.external ? 'noopener noreferrer' : undefined}
-									class="text-muted-foreground transition-colors hover:text-foreground"
-									aria-label={link.label}
-								>
-									{#if link.label === 'Email'}
-										<MailIcon class="size-4.5" aria-hidden="true" />
-									{:else}
-										<svg
-											role="img"
-											viewBox="0 0 24 24"
-											xmlns="http://www.w3.org/2000/svg"
-											class="size-4.5 fill-current"
-											aria-hidden="true"
-										>
-											<title>{link.label}</title>
-											<path d={link.path} />
-										</svg>
-									{/if}
-								</a>
-								<!-- eslint-enable svelte/no-navigation-without-resolve -->
+						<ul class="flex flex-col gap-2">
+							{#each group.items as item (item.href)}
+								<li>
+									<a
+										href={resolve(item.href)}
+										class="text-foreground transition-colors hover:text-primary"
+									>
+										{item.label}
+									</a>
+								</li>
 							{/each}
-						</nav>
-					</div>
-
-					{#each footerNavGroups as group (group.label)}
-						<nav class="flex flex-col gap-3" aria-label="{group.label} links">
-							<p class="font-semibold text-foreground">
-								{group.label}
-							</p>
-							<ul class="flex flex-col gap-2">
-								{#each group.items as item (item.href)}
-									<li>
-										<a
-											href={resolve(item.href)}
-											class="text-sm text-muted-foreground transition-colors hover:text-foreground"
-										>
-											{item.label}
-										</a>
-									</li>
-								{/each}
-							</ul>
-						</nav>
-					{/each}
-				</div>
-
-				<div class="mt-10 flex flex-col gap-2 pt-6 text-left text-muted-foreground">
-					<p class="text-sm">© 2026 Free AP Practice</p>
-					<p class="text-xs leading-5">
-						*AP &amp; Advanced Placement Program are registered trademarks of the College Board,
-						which wasn’t involved in the production of, and doesn’t endorse this site.
-					</p>
-				</div>
+						</ul>
+					</nav>
+				{/each}
 			</div>
+			<div
+				class="flex flex-wrap items-center justify-between gap-5 border-t border-border pt-6 text-muted-foreground"
+			>
+				<a href={resolve('/')} class="hover:text-foreground">© 2026 Free AP Practice</a>
+				<nav class="flex flex-wrap items-center gap-3.5" aria-label="Contact links">
+					{#each contactLinks as link (link.label)}
+						<!-- eslint-disable svelte/no-navigation-without-resolve -->
+						<a
+							href={link.href}
+							target={link.external ? '_blank' : undefined}
+							rel={link.external ? 'noopener noreferrer' : undefined}
+							class="text-muted-foreground transition-colors hover:text-foreground"
+							aria-label={link.label}
+						>
+							{#if link.label === 'Email'}
+								<MailIcon class="size-4" aria-hidden="true" />
+							{:else}
+								<svg
+									role="img"
+									viewBox="0 0 24 24"
+									xmlns="http://www.w3.org/2000/svg"
+									class="size-4 fill-current"
+									aria-hidden="true"
+								>
+									<title>{link.label}</title>
+									<path d={link.path} />
+								</svg>
+							{/if}
+						</a>
+						<!-- eslint-enable svelte/no-navigation-without-resolve -->
+					{/each}
+				</nav>
+			</div>
+			<p class="mt-4 text-xs leading-5 text-muted-foreground">
+				*AP &amp; Advanced Placement Program are registered trademarks of the College Board, which
+				wasn’t involved in the production of, and doesn’t endorse this site.
+			</p>
 		</div>
 	</footer>
 </div>

@@ -12,9 +12,7 @@ const PUBLIC_READ_EXACT = new Set([
 	'/changelog',
 	'/stats',
 	'/subjects',
-	'/super',
-	'/practice-tests',
-	'/pricing'
+	'/practice-tests'
 ]);
 
 const PUBLIC_READ_PREFIXES = ['/practice', '/blog', '/q'] as const;

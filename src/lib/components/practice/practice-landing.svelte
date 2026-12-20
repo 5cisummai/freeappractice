@@ -1,6 +1,8 @@
 <script lang="ts">
 	import ApArtHistoryPracticeShell from '#lib/components/ap-art-history/ap-art-history-practice-shell.svelte';
 	import PracticeRunner from '#lib/components/practice/practice-shell.svelte';
+	import EditorialPage from '#lib/components/marketing/editorial-page.svelte';
+	import HomeSectionDivider from '#lib/components/marketing/home-section-divider.svelte';
 	import PracticeHubNav from '#lib/components/practice/practice-hub-nav.svelte';
 	import SampleQuestions from '#lib/components/practice/sample-questions.svelte';
 	import PublicShell from '#lib/components/layout/public-shell.svelte';
@@ -20,12 +22,10 @@
 	let {
 		page: practicePage,
 		sampleQuestions = [],
-		showPricing = true,
 		assistantFeaturesEnabled = true
 	}: {
 		page: PracticePage;
 		sampleQuestions?: SeoSampleQuestion[];
-		showPricing?: boolean;
 		assistantFeaturesEnabled?: boolean;
 	} = $props();
 
@@ -51,12 +51,12 @@
 	}
 </script>
 
-<PublicShell {showPricing}>
-	<main id="main-content" class="flex-1">
-		<div class="mx-auto w-full max-w-7xl space-y-12 px-5 py-10 sm:px-8 lg:px-10 lg:py-14">
-			<section class="mx-auto max-w-5xl space-y-6">
+<PublicShell>
+	<EditorialPage>
+		<div class="mx-auto w-full max-w-7xl px-4 py-8 sm:px-8 lg:py-10">
+			<section class="mx-auto mb-8 max-w-5xl space-y-5">
 				<Breadcrumb.Root aria-label="Breadcrumb">
-					<Breadcrumb.List>
+					<Breadcrumb.List class="justify-center text-xs sm:text-sm">
 						{#each crumbs as crumb, index (crumb.label)}
 							<Breadcrumb.Item>
 								{#if crumb.href}
@@ -82,27 +82,35 @@
 				</div>
 			</section>
 
-			<section class="mx-auto max-w-250" aria-label="Practice">
-				{#if practicePage.slug === 'ap-art-history'}
-					<ApArtHistoryPracticeShell presentation="hero" />
-				{:else if practicePage.layout?.practiceShell !== 'hidden'}
-					{#key `${practicePage.course}:${practicePage.type}:${practicePage.unit ?? ''}`}
-						<PracticeRunner
-							{initial}
-							presentation="hero"
-							capabilities={{ tutorMode: assistantFeaturesEnabled ? 'free' : 'hidden' }}
-							quiz={{ persistHistory: false }}
-						/>
-					{/key}
-				{/if}
-			</section>
+			{#if practicePage.slug === 'ap-art-history' || practicePage.layout?.practiceShell !== 'hidden'}
+				<section
+					class="px-2 py-4 sm:px-8 sm:py-10 lg:px-16"
+					aria-label="Practice"
+				>
+					{#if practicePage.slug === 'ap-art-history'}
+						<ApArtHistoryPracticeShell presentation="hero" />
+					{:else}
+						{#key `${practicePage.course}:${practicePage.type}:${practicePage.unit ?? ''}`}
+							<PracticeRunner
+								{initial}
+								presentation="hero-card"
+								cardShadow={false}
+								capabilities={{ tutorMode: assistantFeaturesEnabled ? 'free' : 'hidden' }}
+								quiz={{ persistHistory: false }}
+							/>
+						{/key}
+					{/if}
+				</section>
+			{/if}
+		</div>
+		<HomeSectionDivider />
+		<div class="mx-auto max-w-5xl px-5 pt-10 sm:px-8 sm:pt-14">
+			<PracticeHubNav page={practicePage} />
 
-			<section class="mx-auto max-w-3xl pt-20">
-				<PracticeHubNav page={practicePage} />
-
+			<section class="mx-auto max-w-3xl">
 				<article class="prose prose-neutral dark:prose-invert mt-10 max-w-none space-y-4">
 					{#each practicePage.article.paragraphs as paragraph, index (index)}
-						<p class="text-base leading-7 text-muted-foreground">{paragraph}</p>
+						<p class="text-base leading-8 text-muted-foreground">{paragraph}</p>
 					{/each}
 				</article>
 
@@ -110,7 +118,10 @@
 
 				{#if practicePage.faq.length > 0}
 					<section class="mt-12 space-y-4" aria-labelledby="practice-faq-heading">
-						<h2 id="practice-faq-heading" class="text-2xl font-semibold tracking-tight">
+						<h2
+							id="practice-faq-heading"
+							class="font-display text-2xl font-medium tracking-tight sm:text-3xl"
+						>
 							Frequently asked questions
 						</h2>
 
@@ -132,9 +143,7 @@
 
 				{#if practicePage.links.length > 0}
 					<div class="mt-8 border-t border-border/70 pt-6">
-						<h2 class="mb-3 text-sm font-semibold tracking-wide text-foreground uppercase">
-							Helpful resources
-						</h2>
+						<h2 class="mb-4 font-display text-2xl font-medium tracking-tight">Helpful resources</h2>
 						<ul class="space-y-2">
 							{#each practicePage.links as link (link.href)}
 								<li>
@@ -156,5 +165,5 @@
 				{/if}
 			</section>
 		</div>
-	</main>
+	</EditorialPage>
 </PublicShell>

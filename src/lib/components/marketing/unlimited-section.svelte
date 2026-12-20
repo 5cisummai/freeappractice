@@ -1,5 +1,6 @@
 <script lang="ts">
 	import FeatureOverlay from './feature-overlay.svelte';
+	import HomeSectionDivider from '#lib/components/marketing/home-section-divider.svelte';
 	import SectionIntro from './section-intro.svelte';
 	import Bookmark from '@tabler/icons-svelte/icons/bookmark-filled';
 	import Check from '@tabler/icons-svelte/icons/check';
@@ -26,7 +27,7 @@
 <section
 	id="unlimited"
 	aria-labelledby="unlimited-section-heading"
-	class="mx-auto max-w-7xl scroll-mt-24"
+	class="mx-auto max-w-7xl scroll-mt-24 px-5 py-20 sm:px-8 lg:px-10 lg:py-24"
 >
 	<SectionIntro
 		id="unlimited-section-heading"
@@ -154,9 +155,10 @@
 		</article>
 	</div>
 </section>
+<HomeSectionDivider />
 <section
 	aria-labelledby="understand-heading"
-	class="mx-auto mt-16 max-w-7xl border-t border-border/60 pt-16 lg:mt-24 lg:pt-24"
+	class="mx-auto max-w-7xl px-5 py-20 sm:px-8 lg:px-10 lg:py-24"
 >
 	<SectionIntro
 		id="understand-heading"

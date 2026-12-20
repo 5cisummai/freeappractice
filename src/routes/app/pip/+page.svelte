@@ -425,7 +425,7 @@
 		>
 			{notice || 'Loading Pip…'}
 			{#if !ready && !loading}
-				{#if access === 'subscription_required'}<a class="block underline" href={resolve('pricing')}
+				{#if access === 'subscription_required'}<a class="block underline" href={resolve('app/super/setup')}
 						>See Super</a
 					>
 				{:else if access === 'age_required'}<a

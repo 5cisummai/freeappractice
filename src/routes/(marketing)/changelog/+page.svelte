@@ -1,6 +1,7 @@
 <script lang="ts">
-	import PublicPageHero from '#lib/components/marketing/public-page-hero.svelte';
 	import BackToHome from '#lib/components/layout/back-to-home.svelte';
+	import EditorialPage from '#lib/components/marketing/editorial-page.svelte';
+	import HomeSectionDivider from '#lib/components/marketing/home-section-divider.svelte';
 	import { resolve } from '$app/paths';
 
 	const changelog = [
@@ -1824,47 +1825,42 @@
 	<meta name="twitter:image" content="https://freeappractice.org/logo.png" />
 </svelte:head>
 
-<main id="main-content" class="flex-1 py-12">
-	<div class="mx-auto w-full max-w-3xl space-y-8 px-5 sm:px-8">
-		<BackToHome />
+<EditorialPage
+	title="Changelog"
+	description="Release notes and updates for Free AP Practice."
+	meta="Last Updated: December 17, 2026"
+>
+	<div>
+		{#each changelog as entry (entry.version)}
+			<article class="mx-auto max-w-4xl space-y-4 px-5 py-12 sm:px-8 lg:px-10">
+				<div
+					class="flex flex-col space-y-1 sm:flex-row sm:items-baseline sm:justify-between sm:space-y-0"
+				>
+					<h2 class="font-display text-3xl font-medium tracking-tight">{entry.version}</h2>
+					<time class="text-sm text-muted-foreground">{entry.date}</time>
+				</div>
 
-		<PublicPageHero
-			title="Changelog"
-			description="Release notes and updates for Free AP Practice."
-			meta="Last Updated: December 17, 2026"
-		/>
+				<div class="space-y-6">
+					{#each entry.sections as section (section.title)}
+						<div class="space-y-2">
+							<h3 class="text-lg font-semibold">{section.title}</h3>
+							<ul class="list-disc space-y-2 pl-5 leading-7 text-muted-foreground">
+								{#each section.items as item (item)}
+									<li>{item}</li>
+								{/each}
+							</ul>
+						</div>
+					{/each}
+				</div>
+			</article>
+			{#if entry !== changelog[changelog.length - 1]}
+				<HomeSectionDivider />
+			{/if}
+		{/each}
+	</div>
 
-		<div class="space-y-12 pt-8">
-			{#each changelog as entry (entry.version)}
-				<article class="space-y-4">
-					<div
-						class="flex flex-col space-y-1 sm:flex-row sm:items-baseline sm:justify-between sm:space-y-0"
-					>
-						<h2 class="text-2xl font-bold">{entry.version}</h2>
-						<time class="text-sm text-muted-foreground">{entry.date}</time>
-					</div>
-
-					<div class="space-y-6">
-						{#each entry.sections as section (section.title)}
-							<div class="space-y-2">
-								<h3 class="text-lg font-semibold">{section.title}</h3>
-								<ul class="list-inside list-disc space-y-1.5 text-muted-foreground">
-									{#each section.items as item (item)}
-										<li>{item}</li>
-									{/each}
-								</ul>
-							</div>
-						{/each}
-					</div>
-
-					{#if entry !== changelog[changelog.length - 1]}
-						<hr class="mt-12 border-border" />
-					{/if}
-				</article>
-			{/each}
-		</div>
-
-		<section class="mt-16 rounded-2xl border border-border bg-muted/30 px-6 py-8">
+	<div class="mx-auto mt-16 max-w-4xl px-5 sm:px-8 lg:px-10">
+		<section class="rounded-2xl border border-border bg-muted/30 px-6 py-8">
 			<h2 class="text-xl font-semibold tracking-tight">Explore the site</h2>
 			<p class="mt-2 text-sm text-muted-foreground">
 				Jump to the pages mentioned throughout these release notes.
@@ -1885,4 +1881,5 @@
 			</ul>
 		</section>
 	</div>
-</main>
+	<div class="mt-10 text-center"><BackToHome /></div>
+</EditorialPage>
