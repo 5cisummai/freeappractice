@@ -15,6 +15,10 @@ import {
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 import type { ExamSection } from '#lib/exams/session.js';
+import type {
+	LessonDocument,
+	LessonProgressAnswers
+} from '#lib/lessons/schema.js';
 import type { FrqGrade } from '#lib/question-bank/frq/types.js';
 import { authUsers } from './auth';
 import { createdAt, updatedAt } from './common';
@@ -681,4 +685,55 @@ export const seenQuestions = appSchema.table(
 		index('seen_questions_user_seen_idx').on(table.userId, table.seenAt),
 		index('seen_questions_user_hash_idx').on(table.userId, table.contentHash)
 	]
+);
+
+export const lessons = appSchema.table(
+	'lessons',
+	{
+		id: text('id').primaryKey(),
+		source: text('source').notNull(),
+		userId: text('user_id').references(() => authUsers.id, { onDelete: 'cascade' }),
+		course: text('course').notNull(),
+		unit: text('unit').notNull().default(''),
+		title: text('title').notNull(),
+		status: text('status').notNull().default('published'),
+		data: jsonb('data').$type<LessonDocument>().notNull(),
+		createdAt: createdAt(),
+		updatedAt: updatedAt()
+	},
+	(table) => [
+		check('lessons_source_check', sql`${table.source} IN ('handcrafted', 'pip')`),
+		check('lessons_status_check', sql`${table.status} IN ('published', 'archived')`),
+		check(
+			'lessons_source_user_check',
+			sql`(${table.source} = 'handcrafted' AND ${table.userId} IS NULL) OR (${table.source} = 'pip' AND ${table.userId} IS NOT NULL)`
+		),
+		index('lessons_source_course_idx').on(table.source, table.course),
+		index('lessons_user_updated_idx').on(table.userId, table.updatedAt)
+	]
+);
+
+export const lessonProgress = appSchema.table(
+	'lesson_progress',
+	{
+		userId: text('user_id')
+			.notNull()
+			.references(() => authUsers.id, { onDelete: 'cascade' }),
+		lessonId: text('lesson_id')
+			.notNull()
+			.references(() => lessons.id, { onDelete: 'cascade' }),
+		currentBlockId: text('current_block_id'),
+		completedBlockIds: text('completed_block_ids')
+			.array()
+			.notNull()
+			.default(sql`ARRAY[]::text[]`),
+		answers: jsonb('answers')
+			.$type<LessonProgressAnswers>()
+			.notNull()
+			.default(sql`'{}'::jsonb`),
+		completedAt: timestamp('completed_at', { withTimezone: true, mode: 'date' }),
+		createdAt: createdAt(),
+		updatedAt: updatedAt()
+	},
+	(table) => [primaryKey({ columns: [table.userId, table.lessonId] })]
 );

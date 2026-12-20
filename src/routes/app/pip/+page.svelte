@@ -316,7 +316,9 @@
 			decision = approve
 				? pending.proposal.kind === 'plan'
 					? 'Added to your plan.'
-					: 'Memory updated.'
+					: pending.proposal.kind === 'lesson'
+						? 'Lesson saved.'
+						: 'Memory updated.'
 				: 'Skipped.';
 		} catch {
 			decision =
@@ -450,6 +452,13 @@
 											/>{task.course} · {task.unit}
 										</p>
 									{/each}
+								{:else if proposal.kind === 'lesson'}
+									<strong>Save this lesson?</strong>
+									<p>
+										{proposal.lesson.title}<br />
+										{proposal.lesson.course}{#if proposal.lesson.unit}
+											· {proposal.lesson.unit}{/if} · {proposal.lesson.estimateMinutes} min
+									</p>
 								{:else}
 									<strong
 										>{proposal.change.action === 'forget'

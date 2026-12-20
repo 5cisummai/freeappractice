@@ -11,6 +11,7 @@ import {
 	studyPlans,
 	studyTasks as tasks
 } from '#lib/server/neon/schema.js';
+import { listLessonTitlesForContext } from '#lib/lessons/store.server.js';
 import { fitSection } from './compaction.js';
 
 export const pipRequest = z.strictObject({
@@ -33,7 +34,7 @@ export async function buildPipContext(
 	activity: z.infer<typeof pipRequest>['activity']
 ) {
 	const db = getNeonDatabase();
-	const [courses, learning, activityData, goals] = await Promise.all([
+	const [courses, learning, activityData, goals, lessonTitles] = await Promise.all([
 		getUserCourses(userId),
 		buildLearningContext(userId, query, profile),
 		recentActivity(userId),
@@ -49,7 +50,8 @@ export async function buildPipContext(
 				)
 			)
 			.orderBy(tasks.taskDate)
-			.limit(5)
+			.limit(5),
+		listLessonTitlesForContext(userId)
 	]);
 	return {
 		now: new Date().toISOString(),
@@ -58,6 +60,7 @@ export async function buildPipContext(
 		upcomingTasks: fitSection(JSON.stringify(goals), 500),
 		quizzes: fitSection(JSON.stringify(activityData.quizzes), 800),
 		recentMCQs: fitSection(JSON.stringify(activityData.attempts), 800),
+		lessons: fitSection(JSON.stringify(lessonTitles), 500),
 		reportedActivity: activity
 	};
 }

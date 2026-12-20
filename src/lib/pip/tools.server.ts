@@ -13,6 +13,8 @@ import {
 	deleteTutorMemory
 } from '#lib/agent/memory/service.server.js';
 import type { TutorProfileView } from '#lib/agent/personalization/types.js';
+import { isCheckpointBlock, lessonDocumentSchema } from '#lib/lessons/schema.js';
+import { savePipLesson } from '#lib/lessons/store.server.js';
 import { searchHistory } from './conversation.server.js';
 import { recentActivity } from './context.server.js';
 
@@ -34,7 +36,8 @@ const memory = z.discriminatedUnion('action', [
 ]);
 export const proposalSchema = z.union([
 	plan.extend({ kind: z.literal('plan'), startsOn: z.iso.date() }),
-	z.object({ kind: z.literal('memory'), change: memory, previous: z.string().optional() })
+	z.object({ kind: z.literal('memory'), change: memory, previous: z.string().optional() }),
+	z.object({ kind: z.literal('lesson'), lesson: lessonDocumentSchema })
 ]);
 export type Proposal = z.infer<typeof proposalSchema>;
 export function memoryAllowed(profile: TutorProfileView) {
@@ -61,6 +64,10 @@ export async function applyProposal(userId: string, id: string, proposal: Propos
 						})
 		}));
 		await saveStudyPlan(userId, { startsOn: proposal.startsOn, tasks }, { behavior: 'merge' });
+		return;
+	}
+	if (proposal.kind === 'lesson') {
+		await savePipLesson(userId, id, proposal.lesson);
 		return;
 	}
 	const change = proposal.change;
@@ -138,6 +145,29 @@ export function pipTools(userId: string, profile: TutorProfileView) {
 						return { error: 'Check course and unit', course: t.course, units };
 				}
 				return propose({ kind: 'plan', startsOn: new Date().toISOString().slice(0, 10), tasks });
+			}
+		}),
+		proposeLesson: tool({
+			description:
+				'Propose a structured remedial lesson for the student. Ground it in progress and mistakes. Requires student approval before it is saved.',
+			inputSchema: lessonDocumentSchema,
+			execute: async (lesson) => {
+				const units = getUnitsForCourse(lesson.course);
+				if (!units.length) return { error: 'Unsupported course', course: lesson.course };
+				if (lesson.unit && !units.includes(lesson.unit)) {
+					return { error: 'Check course and unit', course: lesson.course, units };
+				}
+				if (lesson.blocks.length < 3) {
+					return { error: 'Lessons need at least 3 blocks.' };
+				}
+				const last = lesson.blocks[lesson.blocks.length - 1];
+				if (!last || last.type !== 'recap') {
+					return { error: 'The last block must be a recap.' };
+				}
+				if (!lesson.blocks.some(isCheckpointBlock)) {
+					return { error: 'Include at least one knowledge_check or prediction.' };
+				}
+				return propose({ kind: 'lesson', lesson });
 			}
 		}),
 		...(memoryAllowed(profile)

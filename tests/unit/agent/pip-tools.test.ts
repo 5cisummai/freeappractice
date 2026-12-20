@@ -5,6 +5,7 @@ import { getAllowedCourses, getUnitsForCourse } from '#lib/catalog/courses.js';
 import type { TutorProfileView } from '#lib/agent/personalization/types.js';
 import { saveStudyPlan } from '#lib/agent/plans/store.server.js';
 import { deleteTutorMemory } from '#lib/agent/memory/service.server.js';
+import { savePipLesson } from '#lib/lessons/store.server.js';
 vi.mock('#lib/agent/plans/store.server.js', async (importOriginal) => ({
 	...(await importOriginal<typeof import('#lib/agent/plans/store.server.js')>()),
 	saveStudyPlan: vi.fn()
@@ -14,6 +15,10 @@ vi.mock('#lib/agent/memory/service.server.js', () => ({
 	publicTutorMemory: vi.fn(async () => ({ id: 'public', text: 'Use diagrams' })),
 	resolveTutorMemoryId: vi.fn(async () => 'private'),
 	deleteTutorMemory: vi.fn()
+}));
+vi.mock('#lib/lessons/store.server.js', async (importOriginal) => ({
+	...(await importOriginal<typeof import('#lib/lessons/store.server.js')>()),
+	savePipLesson: vi.fn()
 }));
 const profile = { memoryEnabled: true, memoryDisclosureSeenAt: '2026-01-01' } as TutorProfileView;
 const options = { toolCallId: 'test', messages: [], context: {} };
@@ -62,4 +67,61 @@ it('suggests review for repeated low scores and recognizes improvement', () => {
 	expect(practiceSuggestion('quiz', [score(65), score(60)])).toBeNull();
 	expect(practiceSuggestion('frq', [score(50), score(55)])?.text).toContain('example');
 	expect(practiceSuggestion('quiz', [score(80), score(60)])?.text).toContain('60% to 80%');
+});
+
+const lessonCourse = [...getAllowedCourses()][0]!;
+const lessonUnit = getUnitsForCourse(lessonCourse)[0]!;
+const sampleLesson = {
+	version: 1 as const,
+	title: 'Distractors',
+	course: lessonCourse,
+	unit: lessonUnit,
+	objectives: ['Eliminate wrong answers'],
+	estimateMinutes: 8,
+	blocks: [
+		{
+			id: 'c1',
+			type: 'concept' as const,
+			title: 'Trap answers',
+			body: 'Common traps look almost right.'
+		},
+		{
+			id: 'k1',
+			type: 'knowledge_check' as const,
+			prompt: 'Which is a distractor?',
+			choices: ['Extreme absolute', 'Precise claim'],
+			answer: 'Extreme absolute',
+			explanation: 'Absolutes are often traps.'
+		},
+		{ id: 'r1', type: 'recap' as const, bullets: ['Watch for extreme wording'] }
+	]
+};
+
+it('proposes lessons without persisting until approval', async () => {
+	const pip = pipTools('u', profile);
+	const run = pip.tools.proposeLesson.execute!;
+	const badUnit = await run({ ...sampleLesson, unit: 'nonexistent' }, options);
+	expect(badUnit).toMatchObject({ error: 'Check course and unit' });
+	expect(pip.proposal).toBeUndefined();
+
+	const tooShort = await run(
+		{
+			...sampleLesson,
+			blocks: [
+				sampleLesson.blocks[0]!,
+				{ id: 'r1', type: 'recap' as const, bullets: ['Only two'] }
+			]
+		},
+		options
+	);
+	expect(tooShort).toMatchObject({ error: 'Lessons need at least 3 blocks.' });
+
+	await run(sampleLesson, options);
+	expect(savePipLesson).not.toHaveBeenCalled();
+	expect(pip.proposal).toMatchObject({ kind: 'lesson', lesson: { title: 'Distractors' } });
+	await applyProposal('u', 'proposal-1', pip.proposal!);
+	expect(savePipLesson).toHaveBeenCalledWith('u', 'proposal-1', expect.objectContaining({
+		title: 'Distractors',
+		course: lessonCourse
+	}));
 });
