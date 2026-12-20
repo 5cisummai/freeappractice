@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import { getUnitsForCourse } from '#lib/catalog/courses.js';
 
+export const ALL_AP_COURSES = 'All AP courses';
+
 const text = (max: number) => z.string().trim().min(1).max(max);
 const blockId = z
 	.string()
@@ -31,6 +33,7 @@ const diagramBlock = z.object({
 const workedExampleBlock = z.object({
 	id: blockId,
 	type: z.literal('worked_example'),
+	stimulus: text(2000).optional(),
 	prompt: text(2000),
 	steps: z.array(text(2000)).min(1).max(12),
 	widget: text(80).optional()
@@ -39,6 +42,7 @@ const workedExampleBlock = z.object({
 const predictionBlock = z.object({
 	id: blockId,
 	type: z.literal('prediction'),
+	stimulus: text(2000).optional(),
 	prompt: text(2000),
 	choices,
 	answer: text(500),
@@ -57,6 +61,7 @@ const misconceptionBlock = z.object({
 const knowledgeCheckBlock = z.object({
 	id: blockId,
 	type: z.literal('knowledge_check'),
+	stimulus: text(2000).optional(),
 	prompt: text(2000),
 	choices,
 	answer: text(500),
@@ -105,7 +110,7 @@ export const lessonDocumentSchema = z
 	})
 	.superRefine((doc, ctx) => {
 		const units = getUnitsForCourse(doc.course);
-		if (!units.length) {
+		if (!units.length && doc.course !== ALL_AP_COURSES) {
 			ctx.addIssue({ code: 'custom', message: 'Unknown course', path: ['course'] });
 		} else if (doc.unit && !units.includes(doc.unit)) {
 			ctx.addIssue({ code: 'custom', message: 'Unknown unit', path: ['unit'] });

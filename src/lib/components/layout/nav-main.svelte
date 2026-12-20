@@ -2,6 +2,7 @@
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
 	import * as Sidebar from '#lib/components/ui/sidebar/index.js';
+	import LessonsIcon from '@tabler/icons-svelte/icons/school-filled';
 	import HomeIconComponent from '@tabler/icons-svelte/icons/home-filled';
 	import BookOpenIconComponent from '@tabler/icons-svelte/icons/book-filled';
 	import BarChart3IconComponent from '@tabler/icons-svelte/icons/chart-pie-filled';
@@ -11,7 +12,13 @@
 	import type { Component } from 'svelte';
 
 	type NavHref =
-		'/app/pip' | '/app' | '/app/practice' | '/app/progress' | '/app/plan' | '/app/admin';
+		| '/app/pip'
+		| '/app'
+		| '/app/practice'
+		| '/app/lessons'
+		| '/app/progress'
+		| '/app/plan'
+		| '/app/admin';
 
 	type NavItem = {
 		href: NavHref;
@@ -43,6 +50,7 @@
 	const practiceItems = $derived.by((): NavItem[] => {
 		const items: NavItem[] = [
 			{ href: '/app/practice', label: 'Practice', icon: BookOpenIcon },
+			{ href: '/app/lessons', label: 'Lessons', icon: LessonsIcon as unknown as Component },
 			{ href: '/app/progress', label: 'Progress', icon: BarChart3Icon }
 		];
 		if (assistantFeaturesEnabled) {

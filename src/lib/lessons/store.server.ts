@@ -3,6 +3,7 @@ import { and, desc, eq, isNull, or, sql } from 'drizzle-orm';
 import { getNeonDatabase } from '#lib/server/neon/db.js';
 import { lessonProgress, lessons } from '#lib/server/neon/schema.js';
 import {
+	ALL_AP_COURSES,
 	gradeLessonAnswer,
 	lessonDocumentSchema,
 	toStudentLessonView,
@@ -33,6 +34,9 @@ export type LessonSummary = {
 	unit: string;
 	estimateMinutes: number;
 	updatedAt: string;
+	totalSteps: number;
+	completedSteps: number;
+	started: boolean;
 	completed: boolean;
 };
 
@@ -167,7 +171,10 @@ export async function listLessons(
 			course: lessons.course,
 			unit: lessons.unit,
 			estimateMinutes: sql<number>`(${lessons.data} ->> 'estimateMinutes')::int`,
+			totalSteps: sql<number>`jsonb_array_length(${lessons.data} -> 'blocks')`,
+			completedSteps: sql<number>`coalesce(cardinality(${lessonProgress.completedBlockIds}), 0)`,
 			updatedAt: lessons.updatedAt,
+			currentBlockId: lessonProgress.currentBlockId,
 			completedAt: lessonProgress.completedAt
 		})
 		.from(lessons)
@@ -179,7 +186,9 @@ export async function listLessons(
 			and(
 				eq(lessons.status, 'published'),
 				ownership,
-				options.course ? eq(lessons.course, options.course) : undefined
+				options.course
+					? or(eq(lessons.course, options.course), eq(lessons.course, ALL_AP_COURSES))
+					: undefined
 			)
 		)
 		.orderBy(desc(lessons.updatedAt));
@@ -192,6 +201,9 @@ export async function listLessons(
 		unit: row.unit,
 		estimateMinutes: Number(row.estimateMinutes) || 0,
 		updatedAt: row.updatedAt.toISOString(),
+		totalSteps: row.totalSteps,
+		completedSteps: row.completedSteps,
+		started: !!row.currentBlockId,
 		completed: !!row.completedAt
 	}));
 }
@@ -288,7 +300,7 @@ export async function saveProgress(
 		}
 
 		completed.add(block.id);
-		currentBlockId = block.id;
+		currentBlockId = payload.currentBlockId ?? block.id;
 	}
 
 	const completedBlockIds = document.blocks
