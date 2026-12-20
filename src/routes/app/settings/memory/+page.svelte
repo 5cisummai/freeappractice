@@ -28,7 +28,7 @@
 	description="Review the learning memories currently stored for your Tutor."
 >
 	<div class="space-y-5">
-		<Button href={resolve('app/settings#super')} variant="outline" size="sm"
+		<Button href={resolve('app?settings=pip')} variant="outline" size="sm"
 			>Back to settings</Button
 		>
 

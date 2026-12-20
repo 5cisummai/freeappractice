@@ -1,11 +1,9 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { afterNavigate, goto } from '$app/navigation';
-	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import AppSidebar from '#lib/components/layout/app-sidebar.svelte';
-	import SettingsSidebar from '#lib/components/layout/settings-sidebar.svelte';
-	import FreeBetaClaimDialog from '#lib/components/agent/free-beta-claim-dialog.svelte';
+	import SettingsDialog from './settings/settings-dialog.svelte';
 	import ThemeToggle from '#lib/components/layout/theme-toggle.svelte';
 	import * as Sidebar from '#lib/components/ui/sidebar/index.js';
 	import { SidebarTrigger } from '#lib/components/ui/sidebar/index.js';
@@ -24,9 +22,8 @@
 
 	let { data, children } = $props();
 	const isOnboarding = $derived(page.url.pathname.endsWith('/app/onboarding'));
+	const isLesson = $derived(page.route.id === '/app/lessons/[id]');
 	const isPip = $derived(page.route.id === '/app/pip');
-	const isSettings = $derived(page.url.pathname.startsWith(resolve('app/settings')));
-	const showFreeBetaClaimDialog = $derived(data.showFreeBetaClaimDialog && !isOnboarding);
 	let layoutMounted = $state(false);
 
 	function stripAuthQueryParam(param: 'signup' | 'login') {
@@ -88,25 +85,17 @@
 	<link rel="canonical" href="https://freeappractice.org/app" />
 </svelte:head>
 
-{#if showFreeBetaClaimDialog}
-	<FreeBetaClaimDialog />
-{/if}
-
-{#if isOnboarding}
+{#if isOnboarding || isLesson}
 	<main id="main-content" class="min-h-svh bg-background">
 		{@render children()}
 	</main>
 {:else}
 	<Sidebar.Provider class="bg-sidebar">
-		{#if isSettings}
-			<SettingsSidebar />
-		{:else}
-			<AppSidebar
-				isAdmin={data.isAdmin}
-				user={data.user}
-				assistantFeaturesEnabled={data.assistantFeaturesEnabled}
-			/>
-		{/if}
+		<AppSidebar
+			isAdmin={data.isAdmin}
+			user={data.user}
+			assistantFeaturesEnabled={data.assistantFeaturesEnabled}
+		/>
 		<Sidebar.Inset class={isPip ? 'h-dvh min-w-0 overflow-hidden' : 'min-w-0'}>
 			<header
 				class={[
@@ -126,5 +115,8 @@
 				{@render children()}
 			</div>
 		</Sidebar.Inset>
+		{#if data.settings}
+			<SettingsDialog data={data.settings} />
+		{/if}
 	</Sidebar.Provider>
 {/if}

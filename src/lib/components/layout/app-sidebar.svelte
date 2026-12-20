@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { settingsHref } from '#lib/client/settings-link.js';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
 	import NavMain from '#lib/components/layout/nav-main.svelte';
@@ -22,10 +23,7 @@
 		assistantFeaturesEnabled?: boolean;
 	} = $props();
 
-	function isSettingsActive(): boolean {
-		const resolved = resolve('app/settings');
-		return page.url.pathname === resolved || page.url.pathname.startsWith(`${resolved}/`);
-	}
+	const isSettingsActive = $derived(page.url.searchParams.has('settings'));
 </script>
 
 <Sidebar.Root collapsible="offcanvas" variant="inset">
@@ -53,19 +51,22 @@
 		<Sidebar.Menu>
 			<Sidebar.MenuItem>
 				<Sidebar.MenuButton
-					isActive={isSettingsActive()}
+					isActive={isSettingsActive}
 					tooltipContent="Settings"
 					class="data-active:bg-primary/10 data-active:font-medium data-active:text-primary"
 				>
 					{#snippet child({ props })}
+						<!-- eslint-disable svelte/no-navigation-without-resolve -- settingsHref preserves the current resolved route -->
 						<a
-							href={resolve('app/settings')}
-							aria-current={isSettingsActive() ? 'page' : undefined}
+							data-sveltekit-reset="false"
+							href={settingsHref()}
+							aria-current={isSettingsActive ? 'page' : undefined}
 							{...props}
 						>
 							<SettingsIcon />
 							<span>Settings</span>
 						</a>
+						<!-- eslint-enable svelte/no-navigation-without-resolve -->
 					{/snippet}
 				</Sidebar.MenuButton>
 			</Sidebar.MenuItem>

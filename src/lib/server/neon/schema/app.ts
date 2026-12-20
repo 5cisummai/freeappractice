@@ -112,6 +112,13 @@ export const userProfiles = appSchema.table('user_profiles', {
 	userId: text('user_id')
 		.primaryKey()
 		.references(() => authUsers.id, { onDelete: 'cascade' }),
+	username: text('username').unique('user_profiles_username_uq'),
+	isPublic: boolean('is_public').notNull().default(false),
+	displayName: text('display_name'),
+	bio: text('bio'),
+	avatar: text('avatar'),
+	sharedFields: text('shared_fields').array().notNull().default(sql`ARRAY[]::text[]`),
+	profileTimezone: text('profile_timezone').notNull().default('UTC'),
 	assistantFeaturesEnabled: boolean('assistant_features_enabled').notNull().default(true),
 	courses: text('courses')
 		.array()

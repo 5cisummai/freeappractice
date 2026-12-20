@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { settingsHref } from '#lib/client/settings-link.js';
 	import { resolve } from '$app/paths';
 	import { authClient } from '#lib/auth/client.js';
 	import * as Avatar from '#lib/components/ui/avatar/index.js';
@@ -65,7 +66,6 @@
 						</Avatar.Root>
 						<div class="ph-mask-pii grid flex-1 text-start text-sm leading-tight">
 							<span class="truncate font-medium">{user.name}</span>
-							<span class="truncate text-xs">{user.email}</span>
 						</div>
 						<EllipsisVerticalIcon class="ms-auto size-4 text-muted-foreground" />
 					</Sidebar.MenuButton>
@@ -97,7 +97,10 @@
 				<DropdownMenu.Group>
 					<DropdownMenu.Item>
 						{#snippet child({ props })}
-							<a href={resolve('app/settings')} {...props}><SettingsIcon />Settings</a>
+							<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- settingsHref preserves the current resolved route -->
+							<a data-sveltekit-reset="false" href={settingsHref()} {...props}
+								><SettingsIcon />Settings</a
+							>
 						{/snippet}
 					</DropdownMenu.Item>
 				</DropdownMenu.Group>

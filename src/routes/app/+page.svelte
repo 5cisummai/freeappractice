@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { settingsHref } from '#lib/client/settings-link.js';
 	import { Item } from '#lib/components/ui/item/index.js';
 	import { resolve } from '$app/paths';
 	import ArrowRightIcon from '@tabler/icons-svelte/icons/arrow-right';
@@ -209,12 +210,15 @@
 				<h2 id="your-courses" class="font-display text-xl font-medium tracking-tight @xl:text-2xl">
 					Your courses
 				</h2>
+				<!-- eslint-disable svelte/no-navigation-without-resolve -- settingsHref preserves the current resolved route -->
 				<a
-					href={resolve('app/settings#practice')}
+					data-sveltekit-reset="false"
+					href={settingsHref()}
 					class="text-sm font-medium text-primary underline-offset-4 hover:underline"
 				>
 					Manage courses
 				</a>
+				<!-- eslint-enable svelte/no-navigation-without-resolve -->
 			</div>
 
 			<div class="grid gap-4 @xl:grid-cols-2 @4xl:grid-cols-3">
