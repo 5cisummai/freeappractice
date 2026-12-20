@@ -1,7 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import { and, asc, eq, isNotNull, isNull } from 'drizzle-orm';
+import { and, asc, eq, isNull } from 'drizzle-orm';
 import type { BatchItem } from 'drizzle-orm/batch';
-import { isSuperFreeBetaEnabled } from '#lib/flags.js';
 import type {
 	TutorProfileUpdate,
 	TutorProfileView,
@@ -170,53 +169,6 @@ export async function confirmAge(userId: string, birthDate?: string): Promise<Tu
 		.set({ ageConfirmedAt: profile.ageConfirmedAt, updatedAt: profile.updatedAt })
 		.where(and(eq(tutorProfiles.userId, userId), isNull(tutorProfiles.ageConfirmedAt)));
 	return toTutorProfileView(profile);
-}
-
-export class SuperFreeBetaUnavailableError extends Error {
-	constructor(message = 'The free Super beta offer is not available.') {
-		super(message);
-		this.name = 'SuperFreeBetaUnavailableError';
-	}
-}
-
-/** Persist an explicit free-beta claim. Idempotent once claimed. */
-export async function claimSuperFreeBeta(
-	userId: string,
-	claimedAt = new Date()
-): Promise<{ claimedAt: string }> {
-	if (!(await isSuperFreeBetaEnabled())) {
-		throw new SuperFreeBetaUnavailableError();
-	}
-
-	const profile = await ensureTutorProfile(userId);
-	if (!profile.superFreeBetaClaimedAt) {
-		const claimed = await getNeonDatabase()
-			.update(tutorProfiles)
-			.set({ superFreeBetaClaimedAt: claimedAt, updatedAt: claimedAt })
-			.where(and(eq(tutorProfiles.userId, userId), isNull(tutorProfiles.superFreeBetaClaimedAt)))
-			.returning({ claimedAt: tutorProfiles.superFreeBetaClaimedAt });
-		profile.superFreeBetaClaimedAt = claimed[0]?.claimedAt ?? null;
-		if (!profile.superFreeBetaClaimedAt) {
-			const [current] = await getNeonDatabase()
-				.select({ claimedAt: tutorProfiles.superFreeBetaClaimedAt })
-				.from(tutorProfiles)
-				.where(eq(tutorProfiles.userId, userId))
-				.limit(1);
-			profile.superFreeBetaClaimedAt = current?.claimedAt ?? claimedAt;
-		}
-	}
-	const effectiveClaimedAt = profile.superFreeBetaClaimedAt ?? claimedAt;
-	await markSuperAccessStarted(userId, effectiveClaimedAt);
-	return { claimedAt: effectiveClaimedAt.toISOString() };
-}
-
-export async function hasClaimedSuperFreeBeta(userId: string): Promise<boolean> {
-	const [profile] = await getNeonDatabase()
-		.select({ userId: tutorProfiles.userId })
-		.from(tutorProfiles)
-		.where(and(eq(tutorProfiles.userId, userId), isNotNull(tutorProfiles.superFreeBetaClaimedAt)))
-		.limit(1);
-	return Boolean(profile);
 }
 
 export async function markMemoryDisclosureSeen(userId: string): Promise<void> {

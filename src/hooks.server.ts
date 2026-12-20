@@ -11,13 +11,8 @@ import { createHandle } from 'flags/sveltekit';
 import {
 	stimulusQuestionsEnabled,
 	frqPracticeEnabled,
-	fullLengthExamsEnabled,
-	isSuperFreeBetaEnabled,
-	isSuperCheckoutEnabled,
-	superCheckoutEnabled,
-	superFreeBetaEnabled
+	fullLengthExamsEnabled
 } from '#lib/flags.js';
-import { isSuperStripeConfigured } from '#lib/billing/subscriptions.server.js';
 import { isIgnoredSentryError } from '#lib/sentry-ignore.js';
 import { isAccountSurface, isAgeGateExempt } from '#lib/auth/account-surface.server.js';
 import { getAgeConfirmedAtForRequest } from '#lib/agent/access.server.js';
@@ -154,7 +149,6 @@ const appHandle: Handle = async ({ event, resolve }) => {
 	event.locals.user = undefined;
 	event.locals.session = undefined;
 	event.locals.sessionResolved = undefined;
-	event.locals.planAccess = undefined;
 	event.locals.ageConfirmedAt = undefined;
 	event.locals.tutorProfileView = undefined;
 	event.locals.assistantFeaturesEnabled = undefined;
@@ -201,54 +195,6 @@ const appHandle: Handle = async ({ event, resolve }) => {
 				}),
 				event,
 				origin
-			);
-		}
-	}
-
-	if (event.request.method === 'POST' && event.url.pathname === '/api/auth/subscription/upgrade') {
-		if (await isSuperFreeBetaEnabled()) {
-			return new Response(
-				JSON.stringify({
-					error: 'Super checkout is paused while the free beta offer is available.'
-				}),
-				{
-					status: 410,
-					headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }
-				}
-			);
-		}
-
-		if (!(await isSuperCheckoutEnabled())) {
-			return new Response(
-				JSON.stringify({ error: 'New Super checkout is temporarily unavailable.' }),
-				{
-					status: 503,
-					headers: {
-						'Content-Type': 'application/json',
-						'Cache-Control': 'no-store'
-					}
-				}
-			);
-		}
-		if (!isSuperStripeConfigured()) {
-			return new Response(JSON.stringify({ error: 'Super checkout is not configured.' }), {
-				status: 503,
-				headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }
-			});
-		}
-		if (!event.locals.userId) {
-			return new Response(JSON.stringify({ error: 'Authentication required' }), {
-				status: 401,
-				headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }
-			});
-		}
-		if (!(await getAgeConfirmedAtForRequest(event.locals, event.locals.userId))) {
-			return new Response(
-				JSON.stringify({ error: 'Confirm that you are at least 13 before choosing Super.' }),
-				{
-					status: 403,
-					headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }
-				}
 			);
 		}
 	}
@@ -307,9 +253,7 @@ export const handle = sequence(
 					flags: {
 						frqPracticeEnabled,
 						fullLengthExamsEnabled,
-						stimulusQuestionsEnabled,
-						superFreeBetaEnabled,
-						superCheckoutEnabled
+						stimulusQuestionsEnabled
 					}
 				}) as Handle
 			]

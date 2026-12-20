@@ -22,7 +22,6 @@
 		captureSignupStarted
 	} from '#lib/client/activation-analytics.js';
 	import { identifyPostHogUser } from '#lib/client/posthog-analytics.js';
-	import { markOnboardingIntentInBrowser } from '#lib/onboarding.js';
 	import {
 		isPasswordWithinLimit,
 		MIN_PASSWORD_LENGTH,
@@ -32,9 +31,8 @@
 
 	let {
 		class: className,
-		superSignup = false,
 		...restProps
-	}: HTMLAttributes<HTMLDivElement> & { superSignup?: boolean } = $props();
+	}: HTMLAttributes<HTMLDivElement> = $props();
 
 	let name = $state('');
 	let email = $state('');
@@ -65,8 +63,6 @@
 	async function handleSubmit(e: SubmitEvent) {
 		e.preventDefault();
 		errorMessage = '';
-		markOnboardingIntentInBrowser(superSignup ? 'super' : 'free');
-
 		if (password !== confirmPassword) {
 			errorMessage = 'Passwords do not match';
 			return;
@@ -118,7 +114,6 @@
 	async function handleGoogleSignIn() {
 		if (googleLoading) return;
 		errorMessage = '';
-		markOnboardingIntentInBrowser(superSignup ? 'super' : 'free');
 		googleLoading = true;
 		captureSignupStarted('google');
 		try {

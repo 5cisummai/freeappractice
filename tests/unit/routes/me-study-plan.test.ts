@@ -38,8 +38,8 @@ describe('study plan API', () => {
 		mocks.authorizeFeatureRequest.mockResolvedValueOnce({
 			allowed: false,
 			status: 403,
-			code: 'subscription_required',
-			message: 'Super subscription required'
+			code: 'age_required',
+			message: 'You must be at least 13 to use personalized features.'
 		});
 		const denied = await GET({
 			locals: { userId: 'user-1' }
@@ -47,7 +47,7 @@ describe('study plan API', () => {
 		expect(denied.status).toBe(403);
 		expect(await denied.json()).toMatchObject({
 			canView: false,
-			access: { code: 'subscription_required' },
+			access: { code: 'age_required' },
 			plan: null,
 			preview: null
 		});
@@ -55,7 +55,6 @@ describe('study plan API', () => {
 		mocks.authorizeFeatureRequest.mockResolvedValueOnce({
 			allowed: true,
 			userId: 'user-1',
-			planAccess: {},
 			profile: {}
 		});
 		mocks.getCurrentStudyPlan.mockResolvedValueOnce(null);
@@ -75,7 +74,6 @@ describe('study plan API', () => {
 		mocks.authorizeFeatureRequest.mockResolvedValue({
 			allowed: true,
 			userId: 'user-1',
-			planAccess: {},
 			profile: {}
 		});
 		mocks.getCurrentStudyPlan.mockResolvedValue({

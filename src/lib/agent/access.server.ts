@@ -1,18 +1,11 @@
 import type { RequestEvent } from '@sveltejs/kit';
 import { getAssistantFeaturesEnabledForRequest } from '#lib/users/assistant-preferences.server.js';
-import { hasPaidCapability, type PaidCapability, type PlanAccess } from '#lib/billing/types.js';
 import { type TutorProfileView } from '#lib/agent/personalization/types.js';
-export type SuperFeature = 'pip' | 'studyPlans' | 'memory';
 
-const FEATURE_CAPABILITIES: Record<SuperFeature, PaidCapability> = {
-	pip: 'pip',
-	studyPlans: 'studyPlans',
-	memory: 'memory'
-};
+export type SuperFeature = 'pip' | 'studyPlans' | 'memory';
 
 export type AuthorizedFeatureContext = {
 	userId: string;
-	planAccess: PlanAccess;
 	profile: TutorProfileView;
 };
 
@@ -21,21 +14,11 @@ export type FeatureAccessDecision =
 	| {
 			allowed: false;
 			status: 403 | 503;
-			code: 'assistant_disabled' | 'subscription_required' | 'age_required';
+			code: 'assistant_disabled' | 'age_required';
 			message: string;
 	  };
 
-/** Request-local billing read shared by every Super product in this request. */
-export function getPlanAccessForRequest(
-	locals: Pick<App.Locals, 'planAccess'>,
-	userId: string
-): Promise<PlanAccess> {
-	return (locals.planAccess ??= import('#lib/billing/subscriptions.server.js').then(
-		({ getPlanAccess }) => getPlanAccess(userId)
-	));
-}
-
-/** Request-local profile read shared by Super access and product pages. */
+/** Request-local profile read shared by feature access and product pages. */
 export function getTutorProfileViewForRequest(
 	locals: Pick<App.Locals, 'ageConfirmedAt' | 'tutorProfileView'>,
 	userId: string
@@ -67,7 +50,7 @@ export function getAgeConfirmedAtForRequest(
 	));
 }
 
-/** Resolve request-path access in preferences, plan, and age order. */
+/** Resolve request-path access in preferences and age order. */
 export async function authorizeFeatureRequest(
 	event: Pick<RequestEvent, 'locals'>,
 	userId: string,
@@ -85,29 +68,18 @@ export async function authorizeFeatureRequest(
 		};
 	}
 
-	const planAccess = await getPlanAccessForRequest(event.locals, userId);
-	if (!hasPaidCapability(planAccess, FEATURE_CAPABILITIES[feature])) {
-		return {
-			allowed: false,
-			status: 403,
-			code: 'subscription_required',
-			message: 'Super subscription required'
-		};
-	}
-
 	if (!(await getAgeConfirmedAtForRequest(event.locals, userId))) {
 		return {
 			allowed: false,
 			status: 403,
 			code: 'age_required',
-			message: 'You must be at least 13 to use Super features.'
+			message: 'You must be at least 13 to use personalized features.'
 		};
 	}
 
 	return {
 		allowed: true,
 		userId,
-		planAccess,
 		profile: await getTutorProfileViewForRequest(event.locals, userId)
 	};
 }

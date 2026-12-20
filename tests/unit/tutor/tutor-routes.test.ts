@@ -185,8 +185,8 @@ describe('generic tutor routes', () => {
 	});
 });
 
-describe('standard tutoring for every plan', () => {
-	it.each(['free', 'super'])('uses standard MCQ tutoring for a %s user', async (plan) => {
+describe('standard tutoring for every user', () => {
+	it('uses standard MCQ tutoring', async () => {
 		mocks.resolveTutorQuestion.mockResolvedValue({
 			question: 'Q',
 			correctAnswer: 'A',
@@ -204,7 +204,7 @@ describe('standard tutoring for every plan', () => {
 				body: JSON.stringify({ questionId, messages: tutorMessages }),
 				headers: { 'content-type': 'application/json' }
 			}),
-			locals: { planAccess: Promise.resolve({ plan }) }
+			locals: {}
 		} as Parameters<typeof tutorChatPost>[0]);
 		expect(response.status).toBe(200);
 		expect(mocks.limitGenericTutor).toHaveBeenCalledWith(expect.any(Request), 'user-1');
@@ -212,7 +212,7 @@ describe('standard tutoring for every plan', () => {
 			expect.objectContaining({ instructions: 'system', maxOutputTokens: 500 })
 		);
 	});
-	it.each(['free', 'super'])('uses standard FRQ tutoring for a %s user', async (plan) => {
+	it('uses standard FRQ tutoring', async () => {
 		mocks.getFrqQuestionById.mockResolvedValue({ id: questionId, course: 'AP Biology' });
 		mocks.getFrqCourseProfile.mockReturnValue({});
 		const response = await tutorFrqPost({
@@ -221,7 +221,7 @@ describe('standard tutoring for every plan', () => {
 				body: JSON.stringify({ questionId, messages: tutorMessages }),
 				headers: { 'content-type': 'application/json' }
 			}),
-			locals: { planAccess: Promise.resolve({ plan }) }
+			locals: {}
 		} as Parameters<typeof tutorFrqPost>[0]);
 		expect(response.status).toBe(200);
 		expect(mocks.streamText).toHaveBeenCalledWith(

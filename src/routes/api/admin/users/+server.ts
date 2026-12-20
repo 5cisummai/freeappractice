@@ -2,15 +2,11 @@ import { z } from 'zod';
 import { isAdminUser } from '#lib/auth/admin.server.js';
 import { auth } from '#lib/auth/server.js';
 import { withAuthedHandler } from '#lib/auth/route-helpers.server.js';
-import {
-	grantIndefiniteSuperToUser,
-	revokeActiveSuperGrantsForUser
-} from '#lib/billing/admin.server.js';
 
 const schema = z
 	.object({
 		userId: z.string().trim().min(1).max(200),
-		action: z.enum(['grant_super', 'revoke_super', 'ban', 'unban'])
+		action: z.enum(['ban', 'unban'])
 	})
 	.strict();
 
@@ -23,7 +19,7 @@ export const POST = withAuthedHandler(
 		if (!parsed.success) return Response.json({ error: 'Invalid user action' }, { status: 400 });
 
 		const { userId, action } = parsed.data;
-		if (userId === event.locals.user!.id && (action === 'ban' || action === 'revoke_super')) {
+		if (userId === event.locals.user!.id && action === 'ban') {
 			return Response.json(
 				{ error: 'You cannot perform that action on your own account' },
 				{ status: 400 }
@@ -31,20 +27,6 @@ export const POST = withAuthedHandler(
 		}
 
 		switch (action) {
-			case 'grant_super': {
-				const result = await grantIndefiniteSuperToUser(userId, event.locals.user!.id);
-				return Response.json(
-					result.granted
-						? { granted: true }
-						: { granted: false, message: 'User already has an indefinite Super grant' }
-				);
-			}
-			case 'revoke_super': {
-				const revoked = await revokeActiveSuperGrantsForUser(userId);
-				return revoked > 0
-					? Response.json({ revoked })
-					: Response.json({ error: 'No active Super grant found' }, { status: 404 });
-			}
 			case 'ban':
 				await auth.api.banUser({
 					headers: event.request.headers,

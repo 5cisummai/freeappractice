@@ -1,7 +1,5 @@
 export const ONBOARDING_COOKIE_NAME = 'onboarding-hints';
 export const ONBOARDING_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
-export const ONBOARDING_INTENT_COOKIE_NAME = 'onboarding-intent';
-export const ONBOARDING_INTENT_COOKIE_MAX_AGE = 60 * 60 * 24;
 
 /** Shared options for the httpOnly onboarding-pending cookie set by Better Auth. */
 export const ONBOARDING_PENDING_COOKIE_OPTIONS = {
@@ -18,8 +16,6 @@ export const ONBOARDING_GOALS = [
 ] as const;
 
 export type OnboardingGoal = (typeof ONBOARDING_GOALS)[number];
-
-export type OnboardingIntent = 'free' | 'super';
 
 export type OnboardingState =
 	| { status: 'unset'; goals: OnboardingGoal[] }
@@ -60,15 +56,4 @@ export function readOnboardingState(value: string | undefined): OnboardingState 
 export function serializeCompletedOnboarding(goals: OnboardingGoal[] = []): string {
 	if (goals.length === 0) return 'complete';
 	return JSON.stringify({ status: 'complete', goals });
-}
-
-export function readOnboardingIntent(value: string | undefined): OnboardingIntent {
-	return value === 'super' ? 'super' : 'free';
-}
-
-/** Used to carry the user's Super entry point through email and OAuth redirects. */
-export function markOnboardingIntentInBrowser(intent: OnboardingIntent): void {
-	if (typeof document === 'undefined') return;
-
-	document.cookie = `${ONBOARDING_INTENT_COOKIE_NAME}=${intent}; path=/; max-age=${ONBOARDING_INTENT_COOKIE_MAX_AGE}; SameSite=Lax`;
 }

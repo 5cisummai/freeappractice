@@ -12,7 +12,6 @@
 	import HomeSectionDivider from '#lib/components/marketing/home-section-divider.svelte';
 	import UnlimitedSection from '#lib/components/marketing/unlimited-section.svelte';
 	import PipSection from '#lib/components/marketing/pip-section.svelte';
-	import PricingSection from '#lib/components/marketing/pricing-section.svelte';
 	import SubjectIconStack from '#lib/components/marketing/subject-icon-stack.svelte';
 	import PublicShell from '#lib/components/layout/public-shell.svelte';
 
@@ -20,77 +19,62 @@
 
 	type HomeFaqItem = { id: string; question: string; answer: string };
 
-	const homeFaqItems = $derived.by((): HomeFaqItem[] => {
-		const items: HomeFaqItem[] = [
-			{
-				id: 'what-is-this-website',
-				question: 'What is this website?',
-				answer:
-					'Free AP Practice is the fastest way to practice AP online: pick a subject, click Practice, and start answering questions in 2 clicks—no signup, free, with instant AI feedback across 20+ subjects.'
-			},
-			{
-				id: 'how-does-it-work',
-				question: 'How does it work?',
-				answer:
-					'Select an AP class from the dropdown and click Practice. You get an exam-style multiple-choice question with four options (A–D). After you answer, you get immediate feedback and a detailed explanation.'
-			},
-			{
-				id: 'which-subjects-supported',
-				question: 'Which AP subjects are covered?',
-				answer:
-					'We cover 20+ AP subjects including Sciences (Biology, Chemistry, Physics 1, Physics 2, Physics C: Mechanics, Physics C: Electricity and Magnetism), Mathematics (Calculus AB/BC, Statistics, Precalculus), Computer Science (A and Principles), English (Language and Literature), History (US, World, European), Social Sciences (Psychology, Human Geography, Government), and Economics (Macro and Micro).'
-			},
-			{
-				id: 'how-accurate',
-				question: 'How accurate are the practice questions?',
-				answer:
-					'Questions are written to match AP exam style and difficulty so you can practice the format you will see in class and on the exam. They are for practice and feedback, not a replacement for official College Board materials.'
-			},
-			{
-				id: 'keep-up-with-class',
-				question: 'How can I use this to keep up with my AP classes?',
-				answer:
-					'Practice questions from the unit you are learning in class. Review the explanations for anything you miss, then revisit earlier units regularly to keep them fresh.'
-			},
-			{
-				id: 'prepare-for-exams',
-				question: 'How can I use this to prepare for AP exams?',
-				answer:
-					'Practice across the units covered in your course, review the explanations for questions you miss, and revisit those topics as your exam approaches.'
-			},
-			{
-				id: 'what-does-super-include',
-				question: 'What does Super include?',
-				answer: data.superFreeBetaEnabled
-					? 'During the free beta, you can claim Super for Pip, Tutor memory, and saved study plans. MCQ and FRQ tutoring stays free for everyone.'
-					: 'Super includes Pip, Tutor memory, and saved study plans. AP practice and question tutoring remain free without a Super subscription.'
-			}
-		];
-		if (!data.superFreeBetaEnabled) {
-			items.push({
-				id: 'how-much-does-super-cost',
-				question: 'How much does Super cost?',
-				answer:
-					'Super costs $9 per month or $79 per year, plus applicable tax. It renews automatically until canceled, and free AP practice is still available without a subscription.'
-			});
+	const homeFaqItems: HomeFaqItem[] = [
+		{
+			id: 'what-is-this-website',
+			question: 'What is this website?',
+			answer:
+				'Free AP Practice is the fastest way to practice AP online: pick a subject, click Practice, and start answering questions in 2 clicks—no signup, free, with instant AI feedback across 20+ subjects.'
+		},
+		{
+			id: 'how-does-it-work',
+			question: 'How does it work?',
+			answer:
+				'Select an AP class from the dropdown and click Practice. You get an exam-style multiple-choice question with four options (A–D). After you answer, you get immediate feedback and a detailed explanation.'
+		},
+		{
+			id: 'which-subjects-supported',
+			question: 'Which AP subjects are covered?',
+			answer:
+				'We cover 20+ AP subjects including Sciences (Biology, Chemistry, Physics 1, Physics 2, Physics C: Mechanics, Physics C: Electricity and Magnetism), Mathematics (Calculus AB/BC, Statistics, Precalculus), Computer Science (A and Principles), English (Language and Literature), History (US, World, European), Social Sciences (Psychology, Human Geography, Government), and Economics (Macro and Micro).'
+		},
+		{
+			id: 'how-accurate',
+			question: 'How accurate are the practice questions?',
+			answer:
+				'Questions are written to match AP exam style and difficulty so you can practice the format you will see in class and on the exam. They are for practice and feedback, not a replacement for official College Board materials.'
+		},
+		{
+			id: 'keep-up-with-class',
+			question: 'How can I use this to keep up with my AP classes?',
+			answer:
+				'Practice questions from the unit you are learning in class. Review the explanations for anything you miss, then revisit earlier units regularly to keep them fresh.'
+		},
+		{
+			id: 'prepare-for-exams',
+			question: 'How can I use this to prepare for AP exams?',
+			answer:
+				'Practice across the units covered in your course, review the explanations for questions you miss, and revisit those topics as your exam approaches.'
+		},
+		{
+			id: 'what-is-pip',
+			question: 'What is Pip?',
+			answer:
+				'Pip is your free study partner after you create an account and confirm you are 13 or older. It can help with study plans, personalized lessons, and remembering how you learn. AP practice and question tutoring stay free for everyone.'
 		}
-		return items;
+	];
+	const homeFaqJsonLd = JSON.stringify({
+		'@context': 'https://schema.org',
+		'@type': 'FAQPage',
+		mainEntity: homeFaqItems.map((item) => ({
+			'@type': 'Question',
+			name: item.question,
+			acceptedAnswer: { '@type': 'Answer', text: item.answer }
+		}))
 	});
-	const homeFaqJsonLd = $derived(
-		JSON.stringify({
-			'@context': 'https://schema.org',
-			'@type': 'FAQPage',
-			mainEntity: homeFaqItems.map((item) => ({
-				'@type': 'Question',
-				name: item.question,
-				acceptedAnswer: { '@type': 'Answer', text: item.answer }
-			}))
-		})
-	);
 
-	const homeFaqJsonLdMarkup = $derived(
-		'<script type="application/ld+json">' + homeFaqJsonLd + '</' + 'script>'
-	);
+	const homeFaqJsonLdMarkup =
+		'<script type="application/ld+json">' + homeFaqJsonLd + '</' + 'script>';
 
 	let showPracticeHint = $state(false);
 
@@ -391,15 +375,6 @@
 					<AspiringStudentsSection />
 				</div>
 			</div>
-
-			{#if !data.superFreeBetaEnabled}
-				<div>
-					<HomeSectionDivider />
-					<div class="mx-auto w-full max-w-7xl px-5 py-20 sm:px-8 lg:px-10 lg:py-24">
-						<PricingSection />
-					</div>
-				</div>
-			{/if}
 
 			<div>
 				<HomeSectionDivider />

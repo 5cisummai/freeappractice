@@ -3,7 +3,6 @@ import { createRawSnippet } from 'svelte';
 import { renderSnippet, renderComponent } from '#lib/components/ui/data-table/index.js';
 import AdminDataTableSortButton from '#lib/components/admin/admin-data-table-sort-button.svelte';
 import AdminUsersRowMenu from '#lib/components/admin/admin-users-row-menu.svelte';
-import AdminUsersTierBadge from '#lib/components/admin/admin-users-tier-badge.svelte';
 import type { AdminUserRow } from '#lib/admin/types.js';
 import { escapeHtml } from '#lib/escape-html.js';
 
@@ -87,18 +86,6 @@ export function createAdminUsersColumns(): ColumnDef<AdminUserRow>[] {
 			},
 			sortingFn: (rowA, rowB) =>
 				formatRole(rowA.original.role).localeCompare(formatRole(rowB.original.role))
-		},
-		{
-			accessorKey: 'plan',
-			id: 'tier',
-			header: ({ column }) =>
-				renderComponent(AdminDataTableSortButton, {
-					label: 'Tier',
-					onclick: column.getToggleSortingHandler()
-				}),
-			cell: ({ row }) => renderComponent(AdminUsersTierBadge, { plan: row.original.plan }),
-			sortingFn: (rowA, rowB) =>
-				Number(rowA.original.plan === 'super') - Number(rowB.original.plan === 'super')
 		},
 		{
 			accessorKey: 'banned',

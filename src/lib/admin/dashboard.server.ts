@@ -23,9 +23,6 @@ import type {
 import { getMcqGenerationCountsByCourse } from '#lib/question-bank/gen-stats.server.js';
 import { getQualityDashboardSnapshot } from '#lib/question-bank/quality/service.server.js';
 import type { QualityDashboardSnapshot } from '#lib/question-bank/quality/types.js';
-import { getSuperAdminOverview } from '#lib/billing/admin.server.js';
-import { getAdminUserSuperAccess } from '#lib/billing/subscriptions.server.js';
-import type { SuperAdminOverview } from '#lib/billing/types.js';
 import { listFeedbackTabForAdmin } from '#lib/feedback/admin.server.js';
 import type {
 	AdminTab,
@@ -52,7 +49,6 @@ interface AdminDashboardData {
 	cacheOverview: CacheOverview;
 	cacheBuckets: CacheBucketSummary[];
 	quality: QualityDashboardSnapshot;
-	superOverview: SuperAdminOverview;
 	feedback: AdminFeedbackItem[];
 	totalFeedback: number;
 	totalSidebarFeedback: number;
@@ -67,11 +63,7 @@ type BucketAggRow = {
 };
 
 function normalizeAdminTab(value: string | null): AdminTab {
-	return value === 'users' ||
-		value === 'cache' ||
-		value === 'quality' ||
-		value === 'super' ||
-		value === 'feedback'
+	return value === 'users' || value === 'cache' || value === 'quality' || value === 'feedback'
 		? value
 		: 'users';
 }
@@ -505,20 +497,11 @@ export async function getAdminDashboardData(opts: {
 		counts: { good: 0, bad: 0 },
 		unlabeledReports: []
 	};
-	const emptySuper: SuperAdminOverview = {
-		activeSubscriptions: 0,
-		pastDueSubscriptions: 0,
-		activeGrants: 0,
-		subscriptions: [],
-		failedCleanupJobs: []
-	};
-
 	let users: AdminUserRow[] = [];
 	let totalUsers = 0;
 	let errorMessage: string | null = null;
 	let poolSnapshot = emptyPool;
 	let quality = emptyQuality;
-	let superOverview = emptySuper;
 	let feedback: AdminFeedbackItem[] = [];
 	let totalFeedback = 0;
 	let totalSidebarFeedback = 0;
@@ -528,16 +511,7 @@ export async function getAdminDashboardData(opts: {
 		case 'users':
 			try {
 				const payload = await listUsers();
-				const listed = payload.users as AdminUserRow[];
-				const superAccess = await getAdminUserSuperAccess(listed.map((user) => user.id));
-				users = listed.map((user) => {
-					const access = superAccess.get(user.id);
-					return {
-						...user,
-						plan: access?.plan ?? 'free',
-						hasAdminGrant: access?.hasAdminGrant ?? false
-					};
-				});
+				users = payload.users as AdminUserRow[];
 				totalUsers = payload.total;
 			} catch {
 				errorMessage = 'Unable to load users right now.';
@@ -552,13 +526,6 @@ export async function getAdminDashboardData(opts: {
 			break;
 		case 'quality':
 			quality = await getQualityDashboardSnapshot();
-			break;
-		case 'super':
-			try {
-				superOverview = await getSuperAdminOverview();
-			} catch {
-				errorMessage = 'Unable to load Super data right now.';
-			}
 			break;
 		case 'feedback':
 			try {
@@ -588,7 +555,6 @@ export async function getAdminDashboardData(opts: {
 		cacheOverview: poolSnapshot.overview,
 		cacheBuckets: poolSnapshot.buckets,
 		quality,
-		superOverview,
 		feedback,
 		totalFeedback,
 		totalSidebarFeedback,

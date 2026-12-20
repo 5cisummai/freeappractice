@@ -74,17 +74,13 @@
 				<Card.Title>
 					{data.accessCode === 'age_required'
 						? 'Confirm your age'
-						: data.accessCode === 'subscription_required'
-							? 'Study plans require Super'
-							: 'Study plans are unavailable'}
+						: 'Study plans are unavailable'}
 				</Card.Title>
 				<Card.Description>{data.accessMessage}</Card.Description>
 			</Card.Header>
-			{#if data.accessCode === 'age_required' || data.accessCode === 'subscription_required'}
+			{#if data.accessCode === 'age_required'}
 				<Card.Footer>
-					<Button href={data.accessCode === 'age_required' ? '/app/confirm-age' : '/app/super/setup'}>
-						{data.accessCode === 'age_required' ? 'Confirm age' : 'See Super'}
-					</Button>
+					<Button href="/app/confirm-age">Confirm age</Button>
 				</Card.Footer>
 			{/if}
 		</Card.Root>

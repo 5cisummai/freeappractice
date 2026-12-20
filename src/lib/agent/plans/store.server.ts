@@ -2,9 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { and, asc, eq, exists, sql } from 'drizzle-orm';
 import { getNeonDatabase } from '#lib/server/neon/db.js';
 import { studyPlans, studyTasks } from '#lib/server/neon/schema.js';
-import { getPlanAccess } from '#lib/billing/subscriptions.server.js';
 import { getTutorProfileView } from '#lib/agent/personalization/profile.server.js';
-import { hasPaidCapability } from '#lib/billing/types.js';
 import { type StudyPlanView, type StudyTask } from '#lib/agent/plans/types.js';
 import { isDuplicateKeyError } from '#lib/question-bank/util.server.js';
 
@@ -72,9 +70,7 @@ function startOfUtcDay(value: Date | string): Date {
 	return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
 }
 
-async function requireStudyPlanAccess(userId: string, now = new Date()): Promise<void> {
-	const planAccess = await getPlanAccess(userId, now);
-	if (!hasPaidCapability(planAccess, 'studyPlans')) throw new StudyPlansLockedError();
+async function requireStudyPlanAccess(userId: string): Promise<void> {
 	if (!(await getTutorProfileView(userId)).ageConfirmedAt) throw new StudyPlansLockedError();
 }
 
@@ -346,7 +342,7 @@ export async function getCurrentStudyPlan(
 	now = new Date()
 ): Promise<StudyPlanView | null> {
 	try {
-		await requireStudyPlanAccess(userId, now);
+		await requireStudyPlanAccess(userId);
 	} catch (error) {
 		if (error instanceof StudyPlansLockedError) return null;
 		throw error;

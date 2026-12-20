@@ -672,18 +672,6 @@
 				}
 			}
 		},
-		"/api/super/claim-free-beta": {
-			"post": {
-				"tags": ["super"],
-				"summary": "Claim the Super free beta offer",
-				"security": [{ "sessionCookie": [] }],
-				"responses": {
-					"200": { "description": "Offer claimed" },
-					"401": { "description": "Not authenticated" },
-					"410": { "description": "Free beta is no longer available" }
-				}
-			}
-		},
 		"/api/shared-practice-sets": {
 			"post": {
 				"tags": ["practice"],

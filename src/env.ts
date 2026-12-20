@@ -26,10 +26,6 @@ export const variables = defineEnvVars({
 	VERCEL_ENV: { schema: optional },
 	REDIS_IDENTIFIER_SECRET: { schema: optional },
 	AI_GATEWAY_BASE_URL: { schema: optional },
-	STRIPE_SUPER_MONTHLY_PRICE_ID: { schema: optional },
-	STRIPE_SUPER_ANNUAL_PRICE_ID: { schema: optional },
-	STRIPE_WEBHOOK_SECRET: { schema: optional },
-	STRIPE_SECRET_KEY: { schema: optional },
 	BETTER_AUTH_ADMIN_USER_IDS: { schema: optional },
 	PUBLIC_GOOGLE_CLIENT_ID: { public: true, static: true },
 	PUBLIC_DESMOS_API_KEY: {

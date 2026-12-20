@@ -3,7 +3,6 @@ import { readJsonBody, RequestBodyTooLargeError } from '#lib/server/request-body
 import { completeOnboarding } from '#lib/users/onboarding.server.js';
 import {
 	ONBOARDING_COOKIE_NAME,
-	ONBOARDING_INTENT_COOKIE_NAME,
 	ONBOARDING_PENDING_COOKIE_OPTIONS,
 	readOnboardingState,
 	serializeCompletedOnboarding
@@ -41,7 +40,6 @@ export const POST = withAuthedHandler(
 			serializeCompletedOnboarding(result.state.goals),
 			ONBOARDING_PENDING_COOKIE_OPTIONS
 		);
-		event.cookies.delete(ONBOARDING_INTENT_COOKIE_NAME, { path: '/' });
 		return Response.json({ courses: result.courses, state: result.state });
 	},
 	{ logLabel: 'Complete onboarding error', errorMessage: 'Failed to complete onboarding' }

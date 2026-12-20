@@ -32,7 +32,6 @@ import {
 	prepareAccountDeletion,
 	processAccountDeletionCleanup
 } from '#lib/users/account-cleanup.server.js';
-import { createSuperStripePlugin } from '#lib/billing/stripe-plugin.server.js';
 import { getTrustedOrigins } from '#lib/auth/trusted-origins.server.js';
 import { getAdminUserIds } from '#lib/auth/admin.server.js';
 import {
@@ -58,7 +57,6 @@ const authSecret =
 	BETTER_AUTH_SECRET ?? (building ? 'build-time-placeholder-secret-min-32-chars' : undefined);
 
 const authBaseUrl = BETTER_AUTH_URL;
-const superStripePlugin = createSuperStripePlugin();
 
 export const auth = betterAuth({
 	appName: 'Free AP Practice',
@@ -138,11 +136,7 @@ export const auth = betterAuth({
 		deleteUser: {
 			enabled: true,
 			beforeDelete: async (user) => {
-				const stripeCustomerId =
-					'stripeCustomerId' in user && typeof user.stripeCustomerId === 'string'
-						? user.stripeCustomerId
-						: undefined;
-				await prepareAccountDeletion(user.id, stripeCustomerId);
+				await prepareAccountDeletion(user.id);
 			},
 			sendDeleteAccountVerification: async ({ user, url }, request) => {
 				await sendDeleteAccountEmail(
@@ -249,7 +243,6 @@ export const auth = betterAuth({
 	plugins: [
 		...(GOOGLE_CLIENT_ID && GOOGLE_CLIENT_SECRET ? [oneTap()] : []),
 		admin({ adminUserIds: getAdminUserIds() }),
-		...(superStripePlugin ? [superStripePlugin] : []),
 		sveltekitCookies(getRequestEvent)
 	]
 });

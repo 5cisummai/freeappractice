@@ -4,8 +4,6 @@ const mocks = vi.hoisted(() => ({
 	connectDb: vi.fn(),
 	listUsers: vi.fn(),
 	getQualityDashboardSnapshot: vi.fn(),
-	getSuperAdminOverview: vi.fn(),
-	getAdminUserSuperAccess: vi.fn(),
 	listFeedbackTabForAdmin: vi.fn()
 }));
 
@@ -16,12 +14,6 @@ vi.mock('#lib/question-bank/gen-stats.server.js', () => ({
 }));
 vi.mock('#lib/question-bank/quality/service.server.js', () => ({
 	getQualityDashboardSnapshot: mocks.getQualityDashboardSnapshot
-}));
-vi.mock('#lib/billing/admin.server.js', () => ({
-	getSuperAdminOverview: mocks.getSuperAdminOverview
-}));
-vi.mock('#lib/billing/subscriptions.server.js', () => ({
-	getAdminUserSuperAccess: mocks.getAdminUserSuperAccess
 }));
 vi.mock('#lib/feedback/admin.server.js', () => ({
 	listFeedbackTabForAdmin: mocks.listFeedbackTabForAdmin
@@ -49,21 +41,9 @@ describe('admin dashboard query ownership', () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
 		mocks.listUsers.mockResolvedValue({ users: [{ id: 'user-1' }], total: 1 });
-		mocks.getAdminUserSuperAccess.mockResolvedValue(
-			new Map([['user-1', { plan: 'free', accessReason: null, hasAdminGrant: false }]])
-		);
 		mocks.getQualityDashboardSnapshot.mockResolvedValue({
 			counts: { good: 0, bad: 0 },
 			unlabeledReports: []
-		});
-		mocks.getSuperAdminOverview.mockResolvedValue({
-			activeSubscriptions: 2,
-			pastDueSubscriptions: 0,
-			activeGrants: 0,
-			month: '2026-08',
-			creditsMilliThisMonth: 0,
-			subscriptions: [],
-			failedCleanupJobs: []
 		});
 		mocks.listFeedbackTabForAdmin.mockResolvedValue({
 			items: [
@@ -93,11 +73,9 @@ describe('admin dashboard query ownership', () => {
 	it('loads only user data for the users tab', async () => {
 		const result = await getAdminDashboardData({ ...baseOptions, tab: 'users' });
 
-		expect(result.users).toEqual([{ id: 'user-1', plan: 'free', hasAdminGrant: false }]);
+		expect(result.users).toEqual([{ id: 'user-1' }]);
 		expect(mocks.listUsers).toHaveBeenCalledOnce();
-		expect(mocks.getAdminUserSuperAccess).toHaveBeenCalledOnce();
 		expect(mocks.getQualityDashboardSnapshot).not.toHaveBeenCalled();
-		expect(mocks.getSuperAdminOverview).not.toHaveBeenCalled();
 	});
 
 	it('loads only quality data for the quality tab', async () => {
@@ -106,26 +84,13 @@ describe('admin dashboard query ownership', () => {
 		expect(result.quality.counts.good).toBe(0);
 		expect(mocks.getQualityDashboardSnapshot).toHaveBeenCalledOnce();
 		expect(mocks.listUsers).not.toHaveBeenCalled();
-		expect(mocks.getSuperAdminOverview).not.toHaveBeenCalled();
 	});
 
-	it('loads only Super data for the Super tab', async () => {
+	it('falls back unknown tabs to users', async () => {
 		const result = await getAdminDashboardData({ ...baseOptions, tab: 'super' });
 
-		expect(result.superOverview.activeSubscriptions).toBe(2);
-		expect(mocks.getSuperAdminOverview).toHaveBeenCalledOnce();
-		expect(mocks.listUsers).not.toHaveBeenCalled();
-		expect(mocks.getQualityDashboardSnapshot).not.toHaveBeenCalled();
-	});
-
-	it('keeps an empty Super overview when the Super query fails', async () => {
-		mocks.getSuperAdminOverview.mockRejectedValue(new Error('db down'));
-
-		const result = await getAdminDashboardData({ ...baseOptions, tab: 'super' });
-
-		expect(result.errorMessage).toBe('Unable to load Super data right now.');
-		expect(result.superOverview.activeSubscriptions).toBe(0);
-		expect(result.superOverview.subscriptions).toEqual([]);
+		expect(result.activeTab).toBe('users');
+		expect(mocks.listUsers).toHaveBeenCalledOnce();
 	});
 
 	it('loads only feedback data for the feedback tab', async () => {
@@ -137,7 +102,5 @@ describe('admin dashboard query ownership', () => {
 		expect(result.totalBugReports).toBe(1);
 		expect(mocks.listFeedbackTabForAdmin).toHaveBeenCalledOnce();
 		expect(mocks.listUsers).not.toHaveBeenCalled();
-		expect(mocks.getQualityDashboardSnapshot).not.toHaveBeenCalled();
-		expect(mocks.getSuperAdminOverview).not.toHaveBeenCalled();
 	});
 });

@@ -1,19 +1,8 @@
 import { redirect } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
-import {
-	ONBOARDING_INTENT_COOKIE_MAX_AGE,
-	ONBOARDING_INTENT_COOKIE_NAME
-} from '#lib/onboarding.js';
+import { ONBOARDING_COOKIE_NAME, readOnboardingState } from '#lib/onboarding.js';
 
-export const load: PageServerLoad = async ({ cookies, url }) => {
-	cookies.set(ONBOARDING_INTENT_COOKIE_NAME, 'super', {
-		path: '/',
-		maxAge: ONBOARDING_INTENT_COOKIE_MAX_AGE,
-		httpOnly: true,
-		sameSite: 'lax'
-	});
-
-	const query = new URLSearchParams(url.searchParams);
-	query.set('super', '1');
-	throw redirect(303, `/app/onboarding?${query.toString()}`);
+export const load: PageServerLoad = async ({ cookies }) => {
+	const onboardingState = readOnboardingState(cookies.get(ONBOARDING_COOKIE_NAME));
+	throw redirect(303, onboardingState.status === 'pending' ? '/app/onboarding' : '/app');
 };

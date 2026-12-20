@@ -6,18 +6,13 @@ import { getNeonDatabase } from '#lib/server/neon/db.js';
 import { superCleanupJobs } from '#lib/server/neon/schema.js';
 import { deletePostHogUser } from '#lib/server/posthog.js';
 import { purgeKnownRedisControlsForUser } from '#lib/agent/usage/controls.server.js';
-import { cancelStripeSubscriptionsForUser } from '#lib/billing/subscriptions.server.js';
 import { getMem0UserId } from '#lib/agent/personalization/profile.server.js';
 import { cleanupCoachImages } from '#lib/agent/attachments/images.server.js';
 
 const RETRY_DELAY_MS = 60 * 60 * 1000;
 
-/** Runs before Better Auth removes the account; a Stripe failure aborts deletion. */
-export async function prepareAccountDeletion(
-	userId: string,
-	stripeCustomerId?: string
-): Promise<void> {
-	await cancelStripeSubscriptionsForUser(userId, stripeCustomerId);
+/** Runs before Better Auth removes the account. */
+export async function prepareAccountDeletion(userId: string): Promise<void> {
 	const mem0UserId = await getMem0UserId(userId);
 	const db = getNeonDatabase();
 	const [existing] = await db

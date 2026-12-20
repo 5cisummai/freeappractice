@@ -29,16 +29,6 @@ vi.mock('#lib/server/neon/db.js', () => ({
 	})
 }));
 
-vi.mock('#lib/billing/subscriptions.server.js', () => ({
-	getPlanAccess: vi.fn().mockResolvedValue({ plan: 'super', accessReason: 'subscription' })
-}));
-
-vi.mock('#lib/billing/types.js', async () => {
-	const actual =
-		await vi.importActual<typeof import('#lib/billing/types.js')>('#lib/billing/types.js');
-	return { ...actual, hasPaidCapability: vi.fn().mockReturnValue(true) };
-});
-
 vi.mock('#lib/agent/personalization/profile.server.js', () => ({
 	getTutorProfileView: vi.fn().mockResolvedValue({ ageConfirmedAt: new Date() })
 }));

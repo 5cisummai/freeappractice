@@ -98,38 +98,3 @@ export async function isStimulusQuestionsEnabled(): Promise<boolean> {
 		return false;
 	}
 }
-
-/**
- * Free Super beta offer for authenticated users (claim required).
- * Managed in the Vercel Flags dashboard (`super-free-beta`).
- * Default off until you flip it there — no env var.
- */
-export const superFreeBetaEnabled = vercelFlag(
-	'super-free-beta',
-	'Offer authenticated users a claimable free Super beta',
-	false
-);
-
-export async function isSuperFreeBetaEnabled(request?: Request): Promise<boolean> {
-	try {
-		return Boolean(await superFreeBetaEnabled(request));
-	} catch {
-		return false;
-	}
-}
-
-function superKillSwitch(key: string, description: string) {
-	return vercelFlag(key, description, true);
-}
-
-/** Kill switches only. Plan access always comes from durable billing/grant records. */
-export const superCheckoutEnabled = superKillSwitch('super-checkout', 'Allow new Super checkouts');
-async function readSuperKillSwitch(feature: ReturnType<typeof superKillSwitch>): Promise<boolean> {
-	try {
-		return Boolean(await feature());
-	} catch {
-		return true;
-	}
-}
-
-export const isSuperCheckoutEnabled = () => readSuperKillSwitch(superCheckoutEnabled);

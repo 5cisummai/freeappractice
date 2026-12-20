@@ -138,21 +138,12 @@ Commonly needed for full functionality:
 | `GITHUB_BUG_REPORT_TOKEN`                                                      | GitHub Issues API for in-app bug reports                                                          |
 | `CRON_SECRET`                                                                  | Secures Vercel cron routes (`Authorization: Bearer …`); required in production for scheduled jobs |
 
-### Super launch configuration
+### Pip personalization configuration
 
-Super is disabled until Stripe credentials and both price IDs are present. Configure `STRIPE_SECRET_KEY`,
-`STRIPE_WEBHOOK_SECRET`, `STRIPE_SUPER_MONTHLY_PRICE_ID`, `STRIPE_SUPER_ANNUAL_PRICE_ID`,
-`DATABASE_URL`, `AI_GATEWAY_API_KEY` (or OIDC), `KV_REST_API_URL`, `KV_REST_API_TOKEN`, and
-`REDIS_IDENTIFIER_SECRET` in Vercel before enabling the Super Flags. Enable the pgvector
-extension and apply the Drizzle migrations to each Neon database before enabling memory.
-
-In Stripe, configure the Customer Portal to allow cancellation at period end, restoration before the end of
-the current period, and switching between the two Super prices at the next renewal. Point the Stripe webhook
-to Better Auth's `/api/auth/stripe/webhook` route and enable at least `checkout.session.completed`,
-`customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`,
-`invoice.paid`, `invoice.payment_failed`, `invoice.payment_action_required`, and
-`invoice.finalization_failed`. Configure Stripe Tax registrations before enabling automatic tax. The app
-enables automatic tax and does not enable promotion codes.
+Pip, tutor memory, and saved study plans are available to signed-in students aged 13 or older.
+Configure `DATABASE_URL`, `AI_GATEWAY_API_KEY` (or OIDC), `KV_REST_API_URL`, `KV_REST_API_TOKEN`, and
+`REDIS_IDENTIFIER_SECRET` in Vercel. Enable the pgvector extension and apply the Drizzle migrations to
+each Neon database before enabling memory.
 
 Tutor memory uses the Mem0 OSS SDK with AI Gateway extraction/embeddings and Neon pgvector storage. The app
 keeps Development, Preview, and Production memories isolated with deployment-scoped table names and metadata.

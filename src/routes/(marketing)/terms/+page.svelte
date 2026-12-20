@@ -44,11 +44,11 @@
 				<h2>2. Accounts and Eligibility</h2>
 				<p>
 					Some features require an account, including progress syncing, bookmarks, saved settings,
-					history across devices, Coach, study plans, and Super. You must provide accurate
-					information, keep your login credentials secure, and notify us if you believe your account
-					has been compromised. You are responsible for activity that occurs under your account. You
-					must be at least 13 years old to create or use an account. If you are under 13, do not
-					create an account or submit personal information.
+					history across devices, Pip, and study plans. You must provide accurate information, keep
+					your login credentials secure, and notify us if you believe your account has been
+					compromised. You are responsible for activity that occurs under your account. You must be
+					at least 13 years old to create or use an account. If you are under 13, do not create an
+					account or submit personal information.
 				</p>
 			</section>
 
@@ -73,32 +73,11 @@
 			</section>
 
 			<section>
-				<h2>5. Super Membership</h2>
-				{#if data.superFreeBetaEnabled}
-					<p>
-						During the Super free beta, authenticated students aged 13 or older can claim free
-						access to Coach, weekly study plans, and up to 50 Coach credits per month.
-					</p>
-				{:else}
-					<p>
-						Super is an optional subscription for students aged 13 or older. It is offered at $9 per
-						month or $79 per year, plus applicable tax, and renews automatically until you cancel.
-						Super includes Coach, weekly study plans, and up to 200 Coach credits per month. We do
-						not offer a free trial, promotional pricing, discounts, or extra usage charges for Super
-						unless the checkout page expressly says otherwise.
-					</p>
-					<p class="mt-2">
-						You can cancel or restore a cancellation before the current subscription period ends in
-						billing portal. A cancellation takes effect at the end of the paid period. Any permitted
-						billing-interval change takes effect at the next renewal. Failed or past-due payments
-						may limit or end access after the applicable grace period. Payments, taxes, receipts,
-						and the billing portal are provided by Stripe. Any refund rights are governed by
-						applicable law and the disclosures made at checkout.
-					</p>
-				{/if}
-				<p class="mt-2">
-					Coach dictation uses 0.1 Coach credits per transcribed recording from your existing
-					balance. Review the transcript before sending it to Coach.
+				<h2>5. Personalized Features</h2>
+				<p>
+					Authenticated students aged 13 or older can use Pip, tutor memory, and saved study plans
+					at no additional charge. AP practice and question tutoring remain available without a
+					paid membership. We may change, limit, or discontinue personalized features at any time.
 				</p>
 			</section>
 
@@ -164,10 +143,10 @@
 					transactional emails, PostHog for optional product analytics, Vercel for hosting,
 					infrastructure, AI Gateway, and private Blob storage, SpaceXAI for Coach dictation
 					transcription, Cloudflare for optional Web Analytics and asset delivery, Sentry for error
-					and performance monitoring, Stripe for payments and taxes, Mem0 for optional tutor memory,
-					and Upstash for short-lived service controls and vector memory storage. Those providers
-					may process data according to their own terms and privacy policies. We are not responsible
-					for third-party services that we do not control.
+					and performance monitoring, Mem0 for optional tutor memory, and Upstash for short-lived
+					service controls and vector memory storage. Those providers may process data according to
+					their own terms and privacy policies. We are not responsible for third-party services that
+					we do not control.
 				</p>
 			</section>
 

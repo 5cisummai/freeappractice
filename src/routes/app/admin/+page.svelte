@@ -2,14 +2,12 @@
 	import UsersIcon from '@tabler/icons-svelte/icons/users';
 	import DatabaseZapIcon from '@tabler/icons-svelte/icons/database-cog';
 	import BadgeCheckIcon from '@tabler/icons-svelte/icons/badge';
-	import SparklesIcon from '@tabler/icons-svelte/icons/sparkles-filled';
 	import MessageSquareIcon from '@tabler/icons-svelte/icons/message-filled';
 	import PageShell from '#lib/components/layout/page-shell.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import AdminUsersDataTable from '#lib/components/admin/admin-users-data-table.svelte';
 	import AdminCacheDashboard from '#lib/components/admin/admin-cache-dashboard.svelte';
 	import AdminQualityDashboard from '#lib/components/admin/admin-quality-dashboard.svelte';
-	import AdminSuperDashboard from '#lib/components/admin/admin-super-dashboard.svelte';
 	import AdminFeedbackDashboard from '#lib/components/admin/admin-feedback-dashboard.svelte';
 	import type { AdminTab } from '#lib/admin/types.js';
 	import { resolve } from '$app/paths';
@@ -20,7 +18,6 @@
 		{ value: 'users', label: 'Users', icon: UsersIcon },
 		{ value: 'cache', label: 'Pool', icon: DatabaseZapIcon },
 		{ value: 'quality', label: 'Quality', icon: BadgeCheckIcon },
-		{ value: 'super', label: 'Super', icon: SparklesIcon },
 		{ value: 'feedback', label: 'Feedback', icon: MessageSquareIcon }
 	];
 
@@ -66,8 +63,6 @@
 			<AdminCacheDashboard buckets={data.cacheBuckets} />
 		{:else if data.activeTab === 'quality'}
 			<AdminQualityDashboard snapshot={data.quality} />
-		{:else if data.activeTab === 'super'}
-			<AdminSuperDashboard overview={data.superOverview} errorMessage={data.errorMessage} />
 		{:else if data.activeTab === 'feedback'}
 			<AdminFeedbackDashboard
 				items={data.feedback}

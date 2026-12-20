@@ -20,8 +20,6 @@ vi.mock('#lib/server/neon/db.js', () => ({
 		insert: mocks.insert
 	})
 }));
-vi.mock('#lib/flags.js', () => ({ isSuperFreeBetaEnabled: vi.fn(async () => true) }));
-
 import { updateTutorProfile } from '#lib/agent/personalization/profile.server.js';
 
 function query(kind: string, table: unknown) {

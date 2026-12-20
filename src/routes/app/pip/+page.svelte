@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { settingsHref } from '#lib/client/settings-link.js';
 	import { SvelteDate } from 'svelte/reactivity';
 	import { onMount, tick } from 'svelte';
 	import { prefersReducedMotion } from 'svelte/motion';
@@ -503,17 +504,13 @@
 		>
 			{notice || 'Loading Pip…'}
 			{#if !loading}
-				{#if access === 'subscription_required'}<a
-						class="block underline"
-						href={resolve('app/super/setup')}>See Super</a
-					>
-				{:else if access === 'age_required'}<a
+				{#if access === 'age_required'}<a
 						class="block underline"
 						href={resolve('app/confirm-age')}>Confirm age</a
 					>
-				{:else if access === 'assistant_disabled'}<a
-						class="block underline"
-						href={resolve('app/settings')}>Open settings</a
+				{:else if access === 'assistant_disabled'}<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- settingsHref preserves the current resolved route -->
+					<a class="block underline" data-sveltekit-reset="false" href={settingsHref()}
+						>Open settings</a
 					>
 				{:else}<button class="mx-auto block underline" onclick={() => loadHistory()}>Retry</button
 					>{/if}

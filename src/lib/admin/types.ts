@@ -1,7 +1,7 @@
 import type { AppFeedbackCategory } from '#lib/schemas/app-feedback.js';
 import type { BugReportSeverity } from '#lib/schemas/bug-report.js';
 
-export type AdminTab = 'users' | 'cache' | 'quality' | 'super' | 'feedback';
+export type AdminTab = 'users' | 'cache' | 'quality' | 'feedback';
 
 export type PoolQuestionType = 'mcq' | 'frq';
 
@@ -17,8 +17,6 @@ export interface AdminUserRow {
 	banned?: boolean | null;
 	createdAt?: Date | string | null;
 	updatedAt?: Date | string | null;
-	plan: 'free' | 'super';
-	hasAdminGrant: boolean;
 }
 
 export interface AdminFeedbackItem {

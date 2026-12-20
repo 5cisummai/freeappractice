@@ -21,7 +21,7 @@
 			if (!response.ok)
 				throw new Error(getResponseMessage(result, 'Could not record confirmation.'));
 			toast.success('Age confirmation recorded.');
-			await goto(resolve('app/super/setup'));
+			await goto(resolve('app'));
 		} catch (error) {
 			toast.error(error instanceof Error ? error.message : 'Could not record confirmation.');
 		} finally {

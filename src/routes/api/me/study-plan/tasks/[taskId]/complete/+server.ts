@@ -21,7 +21,7 @@ const bodySchema = z
  * Mark a study-plan task complete.
  *
  * Error codes:
- * - `subscription_required` / `age_required` / `assistant_disabled` / `feature_disabled`
+ * - `age_required` / `assistant_disabled` / `feature_disabled`
  * - `task_not_found`
  * - `plan_conflict` when the plan changed concurrently
  */
@@ -90,10 +90,7 @@ export const POST = withAuthedHandler(
 				);
 			}
 			if (error instanceof StudyPlansLockedError) {
-				return Response.json(
-					{ error: error.message, code: 'subscription_required' },
-					{ status: 403 }
-				);
+				return Response.json({ error: error.message, code: 'age_required' }, { status: 403 });
 			}
 			throw error;
 		}
