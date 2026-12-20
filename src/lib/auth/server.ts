@@ -1,3 +1,8 @@
+import { cimd } from '@better-auth/cimd';
+import { fetchClientMetadataResource } from '@better-auth/cimd/node';
+import { mcp } from '@better-auth/mcp';
+import { jwt } from 'better-auth/plugins/jwt';
+import { MCP_PROGRESS_SCOPE, mcpResource } from './mcp-config.server';
 import { betterAuth } from 'better-auth/minimal';
 import { drizzleAdapter } from '@better-auth/drizzle-adapter';
 import { oneTap } from 'better-auth/plugins';
@@ -241,6 +246,31 @@ export const auth = betterAuth({
 		}
 	},
 	plugins: [
+		...(!building && mcpResource
+			? [
+					jwt({ disableSettingJwtHeader: true }),
+					mcp({
+						loginPage: '/login',
+						consentPage: '/mcp-consent',
+						resource: mcpResource,
+						scopes: [MCP_PROGRESS_SCOPE, 'offline_access'],
+						grantTypes: ['authorization_code', 'refresh_token'],
+						refreshTokenReuseInterval: 0
+					}),
+					cimd({
+						fetchClientMetadataResource,
+						metadataProfile: 'mcp-2026-07-28',
+						isMetadataDocumentUrlAllowed: (clientId) => {
+							const url = new URL(clientId);
+							return (
+								url.origin === 'https://chatgpt.com' &&
+								/^\/oauth\/(?:[\w-]+\/)?client\.json$/.test(url.pathname) &&
+								!url.search
+							);
+						}
+					})
+				]
+			: []),
 		...(GOOGLE_CLIENT_ID && GOOGLE_CLIENT_SECRET ? [oneTap()] : []),
 		admin({ adminUserIds: getAdminUserIds() }),
 		sveltekitCookies(getRequestEvent)

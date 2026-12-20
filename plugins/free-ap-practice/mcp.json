@@ -1,0 +1,21 @@
+{
+	"$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+	"mcpServers": {
+		"free-ap-practice": {
+			"type": "streamable-http",
+			"url": "https://freeappractice.org/mcp",
+			"extensions": {
+				"com.openai": {
+					"auth": {
+						"type": "oauth",
+						"authorizationUrl": "https://freeappractice.org/api/auth/oauth2/authorize",
+						"tokenUrl": "https://freeappractice.org/api/auth/oauth2/token",
+						"client": {
+							"mode": "cimd"
+						}
+					}
+				}
+			}
+		}
+	}
+}

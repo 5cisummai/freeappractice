@@ -59,6 +59,14 @@ function postProcessResponse(
 		response.headers.set(key, value);
 	}
 
+	if (
+		event.url.pathname === '/mcp-consent' ||
+		(event.url.pathname === '/login' && event.url.searchParams.has('sig'))
+	) {
+		response.headers.set('Referrer-Policy', 'no-referrer');
+		response.headers.set('Cache-Control', 'no-store');
+	}
+
 	if (event.url.pathname === '/' || event.url.pathname === '') {
 		// The homepage is public and identical for authenticated and anonymous users;
 		// authentication only redirects client-side. Cache it at Vercel's CDN.

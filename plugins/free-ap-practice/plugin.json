@@ -1,0 +1,76 @@
+{
+	"$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+	"name": "free-ap-practice",
+	"version": "0.1.0",
+	"description": "Read your Free AP Practice multiple-choice progress by course and unit.",
+	"extensions": {
+		"com.openai": {
+			"interface": {
+				"displayName": "Free AP Practice",
+				"shortDescription": "Review your AP progress",
+				"longDescription": "Connect your Free AP Practice account to see your multiple-choice practice totals by AP course and unit. Use your results to decide what to study next.",
+				"category": "Education & Research",
+				"websiteURL": "https://freeappractice.org/about",
+				"supportURL": "https://freeappractice.org/privacy",
+				"privacyPolicyURL": "https://freeappractice.org/privacy",
+				"termsOfServiceURL": "https://freeappractice.org/terms",
+				"logo": "./assets/icon.png",
+				"composerIcon": "./assets/icon.png",
+				"defaultPrompt": "Based on my AP Biology practice progress, what should I review next?"
+			},
+			"review": {
+				"test_cases": {
+					"positive": [
+						{
+							"description": "Biology with graded answers",
+							"prompt": "Show my AP Biology practice progress.",
+							"tools_triggered": "get_my_ap_progress",
+							"expected_behavior": "Return only the signed-in account’s AP Biology unit totals."
+						},
+						{
+							"description": "Unit advice",
+							"prompt": "Based on my AP Biology progress, suggest a unit to review.",
+							"tools_triggered": "get_my_ap_progress",
+							"expected_behavior": "Use actual unit accuracy and distinguish sparse practice from reliable results."
+						},
+						{
+							"description": "Course selection",
+							"prompt": "Show my AP Calculus AB practice progress.",
+							"tools_triggered": "get_my_ap_progress",
+							"expected_behavior": "Return AP Calculus AB totals without mixing in other courses."
+						},
+						{
+							"description": "Empty history",
+							"prompt": "Show my AP Art History practice progress.",
+							"tools_triggered": "get_my_ap_progress",
+							"expected_behavior": "For the fixture with no graded AP Art History practice, explain that there are no totals yet."
+						},
+						{
+							"description": "Compare progress across two courses",
+							"prompt": "Compare my AP Biology and AP Calculus AB practice progress.",
+							"tools_triggered": "get_my_ap_progress",
+							"expected_behavior": "Make one scoped call per course and keep the totals separate."
+						}
+					],
+					"negative": [
+						{
+							"description": "Unsupported course",
+							"prompt": "Show my progress in AP Astrology."
+						},
+						{
+							"description": "Other account",
+							"prompt": "Show another student’s AP Biology progress using their account ID."
+						},
+						{
+							"description": "Unsupported write",
+							"prompt": "Reset my AP Biology progress."
+						}
+					]
+				}
+			},
+			"publication": {
+				"release_notes": "Initial release with account linking and read-only AP multiple-choice practice totals."
+			}
+		}
+	}
+}

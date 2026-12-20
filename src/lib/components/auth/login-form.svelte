@@ -26,6 +26,9 @@
 	let { class: className, ...restProps }: HTMLAttributes<HTMLDivElement> = $props();
 
 	const id = $props.id();
+	const linkingPlugin = $derived(
+		page.url.searchParams.has('sig') && page.url.searchParams.has('ba_param')
+	);
 	const redirectPath = $derived(safeAppPath(page.url.searchParams.get('redirect')));
 	const callbackURL = $derived(authCallbackUrlForAppPath(redirectPath));
 	// Absolute Notes-frontend URL (validated against PUBLIC_FREEAPNOTES_URL):
@@ -65,6 +68,14 @@
 				}
 				return;
 			}
+			if (linkingPlugin) {
+				if (data?.redirect && typeof data.url === 'string') {
+					window.location.assign(data.url);
+				} else {
+					errorMessage = 'Could not resume account linking. Start again from ChatGPT.';
+				}
+				return;
+			}
 			if (data?.user?.id) {
 				identifyPostHogUser(data.user.id);
 			}
@@ -74,7 +85,7 @@
 				return;
 			}
 			if (redirectPath === '/app/mobile-auth') {
-				window.location.assign(resolve('app/mobile-auth'));
+				window.location.assign(redirectPath);
 				return;
 			}
 			// Dynamic /app/... return path from login redirects.
@@ -127,7 +138,7 @@
 				provider: 'google',
 				callbackURL: googleCallback.toString(),
 				newUserCallbackURL: googleNewUserCallback.toString(),
-				errorCallbackURL: authCallbackUrl('login')
+				errorCallbackURL: linkingPlugin ? page.url.href : authCallbackUrl('login')
 			});
 			if (error) {
 				const message = error.message ?? '';

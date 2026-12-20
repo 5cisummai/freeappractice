@@ -1,3 +1,5 @@
+export * from './schema/mcp-oauth';
+import * as mcpOAuthSchema from './schema/mcp-oauth';
 export * from './schema/auth';
 export * from './schema/app';
 export * from './schema/content';
@@ -19,6 +21,7 @@ import {
 } from './schema/auth';
 
 export const betterAuthSchema = {
+	...mcpOAuthSchema,
 	authUsers,
 	authSessions,
 	authAccounts,
