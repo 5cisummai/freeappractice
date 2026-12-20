@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Item } from '#lib/components/ui/item/index.js';
 	import { resolve } from '$app/paths';
 	import ArrowRightIcon from '@tabler/icons-svelte/icons/arrow-right';
 	import ChevronDownIcon from '@tabler/icons-svelte/icons/chevron-down';
@@ -22,12 +23,11 @@
 	<ul class="grid items-start gap-3 lg:grid-cols-2">
 		{#each courses as course (course.slug)}
 			{@const Icon = course.icon}
-			<li
-				class="relative rounded-2xl border border-border/70 bg-card transition-colors hover:border-primary/40"
-			>
-				<a
+			<li class="relative">
+				<Item
+					variant="outline"
 					href={resolve(`practice/${course.slug}`)}
-					class="group flex min-h-24 items-center gap-4 rounded-2xl px-4 py-4 sm:px-5"
+					class="min-h-24 gap-4 px-4 text-base has-[+details[open]]:rounded-b-none sm:px-5"
 				>
 					<span class="grid size-11 shrink-0 place-items-center rounded-xl {course.iconClass}"
 						><Icon class="size-6" /></span
@@ -40,7 +40,7 @@
 					<ArrowRightIcon
 						class="size-5 shrink-0 text-muted-foreground group-hover:text-primary motion-safe:transition-transform motion-safe:group-hover:translate-x-1"
 					/>
-				</a>
+				</Item>
 				{#if course.units.length}
 					<details class="group/units">
 						<summary
@@ -50,16 +50,16 @@
 							{course.units.length === 1 ? 'unit' : 'units'}
 							<ChevronDownIcon class="size-3.5 group-open/units:rotate-180" />
 						</summary>
-						<ul class="mx-5 divide-y border-t">
+						<ul class="divide-y overflow-hidden rounded-b-2xl border border-t-0 bg-card">
 							{#each course.units as unit (unit.slug)}
 								<li>
-									<a
-										class="flex items-baseline gap-3 py-3 text-sm hover:text-primary"
+									<Item
+										class="items-baseline py-3 hover:text-primary"
 										href={resolve(`practice/${unit.slug}`)}
 									>
 										<span class="shrink-0 text-xs text-muted-foreground">{unit.shortLabel}</span>
 										<span>{unit.label}</span>
-									</a>
+									</Item>
 								</li>
 							{/each}
 						</ul>

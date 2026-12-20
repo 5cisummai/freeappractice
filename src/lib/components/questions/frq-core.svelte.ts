@@ -79,14 +79,6 @@ export function createFrqCore(opts: FrqCoreOpts) {
 	const hasResponse = $derived(
 		Object.values(responses).some((response) => response.trim().length > 0)
 	);
-	const questionLoadFailed = $derived(Boolean(errorMessage) && !isPoolWarming && !isLoading);
-	const showEmptyState = $derived(
-		!isLoading &&
-			!questionLoadFailed &&
-			!isPoolWarming &&
-			opts.getRequestVersion() === 0 &&
-			!question
-	);
 	const elapsedMs = $derived(startedAt > 0 ? Math.max(0, timerNowMs - startedAt) : 0);
 
 	function clearWarmingRetryTimer(): void {
@@ -335,8 +327,13 @@ export function createFrqCore(opts: FrqCoreOpts) {
 	function syncRequestVersion(): void {
 		const version = opts.getRequestVersion();
 		if (version === 0 || version === lastLoadedRequestVersion) return;
+		const initial = lastLoadedRequestVersion === 0;
 		lastLoadedRequestVersion = version;
-		if (opts.getIsExam?.() || !restoreLatestDraft()) void loadQuestion();
+		if (!initial) {
+			void nextQuestion();
+		} else if (opts.getIsExam?.() || opts.getPresetQuestionId().trim() || !restoreLatestDraft()) {
+			void loadQuestion();
+		}
 	}
 
 	function destroy(): void {
@@ -381,12 +378,6 @@ export function createFrqCore(opts: FrqCoreOpts) {
 		},
 		get hasResponse() {
 			return hasResponse;
-		},
-		get showEmptyState() {
-			return showEmptyState;
-		},
-		get questionLoadFailed() {
-			return questionLoadFailed;
 		},
 		get elapsedMs() {
 			return elapsedMs;

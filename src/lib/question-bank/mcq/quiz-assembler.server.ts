@@ -22,6 +22,7 @@ export type QuizAssemblyErrorCode = typeof POOL_WARMING_CODE | typeof FOLLOW_UP_
 
 export type QuizAssemblyInput = {
 	course: string;
+	subtopicIds?: string[];
 	unit?: string;
 	unitRange?: readonly number[];
 	count: number;
@@ -283,6 +284,7 @@ function questionTopicLabels(question: IQuestion): string[] {
 		resolveQuestionMainTopic(question.mainTopic, question.topicsCovered)
 	);
 	const labels = main ? [main] : [];
+	if (question.subtopicId) labels.push(question.subtopicId);
 	const covered = question.topicsCovered?.trim();
 	if (covered) labels.push(normalizeTopicLabel(covered));
 	return [...new Set(labels.filter(Boolean))];
@@ -333,7 +335,7 @@ export async function assembleMcqQuiz(
 		if (missedUnits.length) {
 			const allowed = new Set(units);
 			units = missedUnits.filter((unit) => !allowed.size || allowed.has(unit));
-			if (!units.length) units = missedUnits;
+			if (!units.length && !input.subtopicIds) units = missedUnits;
 		}
 		for (const question of missedQuestions) {
 			for (const label of questionTopicLabels(question)) missedTopics.add(label);
@@ -406,6 +408,7 @@ export async function assembleMcqQuiz(
 		findActiveQuestionsForQuiz({
 			course: input.course,
 			units,
+			subtopicIds: input.subtopicIds,
 			limit: sampleLimit,
 			excludeQuestionIds: excludeIds.length ? excludeIds : undefined
 		});

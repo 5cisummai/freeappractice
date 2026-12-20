@@ -10,7 +10,7 @@
 			}
 		},
 		defaultVariants: {
-			variant: 'default'
+			variant: 'line'
 		}
 	});
 
@@ -23,7 +23,7 @@
 
 	let {
 		ref = $bindable(null),
-		variant = 'default',
+		variant = 'line',
 		class: className,
 		...restProps
 	}: TabsPrimitive.ListProps & {

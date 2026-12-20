@@ -4,7 +4,6 @@
 	import { SvelteSet } from 'svelte/reactivity';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
-	import EmptyState from '#lib/components/app/empty-state.svelte';
 	import McqAnswerChoices from '#lib/components/questions/mcq-answer-choices.svelte';
 	import FullQuestion from '#lib/components/questions/full-question.svelte';
 	import { presentedStemFromMcq } from '#lib/components/questions/presented-question.js';
@@ -685,11 +684,7 @@
 {#if exam.status === 'idle' && !lastStartFailure && setupControls}
 	<QuestionPlaceholder controls={setupControls} quiz shadow={cardShadow} />
 {:else if exam.status === 'idle' && !lastStartFailure}
-	<EmptyState
-		title="No quiz yet"
-		description="Choose a course and unit, then start a quiz."
-		imageUrl="/illustrations/books.png"
-	/>
+ <p class="py-8 text-center text-sm text-muted-foreground">Loading quiz…</p>
 {:else if exam.status === 'loading' || exam.status === 'error' || lastStartFailure}
 	<Card.Root class="border-border/70 bg-transparent shadow-none ring-0">
 		<Card.Content

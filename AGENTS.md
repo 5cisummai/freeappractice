@@ -57,6 +57,7 @@ Use the configured models when available. Otherwise, choose the closest suitable
 
 - **Testing:** Do not install Playwright, Cypress, or similar browser testing frameworks. Use Cursor/Codex native browser tools for UI verification.
 - **Styling:** Tailwind utilities only. No `<style>` blocks in Svelte components. Shared styles, prose variants, and global keyframes belong in `src/routes/layout.css`. Inline styles are reserved for dynamic runtime values.
+- **Interactive rows and cards:** Use the shared `Item` from `#lib/components/ui/item/index.js` for clickable rows and navigation cards. Use `default` for borderless rows, `outline` for bordered cards, and `muted` for subtle filled links. Pass `href` for navigation or `onclick` for in-place interactions. Keep hover and keyboard focus feedback without press scaling. Keep secondary controls outside the item. Use `Button` for standalone actions and `Card` for content containers.
 - **Flags:** Use existing Vercel Flags, not environment variables as feature-flag substitutes.
 - **Serverless:** Do not assume persistent processes, shared memory, or durable local storage across requests.
 - **Security:** Validate untrusted input, enforce authorization, and never expose secrets or server-only data.

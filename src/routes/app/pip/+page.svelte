@@ -2,17 +2,17 @@
 	import { SvelteDate } from 'svelte/reactivity';
 	import { onMount, tick } from 'svelte';
 	import { prefersReducedMotion } from 'svelte/motion';
-	import { fade } from 'svelte/transition';
+	import { fly } from 'svelte/transition';
 	import { resolve } from '$app/paths';
 	import { Chat } from '@ai-sdk/svelte';
 	import { DefaultChatTransport, type UIMessage } from 'ai';
 	import { apiFetch, readJsonOrNull } from '#lib/client/api.js';
 	import * as Conversation from '#lib/components/ai-elements/conversation/index.js';
-	import * as Message from '#lib/components/ai-elements/message/index.js';
-	import * as Prompt from '#lib/components/ai-elements/prompt-input/index.js';
+	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Confirmation from '#lib/components/ai-elements/confirmation/index.js';
 	import RichText from '#lib/components/content/rich-text.svelte';
 	import type { Proposal } from '#lib/pip/tools.server.js';
+	import Plus from '@tabler/icons-svelte/icons/plus';
 	import ArrowUp from '@tabler/icons-svelte/icons/arrow-up';
 	import Square from '@tabler/icons-svelte/icons/square-filled';
 	import ChevronRight from '@tabler/icons-svelte/icons/chevron-right';
@@ -42,11 +42,40 @@
 	let decision = $state('');
 	let interrupted = false;
 	let waitingForReply = $state(false);
+	let notesInput = $state<HTMLInputElement>();
+
+	async function insertNotes(event: Event & { currentTarget: HTMLInputElement }) {
+		const file = event.currentTarget.files?.[0];
+		event.currentTarget.value = '';
+		if (!file) return;
+		if (!/\.(txt|md|markdown)$/i.test(file.name) || file.size > 32000) {
+			notice = 'Choose a text or Markdown file that fits within 8,000 characters.';
+			return;
+		}
+		try {
+			const notes = (await file.text()).trim();
+			if (waitingForReply) return;
+			const combined = draft ? draft + '\n\n' + notes : notes;
+			if (!notes || combined.length > 8000) {
+				notice = notes
+					? 'The message and notes together exceed 8,000 characters.'
+					: 'This file is empty.';
+				return;
+			}
+			notice = '';
+			draft = combined;
+			await tick();
+			input?.focus();
+		} catch {
+			notice = 'Could not read the file. Try another text or Markdown file.';
+		}
+	}
+
+	let composerHeight = $state(0);
 	let revealReplyId = $state<string | null>(null);
 	function messageEnter(node: HTMLElement, expand: boolean) {
 		if (!expand || prefersReducedMotion.current) return { duration: 0 };
-		const bubble = node.firstElementChild?.firstElementChild?.getBoundingClientRect();
-		if (!bubble) return { duration: 0 };
+
 		const bottom = Math.max(0, node.clientHeight - 36);
 		return {
 			duration: 320,
@@ -86,19 +115,27 @@
 		shell.appendChild(finalText);
 		document.body.appendChild(shell);
 		const timing = { duration: 300, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' };
-		const motion = shell.animate([
-			{
-				left: `${from.left}px`, top: `${from.top}px`,
-				width: `${from.width}px`, height: `${from.height}px`,
-				borderRadius: getComputedStyle(input.closest('form') ?? input).borderRadius,
-				backgroundColor: getComputedStyle(document.body).backgroundColor
-			},
-			{
-				left: `${to.left}px`, top: `${to.top}px`,
-				width: `${to.width}px`, height: `${to.height}px`,
-				borderRadius: style.borderRadius, backgroundColor: style.backgroundColor
-			}
-		], { ...timing, fill: 'both' });
+		const motion = shell.animate(
+			[
+				{
+					left: `${from.left}px`,
+					top: `${from.top}px`,
+					width: `${from.width}px`,
+					height: `${from.height}px`,
+					borderRadius: getComputedStyle(input.closest('form') ?? input).borderRadius,
+					backgroundColor: getComputedStyle(input.closest('form') ?? input).backgroundColor
+				},
+				{
+					left: `${to.left}px`,
+					top: `${to.top}px`,
+					width: `${to.width}px`,
+					height: `${to.height}px`,
+					borderRadius: style.borderRadius,
+					backgroundColor: style.backgroundColor
+				}
+			],
+			{ ...timing, fill: 'both' }
+		);
 		const start = {
 			left: `${textFrom.left - from.left + parseFloat(getComputedStyle(input).paddingLeft)}px`,
 			top: `${textFrom.top - from.top + parseFloat(getComputedStyle(input).paddingTop)}px`
@@ -115,11 +152,13 @@
 		const fades = [
 			text.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, fill: 'both' }),
 			finalText.animate([{ opacity: 0 }, { opacity: 1 }], {
-				duration: 220, fill: 'both'
+				duration: 220,
+				fill: 'both'
 			})
 		];
 		const reveal = bubble.animate([{ opacity: 0 }, { opacity: 0 }], {
-			duration: 300, fill: 'both'
+			duration: 300,
+			fill: 'both'
 		});
 		sendAnimation = motion;
 		const cleanup = () => {
@@ -158,6 +197,22 @@
 		}
 	});
 	const busy = $derived(chat.status === 'submitted' || chat.status === 'streaming');
+	const canSend = $derived(
+		!busy &&
+			!waitingForReply &&
+			!loading &&
+			!deciding &&
+			draft.trim().length > 0 &&
+			draft.length <= 8000
+	);
+
+	function handleComposerKeydown(event: KeyboardEvent & { currentTarget: HTMLTextAreaElement }) {
+		if (event.key !== 'Enter' || event.shiftKey || event.isComposing) return;
+		event.preventDefault();
+		if (canSend) event.currentTarget.form?.requestSubmit();
+	}
+
+	const lastMessage = $derived(chat.messages.at(-1));
 	const pending = $derived(
 		chat.messages.at(-1)?.parts.find((p) => p.type === 'data-proposal')?.data
 	);
@@ -206,8 +261,9 @@
 	});
 
 	async function send() {
+		if (!canSend) return;
+		const submittedDraft = draft;
 		const text = draft.trim();
-		if (!text || busy || loading || deciding || text.length > 8000) return;
 		const id = crypto.randomUUID();
 		const composerBounds = input?.closest('form')?.getBoundingClientRect();
 		const textBounds = input?.getBoundingClientRect();
@@ -226,21 +282,21 @@
 			});
 			if (composerBounds && textBounds) animateSentBubble(id, composerBounds, textBounds);
 			await result;
-			if (chat.messages.at(-1)?.role === 'assistant') revealReplyId = chat.messages.at(-1)!.id;
+			if (lastMessage?.role === 'assistant') revealReplyId = lastMessage.id;
 			if (interrupted || chat.error) {
 				const reason = chat.error?.message;
 				chat.messages = previous;
 				chat.clearError();
 				const fresh = await loadHistory();
 				if (!fresh?.messages.some((m) => m.clientMessageId === id)) {
-					draft = text;
+					draft = submittedDraft;
 					notice = reason || 'Reply stopped. You can resend your message.';
 				}
 			}
 		} catch (error) {
 			chat.messages = previous;
 			chat.clearError();
-			draft = text;
+			draft = submittedDraft;
 			notice = error instanceof Error ? error.message : 'Could not send your message. Try again.';
 		} finally {
 			waitingForReply = false;
@@ -302,57 +358,69 @@
 	</div>
 	{#if ready}
 		<Conversation.Root class="min-h-0 flex-1" aria-label="Conversation with Pip">
-			<Conversation.Content bind:ref={viewport} class="min-h-0 flex-1 gap-0 overflow-y-auto p-0">
-				<div class="mx-auto flex w-full max-w-3xl shrink-0 flex-col gap-3 px-4 pt-24 pb-8">
+			<Conversation.Content
+				bind:ref={viewport}
+				class="min-h-0 flex-1 gap-0 overflow-y-auto [mask-image:linear-gradient(to_bottom,transparent,black_5rem,black_calc(100%_-_5rem),transparent)] p-0"
+			>
+				<div
+					class="mx-auto flex w-full max-w-3xl shrink-0 flex-col gap-1.5 px-4 pt-24"
+					style:padding-bottom={`${composerHeight + 48}px`}
+				>
 					{#if before}
-						<button
-							class="self-center text-sm text-muted-foreground hover:underline"
-							disabled={loading}
+						<Button
+							variant="outline"
+							size="sm"
+							class="my-3 self-center"
+							disabled={loading || waitingForReply}
 							onclick={() => loadHistory(before)}
-							>{loading ? 'Loading…' : 'Earlier messages'}</button
 						>
+							{loading ? 'Loading…' : 'Earlier messages'}
+						</Button>
 					{/if}
 					{#if !chat.messages.length}
-						<Message.Root from="assistant"
-							><Message.Content class="rounded-[1.25rem] bg-muted px-3.5 py-2 text-sm"
-								>Hey, I’m Pip. What are you studying today?</Message.Content
-							></Message.Root
-						>
+						<p class="w-fit rounded-[1.25rem] bg-muted px-3.5 py-2 text-sm">
+							Hey, I’m Pip. What are you studying today?
+						</p>
 					{/if}
-					{#each chat.messages as message (message.id)}
-						{@const hasText = message.parts.some((part) => part.type === 'text' && part.text)}
-						{#if (hasText || message.role === 'user') && !(waitingForReply && message.role === 'assistant' && message.id === chat.messages.at(-1)?.id)}
+					{#each chat.messages as message, index (message.id)}
+						{@const outgoing = message.role === 'user'}
+						{@const followsSameRole = chat.messages[index - 1]?.role === message.role}
+						{@const precedesSameRole = chat.messages[index + 1]?.role === message.role}
+						{#if !(waitingForReply && !outgoing && message.id === lastMessage?.id) && message.parts.some((part) => part.type === 'text' && part.text)}
 							<div
-								class="flex w-full"
+								aria-label={outgoing ? 'You' : 'Pip'}
+								role="group"
+								data-message-id={message.id}
+								class={[
+									'w-fit max-w-[88%] rounded-[1.25rem] px-3.5 py-2 text-sm [overflow-wrap:anywhere]',
+									index > 0 && !followsSameRole && 'mt-2',
+									outgoing
+										? [
+												'self-end bg-primary whitespace-pre-wrap text-primary-foreground',
+												followsSameRole && 'rounded-tr-md',
+												precedesSameRole && 'rounded-br-md'
+											]
+										: [
+												'bg-muted text-foreground',
+												followsSameRole && 'rounded-tl-md',
+												precedesSameRole && 'rounded-bl-md'
+											]
+								]}
 								in:messageEnter={message.id === revealReplyId}
 							>
-								<Message.Root
-									from={message.role}
-									class="max-w-[88%]"
-									aria-label={message.role === 'user' ? 'You' : 'Pip'}
-								>
-									{#each message.parts as part, i (i)}
-										{#if part.type === 'text' && part.text}
-											<Message.Content
-												data-message-id={message.role === 'user' ? message.id : undefined}
-												class="rounded-[1.25rem] bg-muted px-3.5 py-2 text-sm leading-relaxed [overflow-wrap:anywhere] group-[.is-user]:rounded-[1.25rem] group-[.is-user]:bg-primary group-[.is-user]:px-3.5 group-[.is-user]:py-2 group-[.is-user]:whitespace-pre-wrap group-[.is-user]:text-primary-foreground"
-											>
-												{#if message.role === 'user'}{part.text}{:else}<RichText
-														text={part.text}
-														blocks
-													/>{/if}
-											</Message.Content>
-										{/if}
-									{/each}
-								</Message.Root>
+								{#each message.parts as part, i (i)}
+									{#if part.type === 'text' && part.text}
+										{#if outgoing}{part.text}{:else}<RichText text={part.text} blocks />{/if}
+									{/if}
+								{/each}
 							</div>
 						{/if}
 					{/each}
-					{#if waitingForReply && chat.messages.at(-1)?.role === 'assistant'}
+					{#if waitingForReply}
 						<span
 							role="status"
-							in:fade={{ duration: prefersReducedMotion.current ? 0 : 160 }}
-							class="flex w-fit items-center gap-1.5 rounded-[1.25rem] bg-muted px-4 py-3"
+							in:fly={{ y: 10, duration: prefersReducedMotion.current ? 0 : 240 }}
+							class="mt-2 flex w-fit items-center gap-1.5 rounded-[1.25rem] bg-muted px-4 py-3"
 							aria-label="Pip is typing"
 						>
 							{#each [0, 1, 2] as dot (dot)}
@@ -410,23 +478,25 @@
 					{/if}
 				</div>
 			</Conversation.Content>
-			<Conversation.ScrollButton aria-label="Jump to latest message" />
+			<Conversation.ScrollButton
+				aria-label="Jump to latest message"
+				class="relative border bg-background shadow-none hover:shadow-none"
+				style={`bottom: ${composerHeight}px`}
+			/>
 		</Conversation.Root>
 	{:else}
 		<div class="flex-1"></div>
 	{/if}
-	{#if notice || !ready}
+	{#if !ready}
 		<div
 			role="status"
-			class={[
-				'mx-auto max-w-md px-5 pb-3 text-center text-sm text-muted-foreground',
-				!ready && 'mb-auto'
-			]}
+			class="mx-auto mb-auto max-w-md px-5 pb-3 text-center text-sm text-muted-foreground"
 		>
 			{notice || 'Loading Pip…'}
-			{#if !ready && !loading}
-				{#if access === 'subscription_required'}<a class="block underline" href={resolve('app/super/setup')}
-						>See Super</a
+			{#if !loading}
+				{#if access === 'subscription_required'}<a
+						class="block underline"
+						href={resolve('app/super/setup')}>See Super</a
 					>
 				{:else if access === 'age_required'}<a
 						class="block underline"
@@ -442,32 +512,78 @@
 		</div>
 	{/if}
 	{#if ready}
-		<div class="mx-auto w-full max-w-3xl px-4 pb-[max(0.875rem,env(safe-area-inset-bottom))]">
-			<Prompt.Root
-				onSubmit={send}
-				clearOnSubmit={false}
-				maxFiles={0}
-				class="flex items-end gap-2 rounded-[1.625rem] border-border/70 p-2 shadow-sm focus-within:border-foreground/25"
-			>
-				<Prompt.Textarea
-					bind:ref={input}
-					bind:value={draft}
-					disabled={busy}
-					placeholder="Send a message"
-					class="min-h-9 min-w-0 flex-1 px-2.5 py-2 text-base leading-5 md:text-sm"
-				/>
-				<Prompt.Submit
-					status={busy ? chat.status : 'ready'}
-					onStop={() => chat.stop()}
-					disabled={!busy && (!draft.trim() || draft.length > 8000 || loading || deciding)}
-					class="size-9 shrink-0 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100"
+		<div
+			class="pointer-events-none absolute inset-x-0 bottom-0 z-10 mx-auto w-full max-w-3xl px-3 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+			bind:clientHeight={composerHeight}
+		>
+			<div class="pointer-events-auto">
+				{#if notice}
+					<p role="status" class="mb-2 px-1 text-sm text-destructive">{notice}</p>
+				{/if}
+				{#if draft.length > 8000}
+					<p role="status" class="mb-2 px-1 text-xs text-destructive">
+						Shorten your message to 8,000 characters.
+					</p>
+				{/if}
+				<form
+					class="flex w-full items-end gap-2 rounded-[26px] border border-border/70 bg-background p-2 shadow-[0_2px_12px_rgb(0_0_0/0.08)] transition-colors focus-within:border-foreground/25"
+					onsubmit={(event) => {
+						event.preventDefault();
+						void send();
+					}}
 				>
-					{#if busy}<Square />{:else}<ArrowUp class="size-5" />{/if}
-				</Prompt.Submit>
-			</Prompt.Root>
-			{#if draft.length > 8000}<p class="text-sm text-destructive">
-					Shorten your message to 8,000 characters.
-				</p>{/if}
+					<input
+						type="file"
+						hidden
+						accept=".txt,.md,.markdown"
+						bind:this={notesInput}
+						onchange={insertNotes}
+					/>
+					<Button
+						type="button"
+						variant="ghost"
+						size="icon"
+						class="size-9 shrink-0 rounded-full bg-muted hover:bg-muted/70"
+						aria-label="Insert text or Markdown notes"
+						title="Insert text or Markdown notes"
+						disabled={waitingForReply}
+						onclick={() => notesInput?.click()}
+					>
+						<Plus class="size-5" />
+					</Button>
+					<textarea
+						bind:this={input}
+						bind:value={draft}
+						readonly={waitingForReply}
+						placeholder="Message Pip"
+						aria-label="Message"
+						rows={1}
+						onkeydown={handleComposerKeydown}
+						class="field-sizing-content max-h-[min(8rem,30dvh)] min-h-0 min-w-0 flex-1 resize-none bg-transparent px-1 py-1.5 text-base leading-6 outline-none placeholder:text-muted-foreground"
+					></textarea>
+					{#if busy}
+						<Button
+							type="button"
+							size="icon"
+							class="size-9 shrink-0 rounded-full"
+							aria-label="Stop reply"
+							onclick={() => chat.stop()}
+						>
+							<Square />
+						</Button>
+					{:else}
+						<Button
+							type="submit"
+							size="icon"
+							disabled={!canSend}
+							class="size-9 shrink-0 rounded-full disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100"
+							aria-label="Send message"
+						>
+							<ArrowUp />
+						</Button>
+					{/if}
+				</form>
+			</div>
 		</div>
 	{/if}
 </div>

@@ -16,6 +16,7 @@ export interface ProgressEntry {
 }
 
 export interface MasteryTopic {
+	subtopicId?: string;
 	name: string;
 	attempts: number;
 	correctAttempts: number;

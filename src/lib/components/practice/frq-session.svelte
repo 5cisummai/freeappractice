@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { onDestroy, onMount } from 'svelte';
-	import EmptyState from '#lib/components/app/empty-state.svelte';
+	import { onDestroy, onMount, type Snippet } from 'svelte';
+	import QuestionPlaceholder from './question-placeholder.svelte';
 	import FullQuestion from '#lib/components/questions/full-question.svelte';
 	import FrqResponse from '#lib/components/questions/frq-response.svelte';
 	import FrqFeedback from '#lib/components/questions/frq-feedback.svelte';
@@ -21,7 +21,8 @@
 		showFirstUseHint?: boolean;
 		onGraded?: (attempt: FrqAttemptView) => void;
 		onSkipped?: () => void;
-		onExit?: () => void;
+		setupControls?: Snippet<[disabled?: boolean]>;
+		cardShadow?: boolean;
 		nextAfterGrade?: boolean;
 		examSection?: {
 			responses: Record<string, string>;
@@ -46,7 +47,8 @@
 		showFirstUseHint = false,
 		onGraded,
 		onSkipped,
-		onExit,
+		setupControls,
+		cardShadow = false,
 		nextAfterGrade = true,
 		examSection
 	}: FrqSessionProps = $props();
@@ -69,7 +71,7 @@
 		onExamResponse: (responses) => examSection?.onChange(responses)
 	});
 
-	const overlayOpen = $derived(requestVersion > 0 && Boolean(core.question));
+	let expanded = $state(false);
 	const navItems = $derived.by((): ExamNavItem[] =>
 		Array.from({ length: examSection?.count ?? 1 }, (_, index) => ({
 			index,
@@ -93,10 +95,6 @@
 		core.destroy();
 	});
 
-	function handleClose(): void {
-		onExit?.();
-	}
-
 	function enterReview(): void {
 		stage = 'review';
 	}
@@ -116,14 +114,28 @@
 		stage = 'question';
 		void core.nextQuestion();
 	}
-
-	async function handleReviewSubmit(): Promise<void> {
-		if (core.grade || core.isGrading) return;
-		await core.submit();
-		stage = 'question';
-	}
 </script>
 
+{#snippet controls()}
+	{@render setupControls?.(core.isLoading || core.isGrading)}
+{/snippet}
+
+{#snippet practiceActions()}
+	<div class="flex flex-wrap items-center justify-end gap-2">
+		{#if core.grade}
+			{#if nextAfterGrade}<Button onclick={handleNextQuestion}>Next question</Button>{/if}
+		{:else}
+			<Button variant="outline" onclick={handleSkip} disabled={core.isGrading}>Skip</Button>
+			<Button onclick={() => void core.submit()} disabled={!core.hasResponse || core.isGrading}>
+				{core.isGrading ? 'Grading…' : 'Submit for feedback'}
+			</Button>
+		{/if}
+	</div>
+{/snippet}
+
+{#if setupControls && (core.isPoolWarming || (core.errorMessage && !core.question))}
+	<div class="mb-4">{@render controls()}</div>
+{/if}
 {#if core.isPoolWarming}
 	<div class="space-y-4 rounded-2xl border border-border/70 bg-muted/20 p-6 text-center">
 		<p class="text-sm font-medium">Written-response practice is warming up</p>
@@ -138,24 +150,25 @@
 			{core.isLoading ? 'Checking…' : 'Retry now'}
 		</Button>
 	</div>
+{:else if setupControls && (core.isLoading || (!core.question && !core.errorMessage))}
+	<QuestionPlaceholder {controls} loading shadow={cardShadow} />
 {:else if core.isLoading}
 	<div class="rounded-2xl border border-border/70 p-8 text-center text-sm text-muted-foreground">
 		Loading written-response practice…
 	</div>
-{:else if core.errorMessage}
+{:else if core.errorMessage && !core.question}
 	<div class="space-y-4 rounded-2xl border border-destructive/30 bg-destructive/5 p-6">
 		<p class="text-sm text-destructive">{core.errorMessage}</p>
 		<Button onclick={() => void core.loadQuestion()}>Try again</Button>
 	</div>
-{:else if core.showEmptyState}
-	<EmptyState
-		title="No prompt yet"
-		description="Select a course and unit, then start a written-response task."
-		imageUrl="/illustrations/lightbulb.png"
-	/>
-{:else if overlayOpen && core.question}
+{:else if core.question}
 	{@const question = core.question}
 	<FullQuestion
+		layout={examSection || expanded ? 'fullscreen' : 'compact'}
+		class={cardShadow && !expanded && !examSection ? 'shadow-md' : ''}
+		compactHeader={controls}
+		footerActions={examSection ? undefined : practiceActions}
+		onExpand={() => (expanded = true)}
 		stem={presentedStemFromFrq(question)}
 		questionNumber={examSection ? examSection.index + 1 : 1}
 		totalQuestions={examSection?.count ?? 1}
@@ -169,10 +182,7 @@
 		isLastQuestion={examSection ? examSection.index === examSection.count - 1 : true}
 		prevDisabled={!examSection || examSection.index === 0}
 		nextActionLabel={examSection && examSection.index < examSection.count - 1 ? 'Next' : 'Review'}
-		submitDisabled={examSection
-			? false
-			: !core.hasResponse || core.isGrading || Boolean(core.grade)}
-		onToggleFlag={() => (flagged = !flagged)}
+		onToggleFlag={examSection ? () => (flagged = !flagged) : undefined}
 		onPrev={() => examSection?.onPrevious()}
 		onNext={() =>
 			examSection && examSection.index < examSection.count - 1
@@ -183,8 +193,8 @@
 			else exitReviewTo(index);
 		}}
 		onEnterReview={enterReview}
-		onSubmit={() => (examSection ? examSection.onFinish() : void handleReviewSubmit())}
-		onClose={handleClose}
+		onSubmit={examSection?.onFinish}
+		onClose={examSection ? undefined : () => (expanded = false)}
 	>
 		{#snippet response()}
 			{#if core.grade}
@@ -201,26 +211,9 @@
 				disabled={Boolean(core.grade) || core.isGrading}
 				onUpdate={core.updateResponse}
 			/>
-		{/snippet}
-
-		{#snippet actions()}
-			{#if !examSection}
-				<div class="flex flex-wrap justify-end gap-2">
-					<Button variant="outline" onclick={handleSkip} disabled={core.isGrading}>Skip</Button>
-					{#if core.grade}
-						{#if nextAfterGrade}
-							<Button onclick={handleNextQuestion}>Next question</Button>
-						{/if}
-					{:else}
-						<Button
-							onclick={() => void core.submit()}
-							disabled={!core.hasResponse || core.isGrading}
-						>
-							{core.isGrading ? 'Grading…' : 'Submit for feedback'}
-						</Button>
-					{/if}
-				</div>
-			{/if}
+			{#if core.errorMessage}<p role="alert" class="mt-3 text-sm text-destructive">
+					{core.errorMessage}
+				</p>{/if}
 		{/snippet}
 
 		{#snippet tools()}

@@ -6,8 +6,6 @@
 	import BugReportDialog from '#lib/components/questions/bug-report-dialog.svelte';
 	import DesmosCalculator from '#lib/components/questions/desmos-calculator.svelte';
 	import QuestionPlaceholder from '#lib/components/practice/question-placeholder.svelte';
-	import QuestionCardSkeleton from '#lib/components/questions/question-card-skeleton.svelte';
-	import EmptyState from '#lib/components/app/empty-state.svelte';
 	import RichText from '#lib/components/content/rich-text.svelte';
 	import { capturePostHogEvent } from '#lib/client/posthog-analytics.js';
 	import FullQuestion from '#lib/components/questions/full-question.svelte';
@@ -18,8 +16,6 @@
 	import type { AnswerResult, BugReportContext, TutorMode } from '#lib/question-bank/mcq/types.js';
 	import { getSubjectCalculator } from '#lib/question-bank/mcq/subject-calculator.js';
 	import CalculatorIcon from '@tabler/icons-svelte/icons/calculator-filled';
-
-	const lightbulbImage = '/illustrations/lightbulb.png';
 
 	let {
 		selectedCourse,
@@ -40,7 +36,7 @@
 		presetQuestionId?: string;
 		showFirstUseHint?: boolean;
 		tutorMode?: TutorMode;
-		setupControls?: Snippet;
+		setupControls: Snippet;
 		cardShadow?: boolean;
 		onAnswered?: (result: AnswerResult) => void;
 	} = $props();
@@ -125,13 +121,6 @@
 		!core.currentQuestion &&
 			(core.isLoading || (requestVersion > 0 && !core.showWarmingState && !core.showErrorState))
 	);
-	const showQuestion = $derived(
-		core.currentQuestion &&
-			!core.showWarmingState &&
-			!core.showEmptyState &&
-			!core.showErrorState
-	);
-
 	onMount(() => {
 		mounted = true;
 		void core.init();
@@ -152,7 +141,7 @@
 	});
 </script>
 
-{#if setupControls && !showQuestion && (core.showWarmingState || core.showErrorState)}
+{#if core.showWarmingState || core.showErrorState}
 	<div class="mb-4">
 		{@render setupControls()}
 	</div>
@@ -176,16 +165,8 @@
 			</Button>
 		</Card.Content>
 	</Card.Root>
-{:else if setupControls && !core.currentQuestion && !core.showErrorState}
+{:else if !core.currentQuestion && !core.showErrorState}
 	<QuestionPlaceholder controls={setupControls} loading={showQuestionSkeleton} shadow={cardShadow} />
-{:else if showQuestionSkeleton}
-	<QuestionCardSkeleton />
-{:else if core.showEmptyState}
-	<EmptyState
-		title="Ready When You Are"
-		description="Select a course and unit, then start practicing."
-		imageUrl={lightbulbImage}
-	/>
 {:else if core.showErrorState}
 	<Card.Root class="relative overflow-visible bg-transparent shadow-none ring-0">
 		<Card.Content

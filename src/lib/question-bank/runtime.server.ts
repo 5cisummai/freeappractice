@@ -10,6 +10,7 @@ export interface PoolDocument {
 type PoolQuery<TDoc extends PoolDocument> = (input: {
 	course: string;
 	unit: string;
+	subtopicIds?: string[];
 	excludeQuestionIds: string[];
 	pivot: number;
 	fromPivot: 'after' | 'before';
@@ -20,6 +21,7 @@ type PoolQuery<TDoc extends PoolDocument> = (input: {
 type PoolBatchQuery<TDoc extends PoolDocument> = (input: {
 	course: string;
 	unit: string;
+	subtopicIds?: string[];
 	excludeQuestionIds: string[];
 	pivot: number;
 	limit: number;
@@ -29,7 +31,12 @@ type PoolBatchQuery<TDoc extends PoolDocument> = (input: {
 
 export interface QuestionBankConfig<TDoc extends PoolDocument, TCached> {
 	logScope: string;
-	countActive: (course: string, unit: string, allowStimulusQuestions?: boolean) => Promise<number>;
+	countActive: (
+		course: string,
+		unit: string,
+		allowStimulusQuestions?: boolean,
+		subtopicIds?: string[]
+	) => Promise<number>;
 	findRandom: PoolQuery<TDoc>;
 	findRandomBatch?: PoolBatchQuery<TDoc>;
 	serveCached: (doc: TDoc) => Promise<TCached> | TCached;
@@ -49,6 +56,7 @@ export type QuestionPathMetrics = {
 };
 
 export interface GetQuestionOptions {
+	subtopicIds?: string[];
 	excludeQuestionIds?: string[];
 	metrics?: QuestionPathMetrics;
 	/** Only authenticated callers may schedule a refill after a pool miss. */
@@ -73,6 +81,7 @@ export async function selectRandomActiveDoc<TDoc extends PoolDocument>(opts: {
 	findRandom: PoolQuery<TDoc>;
 	course: string;
 	unit: string;
+	subtopicIds?: string[];
 	excludeQuestionIds: string[];
 	pivot?: number;
 	onDatabaseInit?: (elapsedMs: number) => void;
@@ -82,6 +91,7 @@ export async function selectRandomActiveDoc<TDoc extends PoolDocument>(opts: {
 	const first = await opts.findRandom({
 		course: opts.course,
 		unit: opts.unit,
+		subtopicIds: opts.subtopicIds,
 		excludeQuestionIds: opts.excludeQuestionIds,
 		pivot,
 		fromPivot: 'after',
@@ -93,6 +103,7 @@ export async function selectRandomActiveDoc<TDoc extends PoolDocument>(opts: {
 	return opts.findRandom({
 		course: opts.course,
 		unit: opts.unit,
+		subtopicIds: opts.subtopicIds,
 		excludeQuestionIds: opts.excludeQuestionIds,
 		pivot,
 		fromPivot: 'before',
@@ -160,6 +171,7 @@ export class QuestionBank<TDoc extends PoolDocument, TCached> {
 				findRandom: this.config.findRandom,
 				course: course,
 				unit: cacheUnit,
+				subtopicIds: options.subtopicIds,
 				excludeQuestionIds,
 				onDatabaseInit,
 				allowStimulusQuestions
@@ -169,7 +181,8 @@ export class QuestionBank<TDoc extends PoolDocument, TCached> {
 				const activeCount = await this.config.countActive(
 					course,
 					cacheUnit,
-					allowStimulusQuestions
+					allowStimulusQuestions,
+					options.subtopicIds
 				);
 				if (activeCount > 0) {
 					exclusionsReset = true;
@@ -177,6 +190,7 @@ export class QuestionBank<TDoc extends PoolDocument, TCached> {
 						findRandom: this.config.findRandom,
 						course: course,
 						unit: cacheUnit,
+						subtopicIds: options.subtopicIds,
 						excludeQuestionIds: [],
 						onDatabaseInit,
 						allowStimulusQuestions
@@ -199,7 +213,11 @@ export class QuestionBank<TDoc extends PoolDocument, TCached> {
 				course,
 				unit: cacheUnit
 			});
-			await this.requestRefillAfterMiss(course, cacheUnit, options.allowRefill === true);
+			await this.requestRefillAfterMiss(
+				course,
+				cacheUnit,
+				options.allowRefill === true && !options.subtopicIds
+			);
 			return { status: 'warming', retryAfterSeconds: pool.warmingRetryAfterSeconds };
 		} catch (err) {
 			if (metrics) {
@@ -209,6 +227,7 @@ export class QuestionBank<TDoc extends PoolDocument, TCached> {
 			logger.error(`[${this.config.logScope}] pool selection failed`, {
 				course,
 				unit: cacheUnit,
+				subtopicIds: options.subtopicIds,
 				error: err
 			});
 			return { status: 'failed', error: err };
@@ -245,6 +264,7 @@ export class QuestionBank<TDoc extends PoolDocument, TCached> {
 				docs = await this.config.findRandomBatch({
 					course: course,
 					unit: cacheUnit,
+					subtopicIds: options.subtopicIds,
 					excludeQuestionIds,
 					pivot: Math.random(),
 					limit: requestedCount,
@@ -259,6 +279,7 @@ export class QuestionBank<TDoc extends PoolDocument, TCached> {
 						findRandom: this.config.findRandom,
 						course: course,
 						unit: cacheUnit,
+						subtopicIds: options.subtopicIds,
 						excludeQuestionIds: seenIds,
 						onDatabaseInit,
 						allowStimulusQuestions
@@ -273,7 +294,8 @@ export class QuestionBank<TDoc extends PoolDocument, TCached> {
 				const activeCount = await this.config.countActive(
 					course,
 					cacheUnit,
-					allowStimulusQuestions
+					allowStimulusQuestions,
+					options.subtopicIds
 				);
 				if (activeCount > 0) {
 					exclusionsReset = true;
@@ -284,6 +306,7 @@ export class QuestionBank<TDoc extends PoolDocument, TCached> {
 						? await this.config.findRandomBatch({
 								course: course,
 								unit: cacheUnit,
+								subtopicIds: options.subtopicIds,
 								excludeQuestionIds: [...selectedIds],
 								pivot: Math.random(),
 								limit: requestedCount - docs.length,
@@ -310,7 +333,11 @@ export class QuestionBank<TDoc extends PoolDocument, TCached> {
 				course,
 				unit: cacheUnit
 			});
-			await this.requestRefillAfterMiss(course, cacheUnit, options.allowRefill === true);
+			await this.requestRefillAfterMiss(
+				course,
+				cacheUnit,
+				options.allowRefill === true && !options.subtopicIds
+			);
 			return { status: 'warming', retryAfterSeconds: pool.warmingRetryAfterSeconds };
 		} catch (err) {
 			if (metrics) {
@@ -320,6 +347,7 @@ export class QuestionBank<TDoc extends PoolDocument, TCached> {
 			logger.error(`[${this.config.logScope}] pool selection failed`, {
 				course,
 				unit: cacheUnit,
+				subtopicIds: options.subtopicIds,
 				error: err
 			});
 			return { status: 'failed', error: err };

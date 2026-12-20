@@ -1,3 +1,4 @@
+import { emptySubtopicResponse } from '#lib/question-bank/request.server.js';
 import type { RequestHandler } from './$types';
 import { mcqBank } from '#lib/question-bank/mcq/bank.server.js';
 import { logger } from '#lib/server/logger.js';
@@ -23,6 +24,7 @@ export const POST: RequestHandler = async ({ request }) => {
 		const { course, unit: requestedUnit, excludeQuestionIds } = prepared.value;
 		const outcome = await mcqBank.get(course, requestedUnit, {
 			excludeQuestionIds,
+			subtopicIds: prepared.value.subtopicIds,
 			metrics: path
 		});
 
@@ -38,6 +40,7 @@ export const POST: RequestHandler = async ({ request }) => {
 					exclusionsReset: outcome.exclusionsReset
 				});
 			case 'warming':
+				if (prepared.value.subtopicIds) return emptySubtopicResponse();
 				recordMetric(503, 'pool_warming', false, 'busy');
 				return poolWarmingResponse(outcome.retryAfterSeconds);
 			case 'failed':

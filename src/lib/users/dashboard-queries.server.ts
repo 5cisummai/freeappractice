@@ -1,3 +1,4 @@
+import { findSubtopic } from '#lib/catalog/subtopics.js';
 import { and, count, eq, isNotNull, max, sql } from 'drizzle-orm';
 import { getFrqProgressForUser } from '#lib/grading/frq/attempts.server.js';
 import { frqAttempts, mcqAttempts, mcqQuestions } from '#lib/server/neon/schema.js';
@@ -213,11 +214,14 @@ export async function getDashboardProgress(
 		ORDER BY "course", unit, "attemptedAt" DESC
 	`);
 	const topicsCovered = questionPayloadTextField(mcqQuestions.data, 'topicsCovered');
+	const subtopicId = sql<string | null>`nullif(${mcqQuestions.data}->>'subtopicId','')`;
+	const topicKey = sql<string>`coalesce(${subtopicId}, nullif(trim(${topicsCovered}),''))`;
 	const topicsPromise = db
 		.select({
 			course: mcqAttempts.course,
 			unit: mcqAttempts.unit,
-			name: sql<string>`trim(${topicsCovered})`,
+			subtopicId,
+			name: topicKey,
 			attempts: count(),
 			correctAttempts: sql<number>`count(*) FILTER (WHERE ${mcqAttempts.wasCorrect} = true)::int`,
 			gradedAttempts: sql<number>`count(*) FILTER (WHERE ${mcqAttempts.wasCorrect} IS NOT NULL)::int`,
@@ -225,14 +229,8 @@ export async function getDashboardProgress(
 		})
 		.from(mcqAttempts)
 		.innerJoin(mcqQuestions, eq(mcqQuestions.questionId, mcqAttempts.questionId))
-		.where(
-			and(
-				eq(mcqAttempts.userId, userId),
-				isNotNull(topicsCovered),
-				sql`trim(${topicsCovered}) <> ''`
-			)
-		)
-		.groupBy(mcqAttempts.course, mcqAttempts.unit, sql`trim(${topicsCovered})`);
+		.where(and(eq(mcqAttempts.userId, userId), isNotNull(topicKey)))
+		.groupBy(mcqAttempts.course, mcqAttempts.unit, subtopicId, topicKey);
 	const [recentResult, topicRows, frqProgress] = await Promise.all([
 		recentAttemptsPromise,
 		topicsPromise,
@@ -249,8 +247,11 @@ export async function getDashboardProgress(
 	for (const row of topicRows) {
 		const attempts = Number(row.attempts);
 		const correctAttempts = Number(row.correctAttempts);
+		const subtopic = findSubtopic(row.course, row.unit, row.subtopicId);
+		if (row.subtopicId && !subtopic) continue;
 		const topic: MasteryTopic = {
-			name: row.name,
+			...(subtopic ? { subtopicId: subtopic.id } : {}),
+			name: subtopic?.title ?? row.name,
 			attempts,
 			correctAttempts,
 			mastery: Number(row.gradedAttempts) ? Math.round((correctAttempts / attempts) * 100) : null,

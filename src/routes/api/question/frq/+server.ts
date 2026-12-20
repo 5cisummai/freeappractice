@@ -1,6 +1,9 @@
 import type { RequestHandler } from './$types';
 import { withAuthedHandler } from '#lib/auth/route-helpers.server.js';
-import { validateQuestionRequest } from '#lib/question-bank/request.server.js';
+import {
+	emptySubtopicResponse,
+	validateQuestionRequest
+} from '#lib/question-bank/request.server.js';
 import { requireFrqPracticeEnabled } from '#lib/question-bank/frq/gate.server.js';
 import { getFrqCourseProfile } from '#lib/question-bank/frq/profiles.server.js';
 import { resolveFrqPoolRequest, UnknownFrqTaskError } from '#lib/question-bank/frq/practice.js';
@@ -49,7 +52,13 @@ export const POST: RequestHandler = withAuthedHandler(
 			}
 			let poolUnit = unit;
 			try {
-				poolUnit = resolveFrqPoolRequest(course, unit, validated.value.formatId).poolUnit;
+				const pool = resolveFrqPoolRequest(course, unit, validated.value.formatId);
+				if (validated.value.subtopicIds && pool.storedUnit !== unit)
+					return Response.json(
+						{ error: 'Subtopics require a unit-based FRQ format.' },
+						{ status: 400 }
+					);
+				poolUnit = pool.poolUnit;
 			} catch (error) {
 				if (error instanceof UnknownFrqTaskError) {
 					return Response.json({ error: error.message }, { status: 400 });
@@ -58,6 +67,7 @@ export const POST: RequestHandler = withAuthedHandler(
 			}
 			const outcome = await frqBank.get(course, poolUnit, {
 				excludeQuestionIds: validated.value.excludeQuestionIds,
+				subtopicIds: validated.value.subtopicIds,
 				metrics: path,
 				allowRefill: true
 			});
@@ -98,6 +108,7 @@ export const POST: RequestHandler = withAuthedHandler(
 					});
 				}
 				case 'warming': {
+					if (validated.value.subtopicIds) return emptySubtopicResponse();
 					capturePathQuestionRequestMetric({
 						path,
 						startedAt,

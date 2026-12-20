@@ -16,7 +16,7 @@
 		{/if}
 		<div class="flex min-h-128 min-w-0 flex-col p-4 sm:p-5">
 			<div class="relative flex h-8 items-center rounded-sm bg-muted" aria-hidden="true">
-				<span class="h-8 w-8 rounded-sm bg-foreground"></span>
+				<span class="h-8 w-8 rounded-sm bg-muted-foreground/20"></span>
 				{#if quiz}
 					<span class="ml-2 h-3 w-20 rounded-full bg-muted-foreground/20"></span>
 				{/if}

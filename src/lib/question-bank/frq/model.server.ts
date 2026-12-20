@@ -1,3 +1,4 @@
+import { findSubtopic } from '#lib/catalog/subtopics.js';
 import { randomUUID } from 'node:crypto';
 import { and, eq, gte, inArray, lt, ne, notInArray, sql } from 'drizzle-orm';
 import type { BatchItem } from 'drizzle-orm/batch';
@@ -24,13 +25,19 @@ export interface IFrqQuestion extends FrqQuestionPayload {
 }
 
 const { course: courseField, unit: unitField } = questionBucketFields(frqQuestions.data);
+const subtopicField = sql<string>`${frqQuestions.data} ->> 'subtopicId'`;
 const formatField = sql<string>`${frqQuestions.data} ->> 'formatId'`;
 
 export function newFrqPoolRandomKey(): number {
 	return Math.random();
 }
 
-export async function countActiveFrqQuestions(course: string, unit: string): Promise<number> {
+export async function countActiveFrqQuestions(
+	course: string,
+	unit: string,
+	_allowStimulusQuestions?: boolean,
+	subtopicIds?: string[]
+): Promise<number> {
 	const filter = frqStoredPoolFilter(course, unit);
 	const predicates = [
 		eq(courseField, course),
@@ -39,6 +46,7 @@ export async function countActiveFrqQuestions(course: string, unit: string): Pro
 		frqServableQualityPredicate()
 	];
 	if (filter.formatId) predicates.push(eq(formatField, filter.formatId));
+	if (subtopicIds) predicates.push(inArray(subtopicField, subtopicIds));
 	const [row] = await getNeonDatabase()
 		.select({ count: sql<number>`count(*)` })
 		.from(frqQuestions)
@@ -70,6 +78,7 @@ function frqQuestionRow(row: typeof frqQuestions.$inferSelect): IFrqQuestion {
 export async function findFrqQuestionByPool(input: {
 	course: string;
 	unit: string;
+	subtopicIds?: string[];
 	excludeQuestionIds: string[];
 	pivot: number;
 	fromPivot: 'after' | 'before';
@@ -86,6 +95,7 @@ export async function findFrqQuestionByPool(input: {
 			: lt(frqQuestions.randomKey, input.pivot)
 	];
 	if (filter.formatId) predicates.push(eq(formatField, filter.formatId));
+	if (input.subtopicIds) predicates.push(inArray(subtopicField, input.subtopicIds));
 	if (input.excludeQuestionIds.length)
 		predicates.push(notInArray(frqQuestions.questionId, input.excludeQuestionIds));
 	const rows = await getNeonDatabase(input.onDatabaseInit)
@@ -140,8 +150,11 @@ export async function createFrqQuestion(
 	if (!questionId) throw new Error('FRQ question requires questionId');
 	const createdAt = input.createdAt ?? new Date();
 	const updatedAt = input.updatedAt ?? createdAt;
+	if (input.subtopicId != null && !findSubtopic(input.course, input.unit, input.subtopicId))
+		throw new Error('FRQ subtopic does not belong to its course/unit');
 	const data: FrqQuestionPayload = FrqQuestionSchema.parse({
 		schemaVersion: input.schemaVersion,
+		...(input.subtopicId ? { subtopicId: input.subtopicId } : {}),
 		formatId: input.formatId,
 		responseMode: input.responseMode,
 		prompt: input.prompt,

@@ -13,10 +13,7 @@ describe('MCQ unit context (exact catalog keys)', () => {
 			for (const unit of catalogUnits) {
 				const ctx = getUnitContextData(course.name, unit);
 				expect(ctx, `${course.name} — ${unit}`).not.toBeNull();
-				expect(
-					(ctx?.topics.length ?? 0) + (ctx?.keywords.length ?? 0),
-					`${course.name} — ${unit}`
-				).toBeGreaterThan(0);
+				expect(ctx?.topics.length ?? 0, `${course.name} — ${unit}`).toBeGreaterThan(0);
 			}
 		}
 	});
@@ -35,7 +32,8 @@ describe('MCQ unit context (exact catalog keys)', () => {
 		});
 		expect(system).toContain('UNIT FOCUS: Unit 1: Limits and Continuity');
 		expect(system).not.toContain('COURSE-GUIDANCE:');
-		expect(system).toMatch(/REQUIRED KEYWORDS\/CONSTRAINTS:|MAIN TOPIC OPTIONS:/);
+		expect(system).toContain('SUBTOPIC OPTIONS:');
+		expect(system).toContain('ap-calculus-ab-unit-1-topic-1-1');
 	});
 
 	it('provides SVG tool guidance and course types in stimulus prompts', () => {

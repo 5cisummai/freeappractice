@@ -165,6 +165,7 @@ function poolQuestionFromRow(row: McqPoolQuestionRow): McqPoolQuestion {
 function poolLookupPredicates(input: {
 	course: string;
 	unit: string;
+	subtopicIds?: string[];
 	excludeQuestionIds: string[];
 	pivot: number;
 	fromPivot: 'after' | 'before';
@@ -179,6 +180,8 @@ function poolLookupPredicates(input: {
 			? gte(mcqQuestions.randomKey, input.pivot)
 			: lt(mcqQuestions.randomKey, input.pivot)
 	];
+	if (input.subtopicIds)
+		predicates.push(inArray(poolQuestionSelection.subtopicId, input.subtopicIds));
 	if (input.allowStimulusQuestions === false) {
 		predicates.push(not(stimulusContentPredicate));
 	}
@@ -238,7 +241,8 @@ function servingPredicates(allowStimulusQuestions: boolean) {
 export async function countActiveMcqQuestions(
 	course: string,
 	unit: string,
-	allowStimulusQuestions = true
+	allowStimulusQuestions = true,
+	subtopicIds?: string[]
 ): Promise<number> {
 	const [row] = await getNeonDatabase()
 		.select({ count: sql<number>`count(*)` })
@@ -247,6 +251,7 @@ export async function countActiveMcqQuestions(
 			and(
 				eq(courseField, course),
 				eq(unitField, unit),
+				subtopicIds ? inArray(poolQuestionSelection.subtopicId, subtopicIds) : undefined,
 				...servingPredicates(allowStimulusQuestions)
 			)
 		);
@@ -363,6 +368,7 @@ export async function createCanonicalMcqQuestion(input: CanonicalMcqInput): Prom
 export async function findCachedQuestionByPool(input: {
 	course: string;
 	unit: string;
+	subtopicIds?: string[];
 	excludeQuestionIds: string[];
 	pivot: number;
 	fromPivot: 'after' | 'before';
@@ -383,6 +389,7 @@ export async function findCachedQuestionByPool(input: {
 export async function findCachedQuestionsByPool(input: {
 	course: string;
 	unit: string;
+	subtopicIds?: string[];
 	excludeQuestionIds: string[];
 	pivot: number;
 	limit: number;
@@ -399,6 +406,7 @@ export async function findCachedQuestionsByPool(input: {
 					...poolLookupPredicates({
 						course: input.course,
 						unit: input.unit,
+						subtopicIds: input.subtopicIds,
 						excludeQuestionIds: input.excludeQuestionIds,
 						pivot: input.pivot,
 						fromPivot,
@@ -436,6 +444,7 @@ export async function findCachedQuestions(questionIds: string[]): Promise<IQuest
 /** Load active MCQs for quiz assembly across one or more real units. */
 export async function findActiveQuestionsForQuiz(input: {
 	course: string;
+	subtopicIds?: string[];
 	units: string[];
 	limit?: number;
 	excludeQuestionIds?: string[];
@@ -450,6 +459,7 @@ export async function findActiveQuestionsForQuiz(input: {
 		eq(mcqQuestions.active, true),
 		eq(courseField, input.course),
 		inArray(unitField, units),
+		input.subtopicIds ? inArray(poolQuestionSelection.subtopicId, input.subtopicIds) : undefined,
 		mcqServableQualityPredicate(),
 		excludeQuestionIds.length ? notInArray(mcqQuestions.questionId, excludeQuestionIds) : undefined
 	);

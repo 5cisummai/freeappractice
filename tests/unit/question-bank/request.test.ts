@@ -85,3 +85,31 @@ describe('validateQuestionRequest', () => {
 		expect(result.value.excludeQuestionIds).toHaveLength(100);
 	});
 });
+
+describe('subtopic filters', () => {
+	const course = 'AP Biology',
+		unit = 'Unit 1: Chemistry of Life';
+	const id = 'ap-biology-unit-1-topic-1';
+	it('accepts multiple subtopics from one unit', () => {
+		const subtopicIds = [id, 'ap-biology-unit-1-topic-2'];
+		expect(validateQuestionRequest({ course, unit, subtopicIds })).toMatchObject({
+			ok: true,
+			value: { subtopicIds }
+		});
+	});
+	it.each(
+		[
+			null,
+			[],
+			id,
+			[id, id],
+			[id, 42],
+			['ap-biology-unit-2-topic-1'],
+			['ap-chemistry-unit-1-topic-1']
+		].map((subtopicIds) => ({ subtopicIds }))
+	)('rejects invalid filters $subtopicIds', async ({ subtopicIds }) => {
+		expect((await errorBody(validateQuestionRequest({ course, unit, subtopicIds }))).status).toBe(
+			400
+		);
+	});
+});

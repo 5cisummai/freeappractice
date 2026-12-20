@@ -20,6 +20,14 @@ function topicEntry(
 }
 
 describe('selectNextFocus', () => {
+	it('uses only MCQ attempts to recommend a unit by mastery', () => {
+		const focus = selectNextFocus([
+			topicEntry({ unit: 'Unit 1', totalAttempts: 0, mastery: 0, frqAttempts: 2 }),
+			topicEntry({ unit: 'Unit 2', totalAttempts: 8, mastery: 75, frqAttempts: 3 })
+		]);
+		expect(focus).toMatchObject({ unit: 'Unit 2', attempts: 8 });
+	});
+
 	it('picks the lowest-mastery topic with at least 3 attempts', () => {
 		const focus = selectNextFocus([
 			topicEntry({

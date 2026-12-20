@@ -9,7 +9,7 @@
 	import { createLazyComponentLoader } from '#lib/client/lazy-component.js';
 	import LazyComponent from '#lib/components/app/lazy-component.svelte';
 	import * as Select from '#lib/components/ui/select/index.js';
-	import { cn } from '#lib/utils.js';
+	import QuestionPlaceholder from './question-placeholder.svelte';
 
 	export type PracticeMode = 'unlimited' | 'graded' | 'frq';
 	export type PracticeInitialState = {
@@ -124,7 +124,12 @@
 	function setPracticeMode(next: string | undefined): void {
 		const previous = practiceMode;
 		const nextMode = parsePracticeMode(next);
+		if (previous === nextMode) return;
 		practiceMode = nextMode;
+		presetQuestionId = '';
+		requestVersion = 0;
+		quizRequestVersion = 0;
+		quizGenerating = false;
 
 		if (nextMode === 'frq') unitRange = undefined;
 		if (nextMode === 'frq' && selectedCourse && !frqCourses.includes(selectedCourse)) {
@@ -138,7 +143,6 @@
 		const previousQuestionMode = previous === 'frq' ? 'frq' : 'mcq';
 		const nextQuestionMode = nextMode === 'frq' ? 'frq' : 'mcq';
 		if (nextQuestionMode !== previousQuestionMode) {
-			requestVersion = 0;
 			onEvent?.({ type: 'mode-change', mode: nextQuestionMode });
 		}
 	}
@@ -155,10 +159,6 @@
 	function handleQuizExit(): void {
 		if (!sharedQuiz) quizRequestVersion = 0;
 		onEvent?.({ type: 'quiz-exit' });
-	}
-
-	function handleFrqExit(): void {
-		requestVersion = 0;
 	}
 
 	function handleFrqGraded(attempt: FrqAttemptView): void {
@@ -196,7 +196,7 @@
 	</Select.Root>
 {/snippet}
 
-{#snippet practiceControls()}
+{#snippet practiceControls(disabled = false)}
 	<QuestionSelector
 		{modePicker}
 		bind:selectedCourse
@@ -213,29 +213,20 @@
 			: requestVersion > 0
 				? 'Next question'
 				: 'Start practice'}
-		generateDisabled={activeQuizMode && quizGenerating}
+		generateDisabled={disabled || (activeQuizMode && quizGenerating)}
 		onSelectionChange={handleSelectionChange}
 		onGenerate={handleGenerate}
 	/>
 {/snippet}
 
 <div class="relative">
-	{#if !sharedQuiz && !showUnlimitedMcq && !activeQuizMode}
-		<div
-			id="practice-shell-controls"
-			class={cn(
-				presentation === 'hero-card'
-					? 'rounded-t-xl bg-muted/25 px-4 py-3 sm:px-6'
-					: 'mx-auto mb-8 max-w-5xl',
-				presentation === 'hero' && 'max-sm:px-4'
-			)}
-		>
-			{@render practiceControls()}
-		</div>
-	{/if}
-
 	<div class="mx-auto min-h-40 max-w-6xl">
-		{#if activeQuizMode}
+		{#if practiceMode === 'frq' && !requestVersion}
+			<QuestionPlaceholder
+				controls={practiceControls}
+				shadow={cardShadow ?? presentation === 'hero-card'}
+			/>
+		{:else if activeQuizMode}
 			{#key `quiz:${selectedCourse}:${selectedUnit}:${unitRange?.join(',') ?? ''}:${sharedQuiz?.slug ?? ''}`}
 				<LazyComponent
 					load={loadQuizSession}
@@ -294,7 +285,8 @@
 							{tutorMode}
 							showFirstUseHint={showFirstUseHints}
 							onGraded={handleFrqGraded}
-							onExit={handleFrqExit}
+							setupControls={practiceControls}
+							cardShadow={cardShadow ?? presentation === 'hero-card'}
 						/>
 					{/snippet}
 				</LazyComponent>

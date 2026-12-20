@@ -1,7 +1,9 @@
 <script lang="ts">
+	import { Item } from '#lib/components/ui/item/index.js';
 	import { resolve } from '$app/paths';
 	import ArrowRightIcon from '@tabler/icons-svelte/icons/arrow-right';
-	import CheckIcon from '@tabler/icons-svelte/icons/check';
+	import PipIcon from '@tabler/icons-svelte/icons/ghost-2-filled';
+	import { Progress } from '#lib/components/ui/progress/index.js';
 	import ChevronRightIcon from '@tabler/icons-svelte/icons/chevron-right';
 	import ClockIcon from '@tabler/icons-svelte/icons/clock';
 	import FlameIcon from '@tabler/icons-svelte/icons/flame-filled';
@@ -24,7 +26,7 @@
 	});
 
 	const statsData = $derived(data.stats as StatsData);
-	const planAccess = $derived(data.planAccess);
+	const recent = $derived(statsData.recentPerformance);
 	const studyPlan = $derived(data.studyPlan);
 	const canViewStudyPlan = $derived(data.canViewStudyPlan ?? false);
 	const todaysTask = $derived(
@@ -36,10 +38,6 @@
 	const planCompletedCount = $derived(
 		studyPlan?.tasks.filter((task) => task.status === 'done').length ?? 0
 	);
-	const firstIncompleteTaskId = $derived.by(() => {
-		const tasks = [...(studyPlan?.tasks ?? [])].sort((a, b) => a.date.localeCompare(b.date));
-		return tasks.find((task) => task.status === 'todo')?.id ?? null;
-	});
 	const compactPlanTasks = $derived.by(() => {
 		const tasks = [...(studyPlan?.tasks ?? [])].sort((a, b) => a.date.localeCompare(b.date));
 		const todos = tasks.filter((task) => task.status === 'todo');
@@ -54,7 +52,14 @@
 	const courseCards = $derived(
 		data.courses.flatMap((course) => {
 			const meta = courseMeta.get(course.name);
-			return meta ? [{ ...course, icon: meta.icon, iconClass: meta.iconClass }] : [];
+			if (!meta) return [];
+			const unit = course.lastPracticedAt
+				? data.progress.find(
+						(entry) =>
+							entry.course === course.name && entry.lastAttemptAt === course.lastPracticedAt
+					)?.unit
+				: undefined;
+			return [{ ...course, icon: meta.icon, iconClass: meta.iconClass, unit }];
 		})
 	);
 	const recommendation = $derived(
@@ -64,25 +69,15 @@
 	const shellTitle = $derived(
 		hasActivity ? `Welcome back, ${firstName}` : `Welcome, ${firstName}!`
 	);
-	const shellDescription = $derived(
-		hasActivity ? "Let's keep your momentum going." : "You're all set. Your courses are ready."
+	const focusHref = $derived(
+		todaysTask
+			? (todaysTask.practiceHref ?? resolve('app/plan'))
+			: recommendation
+				? resolve(
+						`app/practice?course=${encodeURIComponent(recommendation.name)}${recommendation.unit ? '&unit=' + encodeURIComponent(recommendation.unit) : ''}`
+					)
+				: null
 	);
-
-	function formatLastPracticed(iso: string | null): string {
-		if (!iso) return 'Never';
-		const date = new Date(iso);
-		if (Number.isNaN(date.getTime())) return 'Never';
-
-		const now = new Date();
-		const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-		const startOfDay = new Date(date.getFullYear(), date.getMonth(), date.getDate());
-		const diffDays = Math.round((startOfToday.getTime() - startOfDay.getTime()) / 86_400_000);
-
-		if (diffDays <= 0) return 'Today';
-		if (diffDays === 1) return 'Yesterday';
-		if (diffDays < 30) return `${diffDays} days ago`;
-		return new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' }).format(date);
-	}
 
 	function taskTitle(task: StudyTask): string {
 		return task.unit.trim() || task.course;
@@ -119,124 +114,7 @@
 	<title>Home | Free AP Practice</title>
 </svelte:head>
 
-{#snippet myPlanSection()}
-	{#if canViewStudyPlan && studyPlan}
-		<section class="space-y-3" aria-labelledby="my-plan-heading">
-			{#if studyPlan && planTaskCount === 0}
-				<div class="flex flex-wrap items-end justify-between gap-3">
-					<h2
-						id="my-plan-heading"
-						class="font-display text-xl font-medium tracking-tight sm:text-2xl"
-					>
-						My plan
-					</h2>
-					<a
-						href={resolve('app/plan')}
-						class="text-sm font-medium text-primary underline-offset-4 hover:underline"
-					>
-						View plan
-					</a>
-				</div>
-				<Card.Root class="rounded-2xl border border-border/60 py-0 ring-0">
-					<Card.Content class="p-4 text-sm text-muted-foreground sm:p-5">
-						This plan has no tasks yet.
-						<a
-							href={resolve('app/plan')}
-							class="font-medium text-primary underline-offset-4 hover:underline"
-						>
-							View plan
-						</a>
-					</Card.Content>
-				</Card.Root>
-			{:else if studyPlan && planTaskCount > 0}
-				<div class="flex flex-wrap items-end justify-between gap-3">
-					<h2
-						id="my-plan-heading"
-						class="font-display text-xl font-medium tracking-tight sm:text-2xl"
-					>
-						My plan
-					</h2>
-					<a
-						href={resolve('app/plan')}
-						class="text-sm font-medium text-primary underline-offset-4 hover:underline"
-					>
-						View plan
-					</a>
-				</div>
-
-				<Card.Root class="rounded-2xl border border-border/60 py-0 ring-0">
-					<Card.Content class="space-y-3 p-4 sm:p-5">
-						<p class="text-sm text-muted-foreground">
-							{planCompletedCount} of {planTaskCount} tasks complete
-						</p>
-
-						{#if allPlanTasksComplete}
-							<p class="text-sm text-muted-foreground">
-								All tasks complete.
-								<a
-									href={resolve('app/plan')}
-									class="font-medium text-primary underline-offset-4 hover:underline"
-								>
-									View plan
-								</a>
-							</p>
-						{:else}
-							<div class="divide-y divide-border/70">
-								{#each compactPlanTasks as task (task.id)}
-									{@const isFirstIncomplete =
-										task.status === 'todo' && task.id === firstIncompleteTaskId}
-									<div class="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0">
-										<div
-											class={[
-												'flex size-5 shrink-0 items-center justify-center rounded-full',
-												task.status === 'done'
-													? 'bg-foreground text-background'
-													: 'border-2 border-muted-foreground/35 bg-transparent'
-											]}
-											aria-hidden="true"
-										>
-											{#if task.status === 'done'}
-												<CheckIcon class="size-3 stroke-[3]" />
-											{/if}
-										</div>
-
-										<div class="min-w-0 flex-1">
-											<p class="truncate text-sm font-medium">{taskTitle(task)}</p>
-											<p class="flex flex-wrap items-center gap-x-1 text-xs text-muted-foreground">
-												<span>{modeLabel(task.mode)}</span>
-												<span aria-hidden="true">·</span>
-												<span class="inline-flex items-center gap-0.5">
-													<ClockIcon class="size-3.5" aria-hidden="true" />
-													{task.durationMinutes} min
-												</span>
-												<span aria-hidden="true">·</span>
-												<span>{formatPlanTaskDate(task.date)}</span>
-											</p>
-										</div>
-
-										{#if isFirstIncomplete && task.id !== todaysTask?.id}
-											<Button
-												href={task.practiceHref ?? resolve('app/plan')}
-												size="sm"
-												variant="outline"
-												class="shrink-0 px-3"
-											>
-												Start task
-												<ArrowRightIcon class="size-4" aria-hidden="true" />
-											</Button>
-										{/if}
-									</div>
-								{/each}
-							</div>
-						{/if}
-					</Card.Content>
-				</Card.Root>
-			{/if}
-		</section>
-	{/if}
-{/snippet}
-
-<PageShell title={shellTitle} description={shellDescription} maskTitle>
+<PageShell class="@container" title={shellTitle} maskTitle>
 	{#snippet actions()}
 		<div
 			class="flex items-center gap-1.5 px-2 text-orange-500"
@@ -248,113 +126,87 @@
 		</div>
 	{/snippet}
 
-	{#if todaysTask}
-		<section
-			class="rounded-2xl border border-primary/25 bg-primary/5 p-5 sm:p-6"
-			aria-labelledby="recommendation-heading"
-		>
-			<div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-				<div class="min-w-0 space-y-2">
-					<p class="text-sm font-medium text-muted-foreground">Today's plan</p>
-					<h2
-						id="recommendation-heading"
-						class="font-display text-xl font-medium tracking-tight sm:text-2xl"
-					>
-						{taskTitle(todaysTask)}
+	{#if focusHref}
+		<div class="grid gap-4 @3xl:grid-cols-[1.55fr_1fr]">
+			<Card.Root
+				class="relative justify-between gap-5 rounded-2xl bg-primary/5 p-5 shadow-none ring-primary/15 @xl:p-6"
+			>
+				<div class="@xl:pr-[28%]">
+					<h2 class="font-display text-2xl font-semibold tracking-tight text-balance @xl:text-3xl">
+						{todaysTask?.course ?? recommendation?.name}
 					</h2>
-					<p class="text-sm text-muted-foreground">
-						{todaysTask.course} · {modeLabel(todaysTask.mode)} · {todaysTask.durationMinutes} min
+					<p class="mt-1 text-sm leading-6 text-muted-foreground">
+						{#if todaysTask}
+							{todaysTask.unit ? todaysTask.unit + ' · ' : ''}{modeLabel(todaysTask.mode)} · {todaysTask.durationMinutes}
+							min
+						{:else if recommendation?.unit}
+							{recommendation.unit}
+						{:else if recommendation?.answered}
+							{recommendation.answered} MCQs answered
+						{:else}
+							Choose a unit or practice the whole course.
+						{/if}
 					</p>
 				</div>
-				<Button href={todaysTask.practiceHref ?? resolve('app/plan')} class="w-full sm:w-auto">
-					Start task <ArrowRightIcon class="size-4" aria-hidden="true" />
+				<img
+					src="/illustrations/target.png"
+					alt=""
+					class="absolute top-1/2 right-5 hidden w-1/4 -translate-y-1/2 object-contain @xl:block"
+				/>
+				<Button id="dashboard-practice-hint-target" href={focusHref} class="@xl:self-start">
+					{todaysTask
+						? 'Start task'
+						: recommendation?.lastPracticedAt
+							? 'Continue practicing'
+							: 'Start practicing'}
+					<ArrowRightIcon class="size-4" aria-hidden="true" />
 				</Button>
-			</div>
-		</section>
-	{:else if courseCards.length > 0 && recommendation}
-		{@const RecIcon = recommendation.icon}
-		{@const hasPracticedRecommendation = Boolean(recommendation.lastPracticedAt)}
-		<section
-			class="rounded-2xl border border-primary/25 bg-primary/5 p-5 sm:p-6"
-			aria-labelledby="recommendation-heading"
-		>
-			<div class="flex flex-col gap-4 sm:flex-row sm:items-start">
-				<div class="flex min-w-0 flex-1 flex-col gap-4 self-stretch">
-					<div class="space-y-1">
-						<h2
-							id="recommendation-heading"
-							class="font-display text-xl font-medium tracking-tight sm:text-2xl"
-						>
-							{recommendation.name}
-						</h2>
-					</div>
+				{#if !todaysTask}
+					<FirstUseHint
+						id="dashboard-practice"
+						anchorId="dashboard-practice-hint-target"
+						side="bottom"
+						align="start"
+					/>
+				{/if}
+			</Card.Root>
 
-					<div class="mt-auto space-y-2">
-						<p class="text-sm text-muted-foreground">
-							{recommendation.percent}% complete · {recommendation.shown} / {data.progressGoal}
-							questions
-						</p>
-						<div
-							class="h-2 w-full overflow-hidden rounded-full bg-muted"
-							role="progressbar"
-							aria-valuenow={recommendation.percent}
-							aria-valuemin={0}
-							aria-valuemax={100}
-							aria-label={`${recommendation.name} progress`}
-						>
-							<div
-								class="h-full rounded-full bg-primary transition-all"
-								style:width="{recommendation.percent}%"
-							></div>
-						</div>
-					</div>
-				</div>
-
-				<div class="flex shrink-0 flex-col items-end gap-4 self-stretch max-sm:w-full">
-					<div
-						class="hidden size-12 items-center justify-center rounded-xl border border-primary/20 bg-background sm:flex"
-						aria-hidden="true"
+			<Card.Root class="justify-between gap-4 rounded-2xl p-5 shadow-none @xl:p-6">
+				<div class="flex items-center justify-between">
+					<h2 class="font-medium">Last 7 days</h2>
+					<a class="text-sm text-primary hover:underline" href={resolve('app/progress')}
+						>View progress</a
 					>
-						<RecIcon class="size-6 text-primary" />
+				</div>
+				<div class="flex gap-8 tabular-nums">
+					<div>
+						<p class="font-display text-3xl font-semibold tracking-tight">
+							{recent.questionsLast7Days}
+						</p>
+						<p class="text-muted-foreground">MCQs answered</p>
 					</div>
-
-					<div class="mt-auto w-full sm:w-auto">
-						<Button
-							id="dashboard-practice-hint-target"
-							href={resolve(`app/practice?course=${encodeURIComponent(recommendation.name)}`)}
-							class="w-full sm:w-auto"
-						>
-							{hasPracticedRecommendation ? 'Continue practicing' : 'Start practicing'}
-							<ArrowRightIcon class="size-4" aria-hidden="true" />
-						</Button>
+					<div>
+						<p class="font-display text-3xl font-semibold tracking-tight">
+							{recent.questionsLast7Days ? recent.accuracyLast7Days + '%' : '–'}
+						</p>
+						<p class="text-muted-foreground">MCQ accuracy</p>
 					</div>
 				</div>
-			</div>
-			<FirstUseHint
-				id="dashboard-practice"
-				anchorId="dashboard-practice-hint-target"
-				side="bottom"
-				align="end"
-			/>
-		</section>
+				{#if data.frqEnabled}
+					<div class="flex justify-between border-t pt-3">
+						<span class="text-muted-foreground">FRQs submitted</span><span
+							class="font-medium tabular-nums">{recent.frqSubmissionsLast7Days}</span
+						>
+					</div>
+				{/if}
+			</Card.Root>
+		</div>
 	{/if}
 
-	{@render myPlanSection()}
-
-	{#if courseCards.length > 0 && recommendation}
-		{#if planAccess?.plan !== 'super'}
-			<a
-				href={resolve('app/super/setup')}
-				class="flex items-center justify-between gap-3 rounded-2xl border border-primary/25 bg-primary/5 px-5 py-4 text-sm transition-colors hover:bg-primary/10"
-			>
-				<span><span class="font-medium">Super:</span> Tutor memory and saved study plans.</span>
-				<ArrowRightIcon class="size-4 shrink-0 text-primary" />
-			</a>
-		{/if}
-
+	{#if courseCards.length}
 		<section class="space-y-4" aria-labelledby="your-courses">
 			<div class="flex flex-wrap items-end justify-between gap-3">
-				<h2 id="your-courses" class="font-display text-xl font-medium tracking-tight sm:text-2xl">
+				<h2 id="your-courses" class="font-display text-xl font-medium tracking-tight @xl:text-2xl">
 					Your courses
 				</h2>
 				<a
@@ -365,79 +217,49 @@
 				</a>
 			</div>
 
-			<Card.Root class="rounded-2xl border border-border/60 py-0 ring-0">
-				<div class="divide-y divide-border/70">
-					{#each courseCards as course (course.name)}
-						{@const CourseIcon = course.icon}
-						{@const hasPracticed = Boolean(course.lastPracticedAt)}
-						<a
-							href={resolve(`app/practice?course=${encodeURIComponent(course.name)}`)}
-							class="flex items-center gap-4 px-5 py-4 transition-colors hover:bg-muted/40"
-						>
-							<div
-								class="flex size-10 shrink-0 items-center justify-center rounded-lg {course.iconClass}"
+			<div class="grid gap-4 @xl:grid-cols-2 @4xl:grid-cols-3">
+				{#each courseCards as course (course.name)}
+					{@const CourseIcon = course.icon}
+					<Item
+						variant="outline"
+						href={resolve(`app/practice?course=${encodeURIComponent(course.name)}`)}
+						class="flex-col items-stretch gap-4 p-5"
+					>
+						<div class="flex items-center justify-between">
+							<span class="grid size-10 place-items-center rounded-xl {course.iconClass}"
+								><CourseIcon class="size-5" /></span
 							>
-								<CourseIcon class="size-5" />
-							</div>
-
-							<div class="min-w-0 flex-1">
-								<p class="truncate text-sm font-medium">{course.name}</p>
-								<p class="text-xs text-muted-foreground sm:hidden">
-									{#if hasPracticed}
-										Last practiced {formatLastPracticed(course.lastPracticedAt)}
-									{:else}
-										Get started
-									{/if}
-								</p>
-							</div>
-
-							{#if hasPracticed}
-								<div class="flex w-36 items-center gap-3">
-									<div
-										class="h-2 flex-1 overflow-hidden rounded-full bg-muted"
-										role="progressbar"
-										aria-valuenow={course.percent}
-										aria-valuemin={0}
-										aria-valuemax={100}
-										aria-label={`${course.name} progress`}
-									>
-										<div
-											class="h-full rounded-full transition-all {progressBarClass(
-												course.iconClass
-											)}"
-											style:width="{course.percent}%"
-										></div>
-									</div>
-									<span class="w-10 text-right text-sm font-semibold tabular-nums">
-										{course.percent}%
-									</span>
-								</div>
-
-								<div class="hidden w-28 shrink-0 text-right sm:block">
-									<p class="text-xs text-muted-foreground">Last practiced</p>
-									<p class="text-sm font-medium">{formatLastPracticed(course.lastPracticedAt)}</p>
-								</div>
-							{:else}
-								<p class="hidden text-sm font-medium text-muted-foreground sm:block">Get started</p>
-							{/if}
-
-							<ChevronRightIcon class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-						</a>
-					{/each}
-				</div>
-			</Card.Root>
+							<ChevronRightIcon
+								class="size-4 text-muted-foreground group-hover:text-primary"
+								aria-hidden="true"
+							/>
+						</div>
+						<div>
+							<h3 class="font-display text-lg leading-snug font-semibold tracking-tight">
+								{course.name}
+							</h3>
+							<p class="mt-1 truncate text-sm text-muted-foreground">
+								{course.unit || (course.answered ? 'Mixed practice' : 'Start practicing')}
+							</p>
+						</div>
+						<div class="mt-auto space-y-2">
+							<p class="text-xs text-muted-foreground tabular-nums">
+								{course.answered >= data.progressGoal
+									? course.answered + ' MCQs · Goal reached'
+									: course.answered + ' of ' + data.progressGoal + ' MCQs'}
+							</p>
+							<Progress
+								value={course.shown}
+								max={data.progressGoal}
+								aria-label={course.name + ' MCQ goal'}
+								indicatorClass={progressBarClass(course.iconClass)}
+							/>
+						</div>
+					</Item>
+				{/each}
+			</div>
 		</section>
 	{:else}
-		{#if planAccess?.plan !== 'super'}
-			<a
-				href={resolve('app/super/setup')}
-				class="flex items-center justify-between gap-3 rounded-2xl border border-primary/25 bg-primary/5 px-5 py-4 text-sm transition-colors hover:bg-primary/10"
-			>
-				<span><span class="font-medium">Super:</span> Tutor memory and saved study plans.</span>
-				<ArrowRightIcon class="size-4 shrink-0 text-primary" />
-			</a>
-		{/if}
-
 		<EmptyState
 			title="No courses selected yet"
 			description="Choose the courses you want to see on your dashboard."
@@ -447,5 +269,53 @@
 				<Button href={resolve('app/onboarding?reset=1')} variant="outline">Choose courses</Button>
 			{/snippet}
 		</EmptyState>
+	{/if}
+
+	{#if canViewStudyPlan && studyPlan}
+		<section class="space-y-4" aria-labelledby="my-plan-heading">
+			<div class="flex items-center justify-between">
+				<h2
+					id="my-plan-heading"
+					class="font-display text-xl font-medium tracking-tight @xl:text-2xl"
+				>
+					My plan
+				</h2>
+				<a href={resolve('app/plan')} class="text-sm font-medium text-primary hover:underline"
+					>View plan</a
+				>
+			</div>
+			<Card.Root class="gap-0 divide-y rounded-2xl py-0 shadow-none">
+				<p class="px-5 py-4 text-muted-foreground">
+					{!planTaskCount
+						? 'This plan has no tasks yet.'
+						: allPlanTasksComplete
+							? 'All tasks complete.'
+							: `${planCompletedCount} of ${planTaskCount} tasks complete`}
+				</p>
+				{#each compactPlanTasks as task (task.id)}
+					<Item href={task.practiceHref ?? resolve('app/plan')}>
+						<div class="min-w-0 flex-1">
+							<p class="font-medium group-hover:text-primary">{taskTitle(task)}</p>
+							<p class="mt-1 text-xs text-muted-foreground">
+								{task.unit ? task.course + ' · ' : ''}{modeLabel(task.mode)} · {formatPlanTaskDate(
+									task.date
+								)}
+							</p>
+						</div>
+						<span class="flex shrink-0 items-center gap-1 text-xs text-muted-foreground"
+							><ClockIcon class="size-4" aria-hidden="true" />{task.durationMinutes} min</span
+						>
+						<ChevronRightIcon class="size-4 text-muted-foreground" aria-hidden="true" />
+					</Item>
+				{/each}
+			</Card.Root>
+		</section>
+	{/if}
+	{#if data.assistantFeaturesEnabled}
+		<Item variant="muted" href={resolve('app/pip')} class="font-medium">
+			<PipIcon class="size-5 shrink-0 text-primary" aria-hidden="true" />
+			Ask Pip what to study next
+			<ArrowRightIcon class="ml-auto size-4 shrink-0" aria-hidden="true" />
+		</Item>
 	{/if}
 </PageShell>

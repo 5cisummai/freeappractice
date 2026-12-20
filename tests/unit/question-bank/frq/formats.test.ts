@@ -358,3 +358,16 @@ describe('FRQ format records', () => {
 		expect(kept.storedUnit).toBe('Unit 3: Cellular Energetics');
 	});
 });
+
+it('preserves a primary FRQ subtopic and rejects a different unit', () => {
+	const course = 'AP Biology',
+		unit = 'Unit 1: Chemistry of Life',
+		formatId = 'long-experimental-analysis';
+	const format = getFrqFormat(course, formatId)!;
+	const generated = { ...generatedFor(format), subtopicId: 'ap-biology-unit-1-topic-1' };
+	const question = parseGeneratedFrq(course, unit, generated, formatId);
+	expect(toPublicFrqQuestion('q', question).subtopicId).toBe(generated.subtopicId);
+	expect(() =>
+		parseGeneratedFrq(course, 'Unit 2: Cell Structure and Function', generated, formatId)
+	).toThrow(/subtopic/);
+});

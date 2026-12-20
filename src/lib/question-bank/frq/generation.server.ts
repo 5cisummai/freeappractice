@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 
 import { generateText, Output } from 'ai';
+import { getSubtopics, findSubtopic } from '#lib/catalog/subtopics.js';
 import { AP_DATA } from '#lib/catalog/courses.js';
 import {
 	FRQ_SCOPE_SENTENCE,
@@ -61,6 +62,7 @@ const GeneratedFrqSchema = z
 		prompt: z.string().trim().min(1).max(12_000),
 		materials: z.array(GeneratedFrqMaterialSchema).max(12),
 		parts: z.array(GeneratedFrqPartSchema).min(1).max(12),
+		subtopicId: stableId.nullable().optional(),
 		mainTopic: z
 			.string()
 			.trim()
@@ -86,20 +88,6 @@ export type FrqGenerateResult = {
 
 export async function getRecentFrqTopics(course: string, unit: string): Promise<string[]> {
 	return getRecentTopics({ kind: 'frq', course, unit, limit: RECENT_TOPICS_WINDOW });
-}
-
-function unitNotes(course: string, unit: string): string {
-	const courseData = AP_DATA.courses.find((item) => item.name === course);
-	const match = courseData?.units.find((item) => item.label === unit);
-	if (!match) return '';
-	const keywords = match.generation.mcq.keywords.join(', ');
-	const constraints = match.generation.mcq.constraints.join('; ');
-	return [
-		keywords ? `Unit keywords: ${keywords}.` : '',
-		constraints ? `Unit constraints: ${constraints}.` : ''
-	]
-		.filter(Boolean)
-		.join('\n');
 }
 
 function describeFixedPart(part: FrqFixedPart): string {
@@ -134,14 +122,16 @@ export function buildFrqGenerationPrompt(
 		scope === 'multi-unit' || scope === 'period'
 			? 'Put the units or period you used in topicsCovered.'
 			: '';
-	const notes = scope === 'multi-unit' || scope === 'period' ? '' : unitNotes(course, unit);
+	const topics = frqPracticeFor(course)?.control === 'task' ? [] : getSubtopics(course, unit);
 	const system = [
 		'You create wholly original written-response practice for an independent study application. Never copy, reconstruct, or closely imitate any identifiable exam question, passage, scoring guideline, or copyrighted source.',
 		'',
 		`Course: ${course}`,
 		anchorUnit ? `Unit: ${unit}` : '',
+		topics.length
+			? `Set subtopicId to the primary matching ID from ${JSON.stringify(topics.map(({ id, title }) => ({ id, title })))} or null if none fits.`
+			: 'Set subtopicId to null.',
 		match?.generation.courseGuidance ?? '',
-		notes,
 		`Format: ${format.formatId}`,
 		`Materials: ${format.materialMin === format.materialMax ? `exactly ${format.materialMin}` : `${format.materialMin} to ${format.materialMax}`}`,
 		`Student response: ${format.responseMode === 'essay' ? 'one essay, scored on the fixed rows' : 'one answer box per part'}`,
@@ -241,7 +231,10 @@ export function parseGeneratedFrq(
 		throw new Error('Generated FRQ does not satisfy the format material count');
 	}
 	const storedUnit = frqPracticeFor(course)?.control === 'task' ? 'All Units' : unit;
+	if (parsed.subtopicId && !findSubtopic(course, storedUnit, parsed.subtopicId))
+		throw new Error('FRQ subtopic does not belong to its course/unit');
 	return FrqQuestionSchema.parse({
+		...(parsed.subtopicId ? { subtopicId: parsed.subtopicId } : {}),
 		schemaVersion: FRQ_SCHEMA_VERSION,
 		formatId: format.formatId,
 		responseMode: format.responseMode,
@@ -269,7 +262,7 @@ async function generateFrq(
 		model: FRQ_GENERATION_MODEL,
 		instructions: prompt.system,
 		prompt: prompt.user,
-		output: Output.object({ schema: GeneratedFrqSchema, name: 'frq_question' }),
+		output: Output.object({ schema: GeneratedFrqSchema.required(), name: 'frq_question' }),
 		providerOptions: { openai: { forceReasoning: true, reasoningEffort: 'high' } }
 	});
 	return parseGeneratedFrq(course, unit, parsed, prompt.format.formatId);

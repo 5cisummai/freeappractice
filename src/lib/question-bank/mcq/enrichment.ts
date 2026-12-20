@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { AP_DATA } from '#lib/catalog/courses.js';
+import { getSubtopics as getMcqSubtopics } from '#lib/catalog/subtopics.js';
 
 export const DifficultySchema = z.enum(['easy', 'medium', 'hard']);
 export const ChoiceExplanationsSchema = z.object({
@@ -19,13 +19,7 @@ export const enrichmentFields = {
 	subtopicId: z.string().trim().min(1).nullable().default(null),
 	choiceExplanations: ChoiceExplanationsSchema.nullable().default(null)
 };
-export function getMcqSubtopics(course: string, unit: string) {
-	return (
-		AP_DATA.courses
-			.find((c) => c.name === course || c.id === course)
-			?.units.find((u) => u.label === unit || u.id === unit)?.official.topicGroups ?? []
-	);
-}
+export { getMcqSubtopics };
 export function normalizeMcqEnrichment(
 	value: McqEnrichment | Record<string, unknown>
 ): Required<McqEnrichment> {

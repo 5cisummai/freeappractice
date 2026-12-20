@@ -139,7 +139,8 @@ export function selectNextFocus(progress: ProgressEntry[]): NextFocus | null {
 		};
 	}
 
-	const units = progress.filter((entry) => entry.totalAttempts > 0 || (entry.frqAttempts ?? 0) > 0);
+	// Unit mastery is based on MCQs. FRQ-only units have a placeholder mastery of zero.
+	const units = progress.filter((entry) => entry.totalAttempts > 0);
 	if (units.length === 0) return null;
 
 	units.sort((a, b) => {
@@ -153,7 +154,7 @@ export function selectNextFocus(progress: ProgressEntry[]): NextFocus | null {
 		course: unit.course,
 		unit: unit.unit,
 		mastery: unit.mastery,
-		attempts: unit.totalAttempts + (unit.frqAttempts ?? 0),
+		attempts: unit.totalAttempts,
 		reason: (unit.recentMistakes ?? 0) > 0 ? 'recent-mistakes' : 'weakest'
 	};
 }

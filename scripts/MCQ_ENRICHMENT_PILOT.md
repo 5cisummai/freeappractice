@@ -16,3 +16,9 @@ Sampling is deterministic by question ID, stratified over course units. Complete
 Add `--resume` to reuse successful, review-needed, or skipped steps only when the source fingerprint, model, and prompt version match. Failed steps retry up to three times. Without `--resume`, the results file is reset. Use separate output directories for concurrent runs.
 
 Review both difficulty/subtopic classification and each choice explanation against a human-reviewed reference sample. Review-needed results are not approved metadata. A production write path and library-wide model selection are separate work.
+
+## Import reviewed subtopics
+
+Create a JSON array containing only approved records. Copy `questionId` and `fingerprint` from the pilot record, then add the reviewed `subtopicId` at the same level. Raw proposals are deliberately incompatible with this format.
+
+Run `bun scripts/import-subtopics.ts --file reviewed.json` to validate against the configured database. Adding `--apply` updates only the subtopic and update timestamp. The whole batch must still match the reviewed source and be active and untagged.

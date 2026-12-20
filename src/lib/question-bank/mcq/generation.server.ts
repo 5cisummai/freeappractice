@@ -2,7 +2,6 @@ import {
 	DifficultySchema,
 	ChoiceExplanationsSchema,
 	enrichmentFields,
-	getMcqSubtopics,
 	assertMcqSubtopic,
 	DIFFICULTY_RUBRIC
 } from './enrichment.js';
@@ -38,13 +37,7 @@ import {
  * MCQ generation: prompts, structured AI calls, and generation metrics.
  */
 interface UnitContext {
-	topics: string[];
-	keywords: string[];
-}
-
-interface UnitPromptSections {
-	unitContext: string;
-	keywordsContext: string;
+	topics: { id: string; title: string }[];
 }
 
 function unitContextKey(course: string, unit: string): string {
@@ -57,8 +50,7 @@ const unitContextByKey: ReadonlyMap<string, UnitContext> = (() => {
 	for (const course of AP_DATA.courses) {
 		for (const unit of course.units) {
 			map.set(unitContextKey(course.name, unit.label), {
-				topics: [...unit.generation.mcq.keywords],
-				keywords: [...unit.generation.mcq.constraints]
+				topics: unit.official.topicGroups.map(({ id, title }) => ({ id, title }))
 			});
 		}
 	}
@@ -71,21 +63,14 @@ export function getUnitContextData(course: string, unitIdentifier: string): Unit
 	return unitContextByKey.get(unitContextKey(course, unitIdentifier.trim())) ?? null;
 }
 
-function buildUnitSections(
-	course: string,
-	unit: string | undefined,
-	questionLabel = 'question'
-): UnitPromptSections {
-	if (!course || !unit) return { unitContext: '', keywordsContext: '' };
-	const ctx = getUnitContextData(course, unit);
-	if (!ctx) return { unitContext: '', keywordsContext: '' };
-	return {
-		unitContext: `\nDIFFICULTY: ${DIFFICULTY_RUBRIC}\nSUBTOPIC OPTIONS (choose one ID): ${JSON.stringify(getMcqSubtopics(course, unit).map((t) => ({ id: t.id, title: t.title })))}\nProvide a separate explanation for each answer choice, consistent with the answer key.\nUNIT FOCUS: ${unit}\n${ctx.topics.length ? `MAIN TOPIC OPTIONS (choose exactly one for the required mainTopic field): ${ctx.topics.join(', ')}\n` : ''}`,
-		keywordsContext:
-			ctx.keywords.length > 0
-				? `\nREQUIRED KEYWORDS/CONSTRAINTS: ${ctx.keywords.join('; ')}\n*** Your ${questionLabel} MUST focus ONLY on these specific keywords and topics. ***\n`
-				: ''
-	};
+function buildUnitSection(course: string, unit: string | undefined): string {
+	const ctx = unit && getUnitContextData(course, unit);
+	if (!ctx) return '';
+	return `\nDIFFICULTY: ${DIFFICULTY_RUBRIC}
+UNIT FOCUS: ${unit}
+SUBTOPIC OPTIONS: ${JSON.stringify(ctx.topics)}
+For each question choose one matching ID as subtopicId and use its title as mainTopic. Stay within the listed topics even if the app unit label differs.
+Provide a separate explanation for each answer choice, consistent with the answer key.\n`;
 }
 
 function buildDiversitySection(
@@ -125,7 +110,7 @@ const APQuestionFields = {
 		.min(1)
 		.max(240)
 		.describe(
-			'The single primary topic this question tests. When a unit provides MAIN TOPIC OPTIONS, choose exactly one of those options.'
+			'The single primary topic this question tests. When a unit provides SUBTOPIC OPTIONS, choose exactly one of those options.'
 		),
 	topicsCovered: z
 		.string()
@@ -257,7 +242,7 @@ export function buildMcqGenerationPrompt(opts: {
 	const { course, unit, recentTopics, diagramsEnabled = false } = opts;
 	if (!course) throw new Error('course is required');
 
-	const { unitContext, keywordsContext } = buildUnitSections(course, unit, 'question');
+	const unitContext = buildUnitSection(course, unit);
 	const diversitySection = buildDiversitySection(recentTopics, {
 		label: 'TOPICS',
 		avoidLabel: 'subtopic, concept, or scenario',
@@ -272,8 +257,8 @@ export function buildMcqGenerationPrompt(opts: {
 	const systemPrompt = `You are an independent AP-aligned practice question writer. Create one original, high-quality practice question for the requested AP course and unit. Do not reproduce or closely imitate any official question, passage, stimulus, rubric, or scoring guidance.
 
 COURSE AND UNIT SCOPE:
-${unitContext}${keywordsContext}${diversitySection}
-- Stay strictly within the app-authored keywords and focus controls listed above.
+${unitContext}${diversitySection}
+- Stay strictly within the catalog topics listed above.
 - Do not incorporate concepts from other units, even if they seem related.
 
 ${diagramSection}
@@ -315,7 +300,7 @@ export function buildStimulusSetGenerationPrompt(opts: {
 	if (!Number.isInteger(childCount) || childCount < 1 || childCount > 5) {
 		throw new Error('childCount must be an integer between 1 and 5');
 	}
-	const { unitContext, keywordsContext } = buildUnitSections(course, unit, 'question');
+	const unitContext = buildUnitSection(course, unit);
 	const diversitySection = buildDiversitySection(recentTopics, {
 		label: 'TOPICS',
 		avoidLabel: 'subtopic, concept, or scenario',
@@ -337,8 +322,8 @@ export function buildStimulusSetGenerationPrompt(opts: {
 	const system = `You write AP-aligned multiple-choice stimulus sets for ${course}. Create exactly ${childCount} independently answerable questions that share one stimulus. Do not reproduce or closely imitate official questions, passages, quotations, documents, authors, dates, or attributions.
 
 COURSE AND UNIT SCOPE:
-${unitContext}${keywordsContext}${diversitySection}
-- Keep every child strictly inside the selected unit and the app-authored keywords and focus controls above.
+${unitContext}${diversitySection}
+- Keep every child strictly inside the selected unit and the catalog topics above.
 - Every question must be answerable without seeing another question or its answer.
 
 ${modeInstruction}

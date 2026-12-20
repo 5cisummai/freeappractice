@@ -1,3 +1,4 @@
+import { findSubtopic } from '#lib/catalog/subtopics.js';
 import type { IProgress } from '#lib/users/records.server.js';
 import type { IUserProfile } from '#lib/users/model.server.js';
 import type { MasteryTopic, ProgressEntry } from '#lib/users/types.js';
@@ -118,13 +119,17 @@ export async function addTopicProgressData(
 	const topicsByUnit = new Map<string, Map<string, MasteryTopic>>();
 
 	for (const attempt of attempts) {
-		const rawTopic = lookup.get(attempt.questionId)?.topicsCovered?.trim();
+		const question = lookup.get(attempt.questionId);
+		const subtopic = findSubtopic(attempt.course, attempt.unit, question?.subtopicId);
+		const rawTopic = subtopic?.title ?? question?.topicsCovered?.trim();
 		if (!rawTopic) continue;
-		const name = topicName(rawTopic);
+		const name = subtopic?.title ?? topicName(rawTopic);
+		const key = subtopic?.id ?? 'legacy:' + name;
 		if (!name) continue;
 		const unitKey = `${attempt.course}\u0000${attempt.unit}`;
 		const byTopic = topicsByUnit.get(unitKey) ?? new Map<string, MasteryTopic>();
-		const topic = byTopic.get(name) ?? {
+		const topic = byTopic.get(key) ?? {
+			...(subtopic ? { subtopicId: subtopic.id } : {}),
 			name,
 			attempts: 0,
 			correctAttempts: 0,
@@ -138,7 +143,7 @@ export async function addTopicProgressData(
 			if (attempt.wasCorrect) topic.correctAttempts += 1;
 		}
 		topic.lastAttemptAt = attempt.attemptedAt.toISOString();
-		byTopic.set(name, topic);
+		byTopic.set(key, topic);
 		topicsByUnit.set(unitKey, byTopic);
 	}
 

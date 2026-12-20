@@ -229,3 +229,33 @@ describe('QuestionBank selection boundary', () => {
 		expect(findRandomBatch).toHaveBeenCalledOnce();
 	});
 });
+
+it('keeps subtopic filters on both pivot passes and exclusion resets', async () => {
+	const subtopicIds = ['topic-a'];
+	const bank = new QuestionBank<FakeDoc, FakeDoc>({
+		logScope: 'test',
+		countActive: async (_course, _unit, _stimulus, ids) => (ids?.includes('topic-a') ? 1 : 0),
+		findRandom: async (input) =>
+			input.subtopicIds?.includes('topic-a') &&
+			!input.excludeQuestionIds.length &&
+			input.fromPivot === 'before'
+				? { questionId: 'a', randomKey: 0 }
+				: null,
+		findRandomBatch: async (input) =>
+			input.subtopicIds?.includes('topic-a') && !input.excludeQuestionIds.length
+				? [{ questionId: 'a', randomKey: 0 }]
+				: [],
+		serveCached: (doc) => doc
+	});
+	const options = { subtopicIds, excludeQuestionIds: ['a'] };
+	expect(await bank.get('course', 'unit', options)).toMatchObject({
+		status: 'found',
+		result: { questionId: 'a' },
+		exclusionsReset: true
+	});
+	expect(await bank.getMany('course', 'unit', 1, options)).toMatchObject({
+		status: 'found',
+		results: [{ questionId: 'a' }],
+		exclusionsReset: true
+	});
+});

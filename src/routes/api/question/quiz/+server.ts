@@ -1,5 +1,8 @@
 import type { RequestHandler } from './$types';
-import { validateQuestionRequest } from '#lib/question-bank/request.server.js';
+import {
+	emptySubtopicResponse,
+	validateQuestionRequest
+} from '#lib/question-bank/request.server.js';
 import { limitQuestionPoolRequests } from '#lib/server/api-rate-limit.server.js';
 import { readJsonBody, RequestBodyTooLargeError } from '#lib/server/request-body.server.js';
 import { isStimulusQuestionsEnabled } from '#lib/flags.js';
@@ -116,6 +119,7 @@ export const POST: RequestHandler = async (event) => {
 			{
 				course: validated.value.course,
 				unit: validated.value.unit,
+				subtopicIds: validated.value.subtopicIds,
 				unitRange: requestedUnitRange,
 				count,
 				...(focusQuestionIds.length ? { focusQuestionIds } : {}),
@@ -142,6 +146,7 @@ export const POST: RequestHandler = async (event) => {
 					: {};
 			const course = typeof record.course === 'string' ? record.course.trim() : '';
 			const unit = typeof record.unit === 'string' ? record.unit.trim() : '';
+			if (record.subtopicIds) return emptySubtopicResponse();
 			let refillRequested = false;
 			if (event.locals.userId && course) {
 				try {

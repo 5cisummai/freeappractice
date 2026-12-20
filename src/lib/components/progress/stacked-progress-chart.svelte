@@ -26,9 +26,9 @@
 	} = $props();
 
 	const ranges = [
-		{ value: '7', label: 'Last week', days: 7 },
+		{ value: '7', label: 'Last 7 days', days: 7 },
 		{ value: '30', label: 'Last 30 days', days: 30 },
-		{ value: '90', label: 'Last 3 months', days: 90 }
+		{ value: '90', label: 'Last 90 days', days: 90 }
 	] as const;
 	type RangeValue = (typeof ranges)[number]['value'];
 	let selectedRange = $state<RangeValue>('30');
@@ -54,9 +54,10 @@
 	);
 	const accuracyDays = $derived(buildAccuracyDays(filterHistory(items, course), rangeDays));
 	const series = $derived(
-		activity.series.map((item) => ({
+		activity.series.map((item, index) => ({
 			...item,
-			color: item.label === 'Other' ? 'var(--muted-foreground)' : colorForLabel(item.label)
+			color:
+				item.label === 'Other' ? 'var(--muted-foreground)' : (colors[index] ?? 'var(--primary)')
 		}))
 	);
 	const chartConfig = $derived(
@@ -65,23 +66,12 @@
 	const rows = $derived(activity.rows);
 	const hasActivity = $derived(rows.some((row) => row.total > 0));
 	const isAllCourses = $derived(course === ALL_COURSES);
-	const title = $derived(isAllCourses ? 'Practice by class' : 'Practice by unit');
-	const description = $derived(
-		isAllCourses
-			? 'Your daily practice across all classes.'
-			: `Your daily practice across ${course}.`
-	);
-
+	const title = $derived(isAllCourses ? 'Practice by course' : 'Practice by unit');
 	function handleRangeChange(value: string | undefined): void {
 		const nextRange = ranges.find((range) => range.value === value);
 		if (nextRange) selectedRange = nextRange.value;
 	}
 
-	function colorForLabel(label: string): string {
-		let hash = 0;
-		for (const character of label) hash = (hash * 31 + character.charCodeAt(0)) >>> 0;
-		return colors[hash % colors.length] ?? colors[0] ?? 'var(--primary)';
-	}
 	function formatDay(dayKey: string): string {
 		const [year, month, day] = dayKey.split('-').map(Number);
 		return new Date(year ?? 0, (month ?? 1) - 1, day ?? 1).toLocaleDateString(undefined, {
@@ -92,7 +82,7 @@
 </script>
 
 <Tabs.Root bind:value={activeView} class="w-full gap-4">
-	<div class="flex min-w-0 flex-row items-center justify-between gap-2">
+	<div class="flex min-w-0 flex-wrap items-center justify-between gap-2">
 		<Tabs.List aria-label="Progress charts" class="shrink-0">
 			<Tabs.Trigger value="activity" class="px-2">Practice</Tabs.Trigger>
 			<Tabs.Trigger value="accuracy" class="px-2">Accuracy</Tabs.Trigger>
@@ -113,10 +103,19 @@
 	</div>
 
 	<Tabs.Content value="activity" class="mt-0">
-		<Card.Root>
+		<Card.Root class="rounded-2xl shadow-none">
 			<Card.Header>
 				<Card.Title>{title}</Card.Title>
-				<Card.Description>{description} {rangeLabel}.</Card.Description>
+				{#if series.length}
+					<div class="mt-2 flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-muted-foreground">
+						{#each series as item (item.key)}
+							<span class="inline-flex items-center gap-1.5"
+								><span class="size-2 shrink-0 rounded-full" style:background-color={item.color}
+								></span>{item.label}</span
+							>
+						{/each}
+					</div>
+				{/if}
 			</Card.Header>
 			<Card.Content>
 				{#if series.length === 0 || !hasActivity}
@@ -126,7 +125,7 @@
 						</p>
 					</div>
 				{:else}
-					<Chart.Container config={chartConfig} class="aspect-auto h-80 w-full">
+					<Chart.Container config={chartConfig} class="aspect-auto h-56 w-full">
 						<BarChart
 							data={rows}
 							x="dayKey"

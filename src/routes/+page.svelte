@@ -325,7 +325,7 @@
 					id="hero-heading"
 					class="mx-auto max-w-4xl text-center font-display text-4xl leading-[1.15] font-medium tracking-tight text-balance sm:text-5xl"
 				>
-					Get Ready for Your Next AP Exam!
+					AP Practice Has Never Been This Easy
 				</h1>
 
 				<p

@@ -1,3 +1,4 @@
+import { getSubtopics } from '#lib/catalog/subtopics.js';
 import { getAllowedCourses, getUnitsForCourse } from '#lib/catalog/courses.js';
 
 const MAX_COURSE_LEN = 120;
@@ -11,6 +12,7 @@ interface ValidatedQuestionRequest {
 	course: string;
 	unit: string;
 	formatId?: string;
+	subtopicIds?: string[];
 	excludeQuestionIds: string[];
 }
 
@@ -18,10 +20,8 @@ type QuestionRequestResult =
 	{ ok: true; value: ValidatedQuestionRequest } | { ok: false; response: Response };
 
 export function validateQuestionRequest(body: unknown): QuestionRequestResult {
-	const { course, unit, formatId, customTopic, excludeQuestionIds } = (body ?? {}) as Record<
-		string,
-		unknown
-	>;
+	const { course, unit, formatId, subtopicIds, customTopic, excludeQuestionIds } = (body ??
+		{}) as Record<string, unknown>;
 
 	if (typeof course !== 'string' || !course.trim()) {
 		return {
@@ -116,6 +116,26 @@ export function validateQuestionRequest(body: unknown): QuestionRequestResult {
 		};
 	}
 
+	let selected: string[] | undefined;
+	if (subtopicIds !== undefined) {
+		const allowed = new Set(getSubtopics(trimmedCourse, trimmedUnit).map((t) => t.id));
+		if (
+			!Array.isArray(subtopicIds) ||
+			!subtopicIds.length ||
+			subtopicIds.length > allowed.size ||
+			!subtopicIds.every((id) => typeof id === 'string' && allowed.has(id)) ||
+			new Set(subtopicIds).size !== subtopicIds.length
+		) {
+			return {
+				ok: false,
+				response: Response.json(
+					{ error: 'subtopicIds must be a non-empty list of unique IDs from the selected unit' },
+					{ status: 400 }
+				)
+			};
+		}
+		selected = subtopicIds;
+	}
 	if (excludeQuestionIds !== undefined && !Array.isArray(excludeQuestionIds)) {
 		return {
 			ok: false,
@@ -157,8 +177,16 @@ export function validateQuestionRequest(body: unknown): QuestionRequestResult {
 		value: {
 			course: trimmedCourse,
 			unit: trimmedUnit,
+			...(selected ? { subtopicIds: selected } : {}),
 			...(trimmedFormatId ? { formatId: trimmedFormatId } : {}),
 			excludeQuestionIds: excludedIds
 		}
 	};
+}
+
+export function emptySubtopicResponse() {
+	return Response.json(
+		{ code: 'SUBTOPIC_EMPTY', error: 'No questions available for the selected subtopics.' },
+		{ status: 404 }
+	);
 }
