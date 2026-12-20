@@ -296,7 +296,11 @@
 	{#if core.hasCheckedAnswer && core.currentQuestion?.choiceExplanations}
 		<div class="mt-3 flex flex-wrap gap-1">
 			{#if core.questionFeedbackReason}
-				<p class="text-xs text-muted-foreground">Thanks, this helps improve future questions.</p>
+				<p class="text-xs text-muted-foreground">
+					{core.questionFeedbackNeedsSignIn
+						? 'Sign in to send question feedback.'
+						: 'Thanks, this helps improve future questions.'}
+				</p>
 			{:else}
 				<Button
 					variant="ghost"
@@ -358,7 +362,9 @@
 				<div class="mt-8 pt-3">
 					{#if core.questionFeedbackReason}
 						<p class="mt-1.5 text-xs text-muted-foreground/70">
-							Thanks, this helps improve future questions.
+							{core.questionFeedbackNeedsSignIn
+								? 'Sign in to send question feedback.'
+								: 'Thanks, this helps improve future questions.'}
 						</p>
 					{:else}
 						<div class="mt-1 flex flex-wrap gap-0.5">

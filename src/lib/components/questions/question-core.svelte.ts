@@ -1,4 +1,3 @@
-import { apiFetch } from '#lib/client/api.js';
 import {
 	captureFirstAnswerSubmitted,
 	captureQuestionRequestFailed,
@@ -54,6 +53,7 @@ export function createQuestionCore(opts: QuestionCoreOpts) {
 	let currentQuestion = $state<GeneratedQuestion | null>(null);
 	let seenQuestionIds = $state<string[]>([]);
 	let questionFeedbackReason = $state<string | null>(null);
+	let questionFeedbackNeedsSignIn = $state(false);
 	let struckOptionIds = $state<string[]>([]);
 	let highlightedOptionIds = $state<string[]>([]);
 	let textAnnotations = $state<TextAnnotation[]>([]);
@@ -110,6 +110,7 @@ export function createQuestionCore(opts: QuestionCoreOpts) {
 		answerResult = null;
 		showExplanation = false;
 		questionFeedbackReason = null;
+		questionFeedbackNeedsSignIn = false;
 		startedAtMs = Date.now();
 		clearAnnotations();
 		if (clearSelection) opts.setSelectedOption(null);
@@ -378,18 +379,27 @@ export function createQuestionCore(opts: QuestionCoreOpts) {
 			source: currentQuestion.source,
 			is_correct: answerResult?.isCorrect
 		});
-		void apiFetch('/api/question/feedback', {
+		const questionId = currentQuestion.questionId;
+		// Plain fetch: apiFetch redirects to /login on 401, which would pull guests off the question.
+		void fetch('/api/question/feedback', {
 			method: 'POST',
 			headers: { 'Content-Type': 'application/json' },
+			credentials: 'same-origin',
 			body: JSON.stringify({
-				questionId: currentQuestion.questionId,
+				questionId,
 				type: reason,
 				course: opts.getSelectedCourse(),
 				unit: opts.getSelectedUnit()
 			})
-		}).catch(() => {
-			// Analytics still captures the interaction; durable feedback requires a signed-in session.
-		});
+		})
+			.then((response) => {
+				if (response.status === 401 && currentQuestion?.questionId === questionId) {
+					questionFeedbackNeedsSignIn = true;
+				}
+			})
+			.catch(() => {
+				// Analytics still captures the interaction.
+			});
 	}
 
 	async function init(): Promise<void> {
@@ -456,6 +466,9 @@ export function createQuestionCore(opts: QuestionCoreOpts) {
 		},
 		get questionFeedbackReason() {
 			return questionFeedbackReason;
+		},
+		get questionFeedbackNeedsSignIn() {
+			return questionFeedbackNeedsSignIn;
 		},
 		get effectiveQuestionNumber() {
 			return effectiveQuestionNumber;
