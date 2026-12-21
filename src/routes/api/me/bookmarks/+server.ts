@@ -1,10 +1,17 @@
 import { withAuthedHandler } from '#lib/auth/route-helpers.server.js';
-import { getBookmarkedQuestions, toggleBookmark } from '#lib/users/bookmarks.server.js';
+import {
+	getBookmarkedQuestionIds,
+	getBookmarkedQuestions,
+	toggleBookmark
+} from '#lib/users/bookmarks.server.js';
 import { capturePostHogServerEvent } from '#lib/server/posthog.js';
 import { PracticeAccessError, requirePracticeSession } from '#lib/users/practice-context.server.js';
 
 export const GET = withAuthedHandler(
-	async (_event, userId) => {
+	async (event, userId) => {
+		if (event.url.searchParams.get('ids') === '1') {
+			return Response.json({ questionIds: await getBookmarkedQuestionIds(userId) });
+		}
 		const questions = await getBookmarkedQuestions(userId);
 		return Response.json({ bookmarks: questions });
 	},

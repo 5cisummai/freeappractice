@@ -6,6 +6,14 @@ import {
 import { getNeonDatabase } from '#lib/server/neon/db.js';
 import { bookmarks } from '#lib/server/neon/schema.js';
 
+export async function getBookmarkedQuestionIds(userId: string): Promise<string[]> {
+	const rows = await getNeonDatabase()
+		.select({ questionId: bookmarks.questionId })
+		.from(bookmarks)
+		.where(eq(bookmarks.userId, userId));
+	return rows.map((row) => row.questionId);
+}
+
 /** Return bookmarked questions in the order in which the user saved them. */
 export async function getBookmarkedQuestions(userId: string): Promise<StoredQuestion[]> {
 	const rows = await getNeonDatabase()

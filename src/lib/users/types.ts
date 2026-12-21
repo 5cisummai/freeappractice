@@ -64,6 +64,7 @@ export type QuestionAttempt = {
 export type McqHistoryItem = {
 	kind: 'mcq';
 	attempt: QuestionAttempt;
+	quiz?: { id: string; position: number };
 };
 
 export type FrqHistoryItem = {

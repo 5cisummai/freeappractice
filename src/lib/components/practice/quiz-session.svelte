@@ -7,6 +7,7 @@
 	import { resolve } from '$app/paths';
 	import McqAnswerChoices from '#lib/components/questions/mcq-answer-choices.svelte';
 	import FullQuestion from '#lib/components/questions/full-question.svelte';
+	import QuestionNavMenu from '#lib/components/questions/question-nav-menu.svelte';
 	import { presentedStemFromMcq } from '#lib/components/questions/presented-question.js';
 	import { createExamCore } from '#lib/components/questions/exam-core.svelte.js';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -25,13 +26,7 @@
 	import { capturePostHogEvent } from '#lib/client/posthog-analytics.js';
 	import RichText from '#lib/components/content/rich-text.svelte';
 	import * as Collapsible from '#lib/components/ui/collapsible/index.js';
-	import { createTextAnnotation } from '#lib/components/questions/text-annotation-dom.js';
-	import type {
-		AddTextAnnotationInput,
-		ExamSnapshot,
-		GeneratedQuestion,
-		TextAnnotation
-	} from '#lib/question-bank/mcq/types.js';
+	import type { ExamSnapshot, GeneratedQuestion } from '#lib/question-bank/mcq/types.js';
 	import { savePendingSharedQuizRun } from '#lib/shared-practice/pending-runs.js';
 	import type { PendingSharedQuizRun } from '#lib/shared-practice/types.js';
 	import ChevronDownIcon from '@tabler/icons-svelte/icons/chevron-down';
@@ -97,8 +92,6 @@
 	let shareOpen = $state(false);
 	let showSignupPrompt = $state(false);
 	let struckByQuestionId = $state<Record<string, string[]>>({});
-	let annotationsByQuestionId = $state<Record<string, TextAnnotation[]>>({});
-	let annotationsByStimulusId = $state<Record<string, TextAnnotation[]>>({});
 	let stimulusScrollTopById = $state<Record<string, number>>({});
 	let lastSnapshot = $state<ExamSnapshot | null>(null);
 	let followUp = $state<{
@@ -253,10 +246,6 @@
 		currentQuestionId ? (struckByQuestionId[currentQuestionId] ?? []) : []
 	);
 
-	const currentAnnotations = $derived([
-		...(currentQuestionId ? (annotationsByQuestionId[currentQuestionId] ?? []) : []),
-		...(currentStimulusId ? (annotationsByStimulusId[currentStimulusId] ?? []) : [])
-	]);
 	const currentFlagged = $derived(exam.flaggedIndexes.includes(exam.currentIndex));
 	const nextLabel = $derived(
 		exam.isLastQuestion
@@ -282,8 +271,6 @@
 		shareOpen = false;
 		showSignupPrompt = false;
 		struckByQuestionId = {};
-		annotationsByQuestionId = {};
-		annotationsByStimulusId = {};
 		stimulusScrollTopById = {};
 		lastSnapshot = null;
 		recapOpenByIndex = {};
@@ -573,44 +560,6 @@
 		}
 	}
 
-	function addTextAnnotation(input: AddTextAnnotationInput): void {
-		const useStimulusScope = input.target.kind === 'stimulus' && Boolean(currentStimulusId);
-		const targetId = useStimulusScope ? currentStimulusId : currentQuestionId;
-		if (!targetId) return;
-		const annotation = createTextAnnotation(input);
-		if (!annotation) return;
-		if (useStimulusScope) {
-			annotationsByStimulusId = {
-				...annotationsByStimulusId,
-				[targetId]: [...(annotationsByStimulusId[targetId] ?? []), annotation]
-			};
-		} else {
-			annotationsByQuestionId = {
-				...annotationsByQuestionId,
-				[targetId]: [...(annotationsByQuestionId[targetId] ?? []), annotation]
-			};
-		}
-	}
-
-	function removeTextAnnotation(annotationId: string): void {
-		if (currentQuestionId) {
-			annotationsByQuestionId = {
-				...annotationsByQuestionId,
-				[currentQuestionId]: (annotationsByQuestionId[currentQuestionId] ?? []).filter(
-					(annotation) => annotation.id !== annotationId
-				)
-			};
-		}
-		if (currentStimulusId) {
-			annotationsByStimulusId = {
-				...annotationsByStimulusId,
-				[currentStimulusId]: (annotationsByStimulusId[currentStimulusId] ?? []).filter(
-					(annotation) => annotation.id !== annotationId
-				)
-			};
-		}
-	}
-
 	function updateStimulusScroll(scrollTop: number): void {
 		if (!stimulusStateId || !Number.isFinite(scrollTop)) return;
 		stimulusScrollTopById = {
@@ -696,15 +645,49 @@
 	<p class="flex min-h-8 items-center text-sm font-medium">{quizTitle}</p>
 {/snippet}
 
+{#snippet startupHeader()}
+	<div class="flex min-h-8 items-center justify-between gap-2">
+		<span class="text-sm font-medium">{quizTitle}</span>
+		<Button variant="ghost" size="sm" onclick={requestExit}>Leave quiz</Button>
+	</div>
+{/snippet}
+
+{#snippet startFailureFooter()}
+	<div class="flex flex-wrap justify-center gap-2">
+		{#if lastStartFailure?.reason === 'follow_up_empty'}
+			<Button onclick={startUnitQuizFromError}>Practice this unit</Button>
+		{:else}
+			<Button onclick={() => void startQuiz({ keepFollowUp: Boolean(followUp) })}>Try again</Button>
+		{/if}
+	</div>
+{/snippet}
+
 {#if exam.status === 'idle' && !lastStartFailure && setupControls}
-	<QuestionPlaceholder controls={setupControls} quiz shadow={cardShadow} />
+	<QuestionPlaceholder controls={setupControls} quiz extraShadow={cardShadow} />
 {:else if exam.status === 'idle' || exam.status === 'loading' || exam.status === 'error' || lastStartFailure}
 	{@const loading = exam.status === 'loading' || (exam.status === 'idle' && !lastStartFailure)}
-	<QuestionShell label={loading ? 'Loading quiz' : 'Quiz error'} controls={setupControls} header={statusHeader} shadow={cardShadow} busy={loading}>
+	{@const canRetry =
+		lastStartFailure?.reason === 'follow_up_empty' || lastStartFailure?.retryable !== false}
+	<QuestionShell
+		label={loading ? 'Loading quiz' : 'Quiz error'}
+		controls={setupControls}
+		header={startupHeader}
+		footer={loading || !canRetry ? undefined : startFailureFooter}
+		extraShadow={cardShadow}
+		busy={loading}
+	>
 		<div class="m-auto space-y-3 text-center" role={loading ? 'status' : 'alert'}>
 			{#if loading}
 				<p class="text-lg font-medium text-muted-foreground">Loading your quiz…</p>
 				<p class="text-sm text-muted-foreground/80">Loading {exam.requestedCount} questions.</p>
+				<div
+					class="relative mx-auto h-1.5 w-48 overflow-hidden rounded-full bg-muted"
+					aria-hidden="true"
+				>
+					<div
+						class="absolute inset-y-0 w-2/5 rounded-full bg-primary motion-safe:animate-[indeterminate-bar_1.4s_ease-in-out_infinite]"
+					></div>
+				</div>
 			{:else}
 				<p class="text-lg font-medium text-muted-foreground">We couldn’t start this quiz</p>
 				<p class="max-w-sm text-sm text-muted-foreground/80">
@@ -712,25 +695,11 @@
 				</p>
 			{/if}
 		</div>
-		{#snippet footer()}
-			<div class="flex flex-wrap justify-center gap-2">
-				{#if !loading}
-					{#if lastStartFailure?.reason === 'follow_up_empty'}
-						<Button onclick={startUnitQuizFromError}>Practice this unit</Button>
-					{:else if lastStartFailure?.retryable !== false}
-						<Button onclick={() => void startQuiz({ keepFollowUp: Boolean(followUp) })}
-							>Try again</Button
-						>
-					{/if}
-				{/if}
-				<Button variant="outline" onclick={requestExit}>Leave quiz</Button>
-			</div>
-		{/snippet}
 	</QuestionShell>
 {:else if exam.status === 'complete' && examSection}
 	<p class="p-6 text-sm text-muted-foreground">Saving section…</p>
 {:else if exam.status === 'complete'}
-	<QuestionShell label="Quiz results" controls={setupControls} header={statusHeader} shadow={cardShadow}>
+	<QuestionShell label="Quiz results" controls={setupControls} header={statusHeader} extraShadow={cardShadow}>
 		<div class="m-auto w-full max-w-lg space-y-6 text-center motion-safe:animate-[question-fade-in_200ms_ease-out_both]">
 			<div class="space-y-3">
 				<h2 class="flex items-center justify-center gap-2 text-lg font-semibold">
@@ -993,23 +962,18 @@
 	{/if}
 
 	{#snippet compactQuizFooter()}
-		<div class="flex flex-wrap items-center justify-between gap-2">
-			<Button variant="ghost" size="sm" onclick={() => exam.enterReview()} disabled={!exam.canFinish}>Review answers</Button>
-			<Popover.Root>
-				<Popover.Trigger>
-					{#snippet child({ props })}
-						<Button variant="secondary" size="sm" {...props}>Question {exam.currentIndex + 1} of {exam.requestedCount}</Button>
-					{/snippet}
-				</Popover.Trigger>
-				<Popover.Content class="w-64">
-					<div class="grid grid-cols-5 gap-2" aria-label="Question navigation">
-						{#each exam.navItems as item (item.index)}
-							<Button variant={item.index === exam.currentIndex ? 'default' : 'outline'} size="sm" disabled={!item.loaded} aria-label="Question {item.index + 1}{item.answered ? ', answered' : ''}{item.flagged ? ', marked for review' : ''}" onclick={() => exam.goTo(item.index)}>{item.index + 1}</Button>
-						{/each}
-					</div>
-				</Popover.Content>
-			</Popover.Root>
-			<div class="flex gap-2">
+		<div class="flex items-center justify-between gap-2 sm:grid sm:grid-cols-[1fr_auto_1fr]">
+			<span class="hidden sm:block" aria-hidden="true"></span>
+			<QuestionNavMenu
+				items={exam.navItems}
+				currentIndex={exam.currentIndex}
+				label="Question {exam.currentIndex + 1} of {exam.requestedCount}"
+				title={quizTitle}
+				onGoTo={(index) => exam.goTo(index)}
+				onEnterReview={() => exam.enterReview()}
+				reviewDisabled={!exam.canFinish}
+			/>
+			<div class="flex gap-2 sm:justify-self-end">
 				<Button variant="outline" size="sm" disabled={exam.currentIndex === 0} onclick={() => exam.prev()}>Back</Button>
 				<Button size="sm" disabled={exam.isLastQuestion ? !exam.canFinish : !exam.nextQuestionReady} onclick={() => exam.next()}>{nextLabel}</Button>
 			</div>
@@ -1028,11 +992,8 @@
 		selectedOption={exam.currentDraft}
 		flagged={currentFlagged}
 		struckOptionIds={currentStruck}
-		textAnnotations={currentAnnotations}
 		stimulusScrollTop={currentStimulusScrollTop}
 		onStimulusScroll={updateStimulusScroll}
-		onAddTextAnnotation={addTextAnnotation}
-		onRemoveTextAnnotation={removeTextAnnotation}
 		navItems={exam.navItems}
 		elapsedMs={showTimer ? exam.elapsedMs : undefined}
 		remainingMs={exam.remainingMs}

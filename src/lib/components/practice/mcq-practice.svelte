@@ -16,6 +16,11 @@
 	import type { AnswerResult, BugReportContext, TutorMode } from '#lib/question-bank/mcq/types.js';
 	import { getSubjectCalculator } from '#lib/question-bank/mcq/subject-calculator.js';
 	import CalculatorIcon from '@tabler/icons-svelte/icons/calculator-filled';
+	import EllipsisIcon from '@tabler/icons-svelte/icons/dots';
+	import BookmarkIcon from '@tabler/icons-svelte/icons/bookmark';
+	import BookmarkFilledIcon from '@tabler/icons-svelte/icons/bookmark-filled';
+	import * as Popover from '#lib/components/ui/popover/index.js';
+	import { toast } from 'svelte-sonner';
 
 	let {
 		selectedCourse,
@@ -47,6 +52,7 @@
 	let bugReportOpen = $state(false);
 	let bugReportContext = $state<BugReportContext | null>(null);
 	let calculatorOpen = $state(false);
+	let moreActionsOpen = $state(false);
 
 	const calculatorType = $derived(getSubjectCalculator(selectedCourse));
 	const hasCalculator = $derived(calculatorType !== 'none');
@@ -69,6 +75,52 @@
 		},
 		onAnswered: (result) => onAnswered?.(result)
 	});
+
+	let bookmarkedIds = $state<string[]>([]);
+	let bookmarkPending = $state(false);
+	const currentQuestionId = $derived(core.currentQuestion?.questionId);
+	const isBookmarked = $derived(
+		currentQuestionId ? bookmarkedIds.includes(currentQuestionId) : false
+	);
+
+	async function loadBookmarkedIds(): Promise<void> {
+		try {
+			// Plain fetch: guests get a 401 and should simply see no bookmarks.
+			const response = await fetch('/api/me/bookmarks?ids=1');
+			if (!response.ok) return;
+			const data = (await response.json()) as { questionIds?: string[] };
+			bookmarkedIds = data.questionIds ?? [];
+		} catch {
+			// Bookmark state is optional; the toggle still works without it.
+		}
+	}
+
+	async function toggleBookmark(): Promise<void> {
+		const questionId = currentQuestionId;
+		if (!questionId || bookmarkPending) return;
+		bookmarkPending = true;
+		try {
+			const response = await fetch('/api/me/bookmarks', {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ questionId })
+			});
+			if (response.status === 401) {
+				toast.error('Sign in to bookmark questions.');
+				return;
+			}
+			if (!response.ok) throw new Error('Bookmark request failed');
+			const { bookmarked } = (await response.json()) as { bookmarked: boolean };
+			bookmarkedIds = bookmarked
+				? [...bookmarkedIds.filter((id) => id !== questionId), questionId]
+				: bookmarkedIds.filter((id) => id !== questionId);
+			toast.success(bookmarked ? 'Question bookmarked.' : 'Bookmark removed.');
+		} catch {
+			toast.error('Could not update bookmark. Please try again.');
+		} finally {
+			bookmarkPending = false;
+		}
+	}
 
 	function handleReportBugAction(): void {
 		const ctx: BugReportContext = {
@@ -124,6 +176,7 @@
 	onMount(() => {
 		mounted = true;
 		void core.init();
+		void loadBookmarkedIds();
 
 		return () => core.destroy();
 	});
@@ -144,7 +197,7 @@
 {#if core.showWarmingState}
 	<PracticeStatus
 		header={setupControls}
-		shadow={cardShadow}
+		extraShadow={cardShadow}
 		title="Practice is warming up"
 		message={core.statusMessage || 'This course unit is still being prepared. Your class and unit selection are unchanged.'}
 		waitSeconds={core.poolWarmingRetryAfterSeconds}
@@ -154,14 +207,14 @@
 {:else if core.showErrorState}
 	<PracticeStatus
 		header={setupControls}
-		shadow={cardShadow}
+		extraShadow={cardShadow}
 		title="We couldn’t load this question"
 		message="Please try again in a moment."
 		busy={core.isLoading}
 		retry={() => void core.loadQuestion()}
 	/>
 {:else if !core.currentQuestion}
-	<QuestionPlaceholder controls={setupControls} loading={showQuestionSkeleton} shadow={cardShadow} />
+	<QuestionPlaceholder controls={setupControls} loading={showQuestionSkeleton} extraShadow={cardShadow} />
 {:else if core.currentQuestion}
 	<FullQuestion
 		class={cardShadow ? 'shadow-md' : ''}
@@ -175,15 +228,12 @@
 		choiceExplanations={core.currentQuestion.choiceExplanations}
 		{selectedOption}
 		struckOptionIds={core.optionMarks.struckOptionIds}
-		textAnnotations={core.textAnnotations}
 		hasCheckedAnswer={core.hasCheckedAnswer}
 		checkedSelection={core.checkedSelection}
 		correctAnswer={core.currentQuestion.correctAnswer}
 		showFeedback
 		onSelect={core.selectOption}
 		onToggleStrike={core.toggleOptionStrike}
-		onAddTextAnnotation={core.addTextAnnotation}
-		onRemoveTextAnnotation={core.removeAnnotation}
 	>
 		{#snippet toolbarActions()}
 			{#if hasCalculator}
@@ -195,6 +245,22 @@
 					onclick={() => (calculatorOpen = !calculatorOpen)}
 				>
 					<CalculatorIcon class="size-4" />
+				</Button>
+			{/if}
+			{#if currentQuestionId}
+				<Button
+					variant="ghost"
+					size="icon-sm"
+					aria-label={isBookmarked ? 'Remove bookmark' : 'Bookmark question'}
+					aria-pressed={isBookmarked}
+					disabled={bookmarkPending}
+					onclick={() => void toggleBookmark()}
+				>
+					{#if isBookmarked}
+						<BookmarkFilledIcon class="size-4" />
+					{:else}
+						<BookmarkIcon class="size-4" />
+					{/if}
 				</Button>
 			{/if}
 		{/snippet}
@@ -213,10 +279,50 @@
 						<Button
 							variant="ghost"
 							size="sm"
+							class="hidden sm:inline-flex"
 							onclick={() => void core.notLearned()}
 							disabled={core.isLoading}>I haven't learned this yet</Button
 						>
-						<Button variant="ghost" size="sm" onclick={handleReportBugAction}>Report a bug</Button>
+						<Button
+							variant="ghost"
+							size="sm"
+							class="hidden sm:inline-flex"
+							onclick={handleReportBugAction}>Report a bug</Button
+						>
+						<Popover.Root bind:open={moreActionsOpen}>
+							<Popover.Trigger>
+								{#snippet child({ props })}
+									<Button
+										{...props}
+										variant="ghost"
+										size="icon-sm"
+										class="sm:hidden"
+										aria-label="More question actions"
+									>
+										<EllipsisIcon class="size-4" />
+									</Button>
+								{/snippet}
+							</Popover.Trigger>
+							<Popover.Content align="start" class="w-56 gap-0.5 p-1">
+								<Button
+									variant="ghost"
+									class="h-9 w-full justify-start px-2 font-normal"
+									disabled={core.isLoading}
+									onclick={() => {
+										moreActionsOpen = false;
+										void core.notLearned();
+									}}>I haven't learned this yet</Button
+								>
+								<Button
+									variant="ghost"
+									class="h-9 w-full justify-start px-2 font-normal"
+									onclick={() => {
+										moreActionsOpen = false;
+										handleReportBugAction();
+									}}>Report a bug</Button
+								>
+							</Popover.Content>
+						</Popover.Root>
 					</div>
 				{/if}
 				<div class="ml-auto flex flex-wrap gap-2">

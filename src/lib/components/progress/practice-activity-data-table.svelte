@@ -1,11 +1,14 @@
 <script lang="ts">
 	import {
+		type ExpandedState,
 		type SortingState,
 		getCoreRowModel,
+		getExpandedRowModel,
 		getPaginationRowModel,
 		getSortedRowModel
 	} from '@tanstack/table-core';
-	import type { HistoryItem } from '#lib/users/types.js';
+	import ChevronRightIcon from '@tabler/icons-svelte/icons/chevron-right';
+	import type { HistoryItem, McqHistoryItem } from '#lib/users/types.js';
 	import { createHistoryColumns } from '#lib/components/history/history-columns.js';
 	import HistoryDetailSheet from '#lib/components/history/history-detail-sheet.svelte';
 	import * as Table from '#lib/components/ui/table/index.js';
@@ -19,6 +22,7 @@
 
 	let sorting = $state<SortingState>(DEFAULT_SORTING);
 	let pageIndex = $state(0);
+	let expanded = $state<ExpandedState>({});
 	let detailOpen = $state(false);
 	let selectedItem = $state<HistoryItem | null>(null);
 
@@ -33,17 +37,41 @@
 		return `${item.kind}-${item.kind === 'mcq' ? item.attempt.questionId : item.attempt.id}-${item.attempt.attemptedAt}`;
 	}
 
+	const grouped = $derived.by(() => {
+		const quizIds = new Set(
+			items.flatMap((item) => (item.kind === 'quiz' ? [item.attempt.id] : []))
+		);
+		const quizQuestions: Record<string, McqHistoryItem[]> = {};
+		const topLevel: HistoryItem[] = [];
+		for (const item of items) {
+			if (item.kind === 'mcq' && item.quiz && quizIds.has(item.quiz.id)) {
+				(quizQuestions[item.quiz.id] ??= []).push(item);
+			} else {
+				topLevel.push(item);
+			}
+		}
+		for (const questions of Object.values(quizQuestions)) {
+			questions.sort((a, b) => (a.quiz?.position ?? 0) - (b.quiz?.position ?? 0));
+		}
+		return { topLevel, quizQuestions };
+	});
+
 	const table = createSvelteTable({
 		get data() {
-			return items;
+			return grouped.topLevel;
 		},
 		get columns() {
 			return columns;
 		},
-		getRowId: (row, index) => `${itemKey(row)}-${index}`,
+		getRowId: (row, index, parent) => `${parent ? `${parent.id}.` : ''}${itemKey(row)}-${index}`,
+		getSubRows: (row) => (row.kind === 'quiz' ? grouped.quizQuestions[row.attempt.id] : undefined),
+		paginateExpandedRows: false,
 		state: {
 			get sorting() {
 				return sorting;
+			},
+			get expanded() {
+				return expanded;
 			},
 			get pagination() {
 				return { pageIndex, pageSize: PAGE_SIZE };
@@ -51,7 +79,11 @@
 		},
 		getCoreRowModel: getCoreRowModel(),
 		getSortedRowModel: getSortedRowModel(),
+		getExpandedRowModel: getExpandedRowModel(),
 		getPaginationRowModel: getPaginationRowModel(),
+		onExpandedChange: (updater) => {
+			expanded = typeof updater === 'function' ? updater(expanded) : updater;
+		},
 		onSortingChange: (updater) => {
 			sorting = typeof updater === 'function' ? updater(sorting) : updater;
 			pageIndex = 0;
@@ -87,10 +119,30 @@
 		</Table.Header>
 		<Table.Body>
 			{#each table.getRowModel().rows as row (row.id)}
-				<Table.Row class="even:bg-muted/30">
+				<Table.Row class={row.depth > 0 ? 'bg-muted/40' : 'even:bg-muted/30'}>
 					{#each row.getVisibleCells() as cell (cell.id)}
 						<Table.Cell class={cell.column.id === 'course' ? 'ps-4' : undefined}>
-							<FlexRender content={cell.column.columnDef.cell} context={cell.getContext()} />
+							{#if cell.column.id === 'subject'}
+								<div class="flex items-center gap-1 {row.depth > 0 ? 'ps-8' : ''}">
+									{#if row.getCanExpand()}
+										<Button
+											variant="ghost"
+											size="icon"
+											class="size-7 shrink-0"
+											aria-expanded={row.getIsExpanded()}
+											aria-label={`${row.getIsExpanded() ? 'Hide' : 'Show'} ${row.subRows.length} quiz questions`}
+											onclick={row.getToggleExpandedHandler()}
+										>
+											<ChevronRightIcon
+												class="size-4 transition-transform {row.getIsExpanded() ? 'rotate-90' : ''}"
+											/>
+										</Button>
+									{/if}
+									<FlexRender content={cell.column.columnDef.cell} context={cell.getContext()} />
+								</div>
+							{:else}
+								<FlexRender content={cell.column.columnDef.cell} context={cell.getContext()} />
+							{/if}
 						</Table.Cell>
 					{/each}
 				</Table.Row>

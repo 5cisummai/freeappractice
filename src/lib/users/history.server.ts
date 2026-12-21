@@ -1,7 +1,12 @@
 import type { HistoryItem, HistorySummary, QuestionAttempt } from '#lib/users/types.js';
 import { sql, type SQL } from 'drizzle-orm';
 import { getNeonDatabase } from '#lib/server/neon/db.js';
-import { frqAttempts, mcqAttempts, quizAttempts } from '#lib/server/neon/schema.js';
+import {
+	frqAttempts,
+	mcqAttempts,
+	quizAttemptQuestions,
+	quizAttempts
+} from '#lib/server/neon/schema.js';
 import { FRQ_PASS_THRESHOLD } from '#lib/users/history-constants.js';
 type PracticeHistoryPageResult = {
 	items: HistoryItem[];
@@ -48,6 +53,8 @@ type McqHistoryRow = {
 type HistorySqlRow = McqHistoryRow & {
 	kind: 'mcq' | 'frq' | 'quiz';
 	id: string;
+	quizAttemptId: string | null;
+	quizPosition: number | null;
 	pointsEarned: number | null;
 	pointsAvailable: number | null;
 	percentage: number | null;
@@ -161,6 +168,8 @@ export async function getPracticeHistoryPage(
 			SELECT
 				'mcq'::text AS kind,
 				${mcqAttempts.id} AS id,
+				quiz_link."quizAttemptId",
+				quiz_link."quizPosition",
 				${mcqAttempts.questionId} AS "questionId",
 				${mcqAttempts.course} AS "course",
 				${mcqAttempts.unit} AS unit,
@@ -179,6 +188,18 @@ export async function getPracticeHistoryPage(
 				CASE WHEN ${mcqAttempts.wasCorrect} THEN 100
 					WHEN ${mcqAttempts.wasCorrect} = false THEN 0 ELSE -1 END AS "resultScore"
 			FROM ${mcqAttempts}
+			LEFT JOIN LATERAL (
+				SELECT
+					${quizAttemptQuestions.quizAttemptId} AS "quizAttemptId",
+					${quizAttemptQuestions.position} AS "quizPosition"
+				FROM ${quizAttemptQuestions}
+				INNER JOIN ${quizAttempts}
+					ON ${quizAttempts.id} = ${quizAttemptQuestions.quizAttemptId}
+				WHERE ${quizAttempts.userId} = ${mcqAttempts.userId}
+					AND ${quizAttempts.completedAt} = ${mcqAttempts.attemptedAt}
+					AND ${quizAttemptQuestions.questionId} = ${mcqAttempts.questionId}
+				LIMIT 1
+			) quiz_link ON true
 			WHERE ${sql.join(conditions, sql` AND `)}
 		`);
 	}
@@ -202,6 +223,8 @@ export async function getPracticeHistoryPage(
 			SELECT
 				'frq'::text AS kind,
 				${frqAttempts.id} AS id,
+				NULL::text AS "quizAttemptId",
+				NULL::integer AS "quizPosition",
 				${frqAttempts.questionId} AS "questionId",
 				${frqAttempts.course} AS "course",
 				${frqAttempts.unit} AS unit,
@@ -241,6 +264,8 @@ export async function getPracticeHistoryPage(
 			SELECT
 				'quiz'::text AS kind,
 				${quizAttempts.id} AS id,
+				NULL::text AS "quizAttemptId",
+				NULL::integer AS "quizPosition",
 				NULL::text AS "questionId",
 				${quizAttempts.course} AS "course",
 				${quizAttempts.unit} AS unit,
@@ -301,7 +326,10 @@ export async function getPracticeHistoryPage(
 					wasCorrect: row.wasCorrect ?? false,
 					timeTakenMs: row.timeTakenMs ?? undefined,
 					attemptedAt: new Date(row.attemptedAt).toISOString()
-				}
+				},
+				...(row.quizAttemptId && row.quizPosition !== null
+					? { quiz: { id: row.quizAttemptId, position: Number(row.quizPosition) } }
+					: {})
 			};
 		}
 		if (row.kind === 'quiz') {

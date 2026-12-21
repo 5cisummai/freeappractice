@@ -6,8 +6,8 @@
 		controls,
 		loading = false,
 		quiz = false,
-		shadow = false
-	}: { controls: Snippet; loading?: boolean; quiz?: boolean; shadow?: boolean } = $props();
+		extraShadow = false
+	}: { controls: Snippet; loading?: boolean; quiz?: boolean; extraShadow?: boolean } = $props();
 </script>
 
 {#snippet quizHeader()}
@@ -23,9 +23,10 @@
 <QuestionShell
 	label={loading ? 'Loading question' : 'Question placeholder'}
 	busy={loading}
-	{shadow}
+	{extraShadow}
 	{controls}
 	header={quiz ? quizHeader : undefined}
+	animateFooter={false}
 >
 	<div class="relative flex h-8 items-center rounded-sm bg-muted" aria-hidden="true">
 		<span class="h-8 w-8 rounded-sm bg-muted-foreground/20"></span>
@@ -69,16 +70,16 @@
 		</div>
 	</div>
 	{#snippet footer()}
-		<div class="flex flex-wrap items-center gap-3" aria-hidden="true">
+		<div class="flex items-center gap-2" aria-hidden="true">
 			{#if quiz}
-				<div class="h-8 w-28 rounded-md bg-muted"></div>
-				<div class="mx-auto h-8 w-32 rounded-md bg-muted"></div>
-				<div class="h-8 w-16 rounded-md bg-muted"></div>
+				<div class="h-8 w-32 rounded-md bg-muted"></div>
+				<div class="ml-auto h-8 w-16 rounded-md bg-muted"></div>
 				<div class="h-8 w-16 rounded-md bg-muted"></div>
 			{:else}
 				<div class="h-8 w-12 rounded-md bg-muted"></div>
-				<div class="h-8 w-36 rounded-md bg-muted"></div>
-				<div class="h-8 w-24 rounded-md bg-muted"></div>
+				<div class="hidden h-8 w-36 rounded-md bg-muted sm:block"></div>
+				<div class="hidden h-8 w-24 rounded-md bg-muted sm:block"></div>
+				<div class="size-8 rounded-md bg-muted sm:hidden"></div>
 				<div class="ml-auto h-8 w-28 rounded-md bg-muted"></div>
 			{/if}
 		</div>

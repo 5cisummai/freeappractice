@@ -12,26 +12,17 @@ import {
 	requestMcqQuestionById
 } from '#lib/question-bank/request.client.js';
 import type {
-	AddTextAnnotationInput,
 	AnswerResult,
 	GeneratedQuestion,
 	OptionMarks,
 	QuestionCoreOpts,
 	QuestionFeedbackReason,
-	QuestionLoadReason,
-	TextAnnotation
+	QuestionLoadReason
 } from '#lib/question-bank/mcq/types.js';
 import { SvelteSet } from 'svelte/reactivity';
 
 const MAX_SEEN_QUESTION_IDS = 100;
 const MAX_POOL_WARMING_AUTO_RETRIES = 3;
-
-function createAnnotationId(): string {
-	if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-		return crypto.randomUUID();
-	}
-	return `ann-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
-}
 
 function toggleId(ids: string[], id: string): string[] {
 	return ids.includes(id) ? ids.filter((value) => value !== id) : [...ids, id];
@@ -55,8 +46,6 @@ export function createQuestionCore(opts: QuestionCoreOpts) {
 	let questionFeedbackReason = $state<string | null>(null);
 	let questionFeedbackNeedsSignIn = $state(false);
 	let struckOptionIds = $state<string[]>([]);
-	let highlightedOptionIds = $state<string[]>([]);
-	let textAnnotations = $state<TextAnnotation[]>([]);
 	let warmingRetryTimer: ReturnType<typeof setTimeout> | null = null;
 	let consumedPresetQuestionId = $state(false);
 
@@ -82,8 +71,7 @@ export function createQuestionCore(opts: QuestionCoreOpts) {
 	const showWarmingState = $derived(isPoolWarming);
 	const showErrorState = $derived(!isLoading && questionLoadFailed && !isPoolWarming);
 	const optionMarks = $derived<OptionMarks>({
-		struckOptionIds: new SvelteSet(struckOptionIds),
-		highlightedOptionIds: new SvelteSet(highlightedOptionIds)
+		struckOptionIds: new SvelteSet(struckOptionIds)
 	});
 
 	function clearWarmingRetryTimer(): void {
@@ -98,12 +86,6 @@ export function createQuestionCore(opts: QuestionCoreOpts) {
 		seenQuestionIds = [...seenQuestionIds, questionId].slice(-MAX_SEEN_QUESTION_IDS);
 	}
 
-	function clearAnnotations(): void {
-		struckOptionIds = [];
-		highlightedOptionIds = [];
-		textAnnotations = [];
-	}
-
 	function resetInteractionState(clearSelection = true): void {
 		hasCheckedAnswer = false;
 		checkedSelection = null;
@@ -112,7 +94,7 @@ export function createQuestionCore(opts: QuestionCoreOpts) {
 		questionFeedbackReason = null;
 		questionFeedbackNeedsSignIn = false;
 		startedAtMs = Date.now();
-		clearAnnotations();
+		struckOptionIds = [];
 		if (clearSelection) opts.setSelectedOption(null);
 	}
 
@@ -237,29 +219,6 @@ export function createQuestionCore(opts: QuestionCoreOpts) {
 		if (nextStruck.includes(optionId) && opts.getSelectedOption() === optionId) {
 			opts.setSelectedOption(null);
 		}
-	}
-
-	function toggleOptionHighlight(optionId: string): void {
-		highlightedOptionIds = toggleId(highlightedOptionIds, optionId);
-	}
-
-	function addTextAnnotation(input: AddTextAnnotationInput): TextAnnotation | null {
-		if (input.start < 0 || input.end <= input.start) return null;
-
-		const annotation: TextAnnotation = {
-			id: createAnnotationId(),
-			target: input.target,
-			start: input.start,
-			end: input.end,
-			style: input.style,
-			color: input.color
-		};
-		textAnnotations = [...textAnnotations, annotation];
-		return annotation;
-	}
-
-	function removeAnnotation(annotationId: string): void {
-		textAnnotations = textAnnotations.filter((annotation) => annotation.id !== annotationId);
 	}
 
 	function captureFirstAnswerAnalytics(
@@ -494,9 +453,6 @@ export function createQuestionCore(opts: QuestionCoreOpts) {
 		get optionMarks() {
 			return optionMarks;
 		},
-		get textAnnotations() {
-			return textAnnotations;
-		},
 		rememberSeenQuestion,
 		resetInteractionState,
 		buildAnswerResult,
@@ -510,10 +466,6 @@ export function createQuestionCore(opts: QuestionCoreOpts) {
 		setShowExplanation,
 		submitQuestionFeedback,
 		toggleOptionStrike,
-		toggleOptionHighlight,
-		addTextAnnotation,
-		removeAnnotation,
-		clearAnnotations,
 		init,
 		destroy
 	};

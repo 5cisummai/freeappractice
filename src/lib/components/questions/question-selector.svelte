@@ -6,7 +6,7 @@
 	import BugIcon from '@tabler/icons-svelte/icons/bug-filled';
 	import CheckIcon from '@tabler/icons-svelte/icons/check-filled';
 	import SelectorIcon from '@tabler/icons-svelte/icons/selector';
-	import CopyIcon from '@tabler/icons-svelte/icons/copy-filled';
+	import CopyIcon from '@tabler/icons-svelte/icons/copy';
 	import EllipsisIcon from '@tabler/icons-svelte/icons/dots';
 	import RotateCcwIcon from '@tabler/icons-svelte/icons/rotate-2';
 	import ShareIcon from '@tabler/icons-svelte/icons/share';

@@ -332,6 +332,7 @@
 						capabilities={{ tutorMode: data.assistantFeaturesEnabled ? 'free' : 'hidden' }}
 						quiz={{ persistHistory: false }}
 						presentation="hero-card"
+						controlsPlacement="inside"
 					/>
 				</div>
 			</div>

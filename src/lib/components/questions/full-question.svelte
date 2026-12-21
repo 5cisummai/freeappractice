@@ -1,29 +1,22 @@
 <script lang="ts">
 	import QuestionShell from '#lib/components/questions/question-shell.svelte';
 	import type { Snippet } from 'svelte';
-	import type {
-		AddTextAnnotationInput,
-		ExamNavItem,
-		TextAnnotation
-	} from '#lib/question-bank/mcq/types.js';
+	import type { ExamNavItem } from '#lib/question-bank/mcq/types.js';
 	import type { PresentedStem } from '#lib/components/questions/presented-question.js';
 	import { IsMobile } from '#lib/hooks/is-mobile.svelte.js';
-	import AnnotatableRichText from '#lib/components/questions/annotatable-rich-text.svelte';
 	import McqAnswerChoices from '#lib/components/questions/mcq-answer-choices.svelte';
+	import QuestionNavGrid from '#lib/components/questions/question-nav-grid.svelte';
+	import QuestionNavMenu from '#lib/components/questions/question-nav-menu.svelte';
 	import ExamfigDiagram from '#lib/components/questions/examfig-diagram.svelte';
 	import RichText from '#lib/components/content/rich-text.svelte';
 	import { portalToBody } from '#lib/components/questions/portal-to-body.svelte.js';
 	import ThemeToggle from '#lib/components/layout/theme-toggle.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
-	import * as Popover from '#lib/components/ui/popover/index.js';
 	import * as Resizable from '#lib/components/ui/resizable/index.js';
 	import * as Tooltip from '#lib/components/ui/tooltip/index.js';
 	import { cn } from '#lib/utils.js';
 	import BookmarkIcon from '@tabler/icons-svelte/icons/bookmark';
 	import BookmarkFilledIcon from '@tabler/icons-svelte/icons/bookmark-filled';
-	import CheckIcon from '@tabler/icons-svelte/icons/check';
-	import ChevronUpIcon from '@tabler/icons-svelte/icons/chevron-up';
-	import MapPinIcon from '@tabler/icons-svelte/icons/map-pin';
 	import StrikethroughIcon from '@tabler/icons-svelte/icons/strikethrough';
 	import XIcon from '@tabler/icons-svelte/icons/x';
 	import MaximizeIcon from '@tabler/icons-svelte/icons/maximize';
@@ -42,7 +35,6 @@
 		selectedOption?: string | null;
 		flagged?: boolean;
 		struckOptionIds?: ReadonlySet<string> | string[];
-		textAnnotations?: TextAnnotation[];
 		stimulusScrollTop?: number;
 		onStimulusScroll?: (scrollTop: number) => void;
 		remainingMs?: number | null;
@@ -55,7 +47,6 @@
 		checkedSelection?: string | null;
 		correctAnswer?: string;
 		showFeedback?: boolean;
-		checkLabel?: string;
 		nextActionLabel?: string;
 		stage?: 'question' | 'review';
 		reviewTitle?: string;
@@ -63,15 +54,11 @@
 		class?: string;
 		response?: Snippet;
 		tools?: Snippet;
-		actions?: Snippet;
 		onSelect?: (optionId: string | null) => void;
 		onToggleFlag?: () => void;
 		onToggleStrike?: (optionId: string) => void;
-		onAddTextAnnotation?: (input: AddTextAnnotationInput) => void;
-		onRemoveTextAnnotation?: (annotationId: string) => void;
 		onPrev?: () => void;
 		onNext?: () => void;
-		onCheck?: () => void;
 		onGoTo?: (index: number) => void;
 		onEnterReview?: () => void;
 		reviewPageDisabled?: boolean;
@@ -94,9 +81,8 @@
 		totalQuestions,
 		title,
 		selectedOption = null,
-		flagged = $bindable(false),
+		flagged = false,
 		struckOptionIds,
-		textAnnotations = [],
 		stimulusScrollTop = 0,
 		onStimulusScroll,
 		remainingMs = null,
@@ -109,7 +95,6 @@
 		checkedSelection = null,
 		correctAnswer,
 		showFeedback = false,
-		checkLabel = 'Check Answer',
 		nextActionLabel,
 		stage = 'question',
 		reviewTitle,
@@ -117,15 +102,11 @@
 		class: className = '',
 		response,
 		tools,
-		actions,
 		onSelect,
 		onToggleFlag,
 		onToggleStrike,
-		onAddTextAnnotation,
-		onRemoveTextAnnotation,
 		onPrev,
 		onNext,
-		onCheck,
 		onGoTo,
 		onEnterReview,
 		reviewPageDisabled = false,
@@ -134,7 +115,6 @@
 		onExpand
 	}: FullQuestionProps = $props();
 
-	let menuOpen = $state(false);
 	let eliminatorActive = $state(false);
 	let submitting = $state(false);
 	let stimulusScrollNode = $state<HTMLElement | null>(null);
@@ -166,14 +146,12 @@
 	const timerUrgent = $derived(remainingMs != null && remainingMs <= FIVE_MIN_MS);
 	const timerLabel = $derived(formatTimer(timerMs));
 	const hasTimer = $derived(remainingMs != null || elapsedMs != null);
-	const showCheckAction = $derived(Boolean(onCheck) && !hasCheckedAnswer && !usesCustomResponse);
 	const showFooterNav = $derived(Boolean(onNext || onPrev || (isReviewStage && onSubmit)));
 	const nextLabel = $derived(nextActionLabel ?? (isLastQuestion ? 'Review' : 'Next'));
 	const reviewHeading = $derived(reviewTitle ?? title ?? 'Review your answers');
 	const canUseEliminator = $derived(
 		Boolean(onToggleStrike) && !hasCheckedAnswer && !usesCustomResponse
 	);
-	const canAnnotate = $derived(Boolean(onAddTextAnnotation) && !hasCheckedAnswer);
 	const showQuestionChrome = $derived(isCompact || Boolean(onToggleFlag) || canUseEliminator);
 
 	$effect(() => {
@@ -199,20 +177,6 @@
 		const minutes = Math.floor(totalSeconds / 60);
 		const seconds = totalSeconds % 60;
 		return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
-	}
-
-	function toggleFlag(): void {
-		flagged = !flagged;
-		onToggleFlag?.();
-	}
-
-	function goTo(index: number): void {
-		onGoTo?.(index);
-	}
-
-	function enterReviewPage(): void {
-		menuOpen = false;
-		onEnterReview?.();
 	}
 
 	function trapFocus(node: HTMLElement): () => void {
@@ -274,16 +238,7 @@
 	{#if stem.leftPanel}
 		<div class="space-y-4 font-serif text-[0.925rem] leading-7 text-foreground/80">
 			{#each stem.leftPanel.content as paragraph, i (i)}
-				<AnnotatableRichText
-					text={paragraph}
-					blocks
-					target={{ kind: 'stimulus', paragraphIndex: i }}
-					annotations={textAnnotations}
-					disabled={!canAnnotate}
-					onAddAnnotation={onAddTextAnnotation}
-					onRemoveAnnotation={onRemoveTextAnnotation}
-					class="max-w-none"
-				/>
+				<RichText text={paragraph} blocks class="max-w-none" />
 			{/each}
 		</div>
 	{/if}
@@ -315,21 +270,25 @@
 	{/if}
 {/snippet}
 
+{#snippet questionBadge()}
+	<span
+		class="inline-flex h-8 min-w-8 shrink-0 items-center justify-center rounded-sm bg-foreground font-sans text-xs font-semibold text-background tabular-nums"
+		aria-hidden="true"
+	>
+		{questionNumber}
+	</span>
+{/snippet}
+
 {#snippet questionChrome()}
 	<div class={cn('relative flex items-center gap-2 rounded-sm bg-muted', !isCompact && 'mb-2')}>
-		<span
-			class="flex h-8 min-w-8 shrink-0 items-center justify-center rounded-sm bg-foreground font-sans text-xs font-semibold text-background tabular-nums"
-			aria-hidden="true"
-		>
-			{questionNumber}
-		</span>
+		{@render questionBadge()}
 
 		{#if onToggleFlag}
 			<Button
 				variant={flagged ? 'secondary' : 'ghost'}
 				size="sm"
 				aria-pressed={flagged}
-				onclick={toggleFlag}
+				onclick={onToggleFlag}
 			>
 				{#if flagged}
 					<BookmarkFilledIcon class="text-amber-600 dark:text-amber-400" />
@@ -371,12 +330,7 @@
 		{@render questionChrome()}
 	{:else}
 		<div class={cn(!isCompact && 'mb-2')}>
-			<span
-				class="inline-flex h-8 min-w-8 items-center justify-center rounded-sm bg-foreground font-sans text-xs font-semibold text-background tabular-nums"
-				aria-hidden="true"
-			>
-				{questionNumber}
-			</span>
+			{@render questionBadge()}
 		</div>
 	{/if}
 
@@ -394,33 +348,11 @@
 		{#if !showSplit && (stem.leftPanel || (stem.materials?.length ?? 0) > 0)}
 			{@render stimulusContent()}
 		{/if}
-		{#if stem.rightPanel}
+		{#if stem.rightPanel || stem.prompt}
 			<div class="space-y-3 font-serif text-[0.925rem] leading-7 text-foreground/80">
-				{#each stem.rightPanel.content as paragraph, i (i)}
-					<AnnotatableRichText
-						text={paragraph}
-						blocks
-						target={{ kind: 'prompt', paragraphIndex: i }}
-						annotations={textAnnotations}
-						disabled={!canAnnotate}
-						onAddAnnotation={onAddTextAnnotation}
-						onRemoveAnnotation={onRemoveTextAnnotation}
-						class="max-w-none"
-					/>
+				{#each stem.rightPanel?.content ?? [stem.prompt] as paragraph, i (i)}
+					<RichText text={paragraph} blocks class="max-w-none" />
 				{/each}
-			</div>
-		{:else if stem.prompt}
-			<div class="font-serif text-[0.925rem] leading-7 text-foreground/80">
-				<AnnotatableRichText
-					text={stem.prompt}
-					blocks
-					target={{ kind: 'prompt', paragraphIndex: 0 }}
-					annotations={textAnnotations}
-					disabled={!canAnnotate}
-					onAddAnnotation={onAddTextAnnotation}
-					onRemoveAnnotation={onRemoveTextAnnotation}
-					class="max-w-none"
-				/>
 			</div>
 		{/if}
 
@@ -446,10 +378,6 @@
 				options={stem.options}
 				{selectedOption}
 				{struckOptionIds}
-				{textAnnotations}
-				{onAddTextAnnotation}
-				{onRemoveTextAnnotation}
-				annotationsDisabled={!canAnnotate}
 				{hasCheckedAnswer}
 				{checkedSelection}
 				{correctAnswer}
@@ -461,89 +389,11 @@
 		</div>
 	{/if}
 
-	{#if actions}
-		<div class="mt-4 flex justify-end">
-			{@render actions()}
-		</div>
-	{:else if showCheckAction}
-		<div class="mt-4 flex justify-end">
-			<Button
-				variant="secondary"
-				size="sm"
-				disabled={!selectedOption}
-				onclick={() => onCheck?.()}
-				class="gap-1.5"
-			>
-				<CheckIcon class="size-3.5" />
-				{checkLabel}
-			</Button>
-		</div>
-	{/if}
-
 	{#if tools}
 		<div class="mt-6">
 			{@render tools()}
 		</div>
 	{/if}
-{/snippet}
-
-{#snippet bluebookLegend()}
-	<div
-		class="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 border-b border-border pb-2 text-sm text-foreground"
-	>
-		<span class="inline-flex items-center gap-2">
-			<MapPinIcon class="size-4" aria-hidden="true" />
-			Current
-		</span>
-		<span class="inline-flex items-center gap-2">
-			<span
-				class="inline-flex size-4 rounded-sm border border-dashed border-foreground bg-background"
-				aria-hidden="true"
-			></span>
-			Unanswered
-		</span>
-		<span class="inline-flex items-center gap-2">
-			<BookmarkFilledIcon class="size-4 text-red-600 dark:text-red-500" aria-hidden="true" />
-			For Review
-		</span>
-	</div>
-{/snippet}
-
-{#snippet bluebookNavGrid()}
-	<div class="flex flex-wrap justify-center gap-4">
-		{#each menuItems as item (item.index)}
-			<div class="relative pt-4">
-				{#if item.index === currentIndex}
-					<MapPinIcon
-						class="absolute top-0 left-1/2 size-3.5 -translate-x-1/2 text-foreground"
-						aria-hidden="true"
-					/>
-				{/if}
-				<button
-					type="button"
-					class={cn(
-						'relative flex size-8 items-center justify-center rounded-sm text-sm font-semibold tabular-nums transition-colors',
-						item.answered
-							? 'bg-blue-700 text-white hover:bg-blue-800'
-							: 'border border-dashed border-foreground bg-background text-blue-700 hover:bg-muted/40',
-						!item.loaded && 'cursor-not-allowed opacity-50'
-					)}
-					disabled={!item.loaded || !onGoTo}
-					aria-current={item.index === currentIndex ? 'true' : undefined}
-					aria-label={`Question ${item.index + 1}${item.answered ? ', answered' : ', unanswered'}${item.flagged ? ', marked for review' : ''}`}
-					onclick={() => goTo(item.index)}
-				>
-					{item.index + 1}
-					{#if item.flagged}
-						<BookmarkFilledIcon
-							class="absolute -top-1.5 -right-1.5 size-3.5 text-red-600 dark:text-red-500"
-							aria-hidden="true"
-						/>
-					{/if}
-				</button>
-			</div>
-		{/each}
-	</div>
 {/snippet}
 
 {#snippet reviewPane()}
@@ -552,15 +402,7 @@
 			<h2 class="text-lg font-semibold text-foreground sm:text-xl">{reviewHeading}</h2>
 		</div>
 
-		{@render bluebookLegend()}
-		{@render bluebookNavGrid()}
-	</div>
-{/snippet}
-
-{#snippet questionMenuPopover()}
-	<div class="space-y-2">
-		{@render bluebookLegend()}
-		{@render bluebookNavGrid()}
+		<QuestionNavGrid items={menuItems} {currentIndex} {onGoTo} />
 	</div>
 {/snippet}
 
@@ -705,55 +547,19 @@
 				</footer>
 			{:else}
 			<footer
-				class="relative flex h-12 shrink-0 items-center justify-end gap-2 border-t border-border bg-background px-3 sm:px-4"
+				class="relative flex h-12 shrink-0 items-center justify-between gap-2 border-t border-border bg-background px-3 sm:justify-end sm:px-4"
 			>
-				<div class="absolute inset-x-0 z-10 flex justify-center">
+				<div class="z-10 flex justify-center sm:absolute sm:inset-x-0">
 					{#if menuItems.length > 0 && onGoTo}
-						<Popover.Root bind:open={menuOpen}>
-							<Popover.Trigger>
-								{#snippet child({ props })}
-									<Button variant="secondary" size="sm" {...props}>
-										<span class="tabular-nums">
-											{isReviewStage ? 'Review' : progressLabel}
-										</span>
-										<ChevronUpIcon class="size-4 opacity-70" />
-									</Button>
-								{/snippet}
-							</Popover.Trigger>
-							<Popover.Content
-								align="center"
-								side="top"
-								sideOffset={10}
-								class="max-h-[calc(100vh-2rem)] w-[min(42rem,calc(100vw-2rem))] gap-0 overflow-y-auto p-0"
-							>
-								<Popover.Header class="relative border-none px-4 py-3 text-center">
-									<Popover.Title class="text-base font-semibold">
-										{title ?? 'Quiz'}
-									</Popover.Title>
-									<Popover.Close
-										class="absolute top-3 right-3 rounded-sm text-muted-foreground transition-colors hover:text-foreground"
-									>
-										<XIcon class="size-4" />
-										<span class="sr-only">Close question menu</span>
-									</Popover.Close>
-								</Popover.Header>
-								<div class="px-4 py-4">
-									{@render questionMenuPopover()}
-								</div>
-								{#if onEnterReview && !isReviewStage}
-									<div class="flex justify-center px-4 py-4">
-										<Button
-											variant="outline"
-											class="rounded-full border-blue-700 px-6 text-blue-700 hover:bg-blue-50 hover:text-blue-800 dark:hover:bg-blue-950/40"
-											disabled={reviewPageDisabled}
-											onclick={enterReviewPage}
-										>
-											Go to Review Page
-										</Button>
-									</div>
-								{/if}
-							</Popover.Content>
-						</Popover.Root>
+						<QuestionNavMenu
+							items={menuItems}
+							{currentIndex}
+							label={isReviewStage ? 'Review' : progressLabel}
+							title={title ?? 'Quiz'}
+							{onGoTo}
+							onEnterReview={isReviewStage ? undefined : onEnterReview}
+							reviewDisabled={reviewPageDisabled}
+						/>
 					{:else if progressLabel}
 						<span class="text-sm text-muted-foreground tabular-nums">
 							{isReviewStage ? 'Review' : progressLabel}
@@ -779,7 +585,7 @@
 						{:else}
 							{#if onPrev}
 								<Button
-									variant="default"
+									variant="outline"
 									size="sm"
 									disabled={prevDisabled}
 									onclick={() => onPrev?.()}

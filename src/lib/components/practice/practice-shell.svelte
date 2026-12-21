@@ -59,7 +59,7 @@
 		quiz = {},
 		presentation = 'standard',
 		cardShadow,
-		controlsPlacement = 'inside',
+		controlsPlacement = 'outside',
 		modeSwitcher = 'select',
 		onEvent
 	}: PracticeRunnerProps = $props();
@@ -242,7 +242,7 @@
 {#snippet sessionFallback(message: string, retry?: () => void)}
 	<PracticeStatus
 		header={activeQuizMode && sharedQuiz ? undefined : practiceControls}
-		shadow={cardShadow ?? presentation === 'hero-card'}
+		extraShadow={cardShadow ?? presentation === 'hero-card'}
 		title={message}
 		busy={!retry}
 		{retry}
@@ -254,7 +254,7 @@
 		{#if practiceMode === 'frq' && !requestVersion}
 			<QuestionPlaceholder
 				controls={practiceControls}
-				shadow={cardShadow ?? presentation === 'hero-card'}
+				extraShadow={cardShadow ?? presentation === 'hero-card'}
 			/>
 		{:else if activeQuizMode}
 			{#key `quiz:${selectedCourse}:${selectedUnit}:${unitRange?.join(',') ?? ''}:${sharedQuiz?.slug ?? ''}`}

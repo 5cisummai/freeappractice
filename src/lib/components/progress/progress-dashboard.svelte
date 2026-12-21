@@ -160,16 +160,20 @@
 			</Tabs.List>
 			<Tabs.Content value="overview" class="min-w-0 space-y-8">
 				{#if total || frqs}
-					<dl class="grid grid-cols-2 gap-x-4 gap-y-5 @2xl:grid-cols-4">
-						{#each summary as stat (stat.label)}
-							<div class="space-y-1 @2xl:border-l @2xl:pl-6 @2xl:first:border-0 @2xl:first:pl-0">
-								<dt class="text-sm text-muted-foreground">{stat.label}</dt>
-								<dd class="font-display text-3xl font-semibold tracking-tight tabular-nums">
-									{stat.value}
-								</dd>
-							</div>
-						{/each}
-					</dl>
+					<Card.Root class="rounded-2xl p-5 shadow-none @xl:p-6">
+						<dl class="grid grid-cols-2 gap-x-4 gap-y-5 @2xl:grid-cols-4">
+							{#each summary as stat (stat.label)}
+								<div
+									class="flex flex-col @2xl:border-l @2xl:pl-6 @2xl:first:border-0 @2xl:first:pl-0"
+								>
+									<dt class="order-last text-muted-foreground">{stat.label}</dt>
+									<dd class="font-display text-3xl font-semibold tracking-tight tabular-nums">
+										{stat.value}
+									</dd>
+								</div>
+							{/each}
+						</dl>
+					</Card.Root>
 				{/if}
 
 				<Card.Root

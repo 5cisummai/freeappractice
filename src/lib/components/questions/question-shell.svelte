@@ -13,8 +13,9 @@
 		children,
 		footer,
 		busy = false,
-		shadow = false,
+		extraShadow = false,
 		split = false,
+		animateFooter = true,
 		class: className
 	}: {
 		label: string;
@@ -23,8 +24,9 @@
 		children: Snippet;
 		footer?: Snippet;
 		busy?: boolean;
-		shadow?: boolean;
+		extraShadow?: boolean;
 		split?: boolean;
+		animateFooter?: boolean;
 		class?: string;
 	} = $props();
 
@@ -40,12 +42,13 @@
 	aria-busy={busy}
 	class={cn(
 		'relative z-10 overflow-hidden rounded-xl border border-border/70 bg-card text-card-foreground',
-		shadow && 'shadow-md',
+		'shadow-xs',
+		extraShadow && 'shadow-md',
 		className
 	)}
 >
 	{#if header || (controls && !outside)}
-		<header class="px-4 py-3 sm:px-5">
+		<header class={cn('px-4 py-3 sm:px-5', header && 'border-b border-border/70')}>
 			{#if controls && !outside}
 				<div class={header ? 'mb-4' : undefined}>{@render controls()}</div>
 			{/if}
@@ -61,7 +64,10 @@
 	{/if}
 	{#if footer}
 		<footer
-			class="border-t border-border/70 px-4 py-3 motion-safe:animate-[question-fade-in_200ms_ease-out_120ms_both] sm:px-5"
+			class={cn(
+				'border-t border-border/70 px-4 py-3 sm:px-5',
+				animateFooter && 'motion-safe:animate-[question-fade-in_200ms_ease-out_120ms_both]'
+			)}
 		>
 			{@render footer()}
 		</footer>

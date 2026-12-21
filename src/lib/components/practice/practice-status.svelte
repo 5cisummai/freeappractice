@@ -5,7 +5,7 @@
 
 	let {
 		header,
-		shadow,
+		extraShadow,
 		title,
 		message,
 		waitSeconds,
@@ -13,7 +13,7 @@
 		retry
 	}: {
 		header?: Snippet;
-		shadow?: boolean;
+		extraShadow?: boolean;
 		title: string;
 		message?: string;
 		waitSeconds?: number;
@@ -24,7 +24,7 @@
 	const warming = $derived(waitSeconds != null);
 </script>
 
-<QuestionShell label={title} controls={header} {shadow} {busy}>
+<QuestionShell label={title} controls={header} {extraShadow} {busy}>
 	<div class="m-auto max-w-sm space-y-3 text-center" role={warming || busy ? 'status' : 'alert'}>
 		<p class="text-lg font-medium">{title}</p>
 		{#if message}

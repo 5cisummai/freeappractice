@@ -137,7 +137,7 @@
 {#if core.isPoolWarming}
 	<PracticeStatus
 		header={setupControls ? controls : undefined}
-		shadow={cardShadow}
+		extraShadow={cardShadow}
 		title="Written-response practice is warming up"
 		message={core.statusMessage || 'This course unit is still being prepared. Your class and unit selection are unchanged.'}
 		waitSeconds={core.poolWarmingRetryAfterSeconds}
@@ -145,13 +145,13 @@
 		retry={() => void core.retryWarmingLoad()}
 	/>
 {:else if setupControls && (core.isLoading || (!core.question && !core.errorMessage))}
-	<QuestionPlaceholder {controls} loading shadow={cardShadow} />
+	<QuestionPlaceholder {controls} loading extraShadow={cardShadow} />
 {:else if core.isLoading || (!core.question && !core.errorMessage)}
-	<PracticeStatus shadow={cardShadow} title="Loading written-response practice…" busy />
+	<PracticeStatus extraShadow={cardShadow} title="Loading written-response practice…" busy />
 {:else if core.errorMessage && !core.question}
 	<PracticeStatus
 		header={setupControls ? controls : undefined}
-		shadow={cardShadow}
+		extraShadow={cardShadow}
 		title="We couldn’t load this question"
 		message={core.errorMessage}
 		retry={() => void core.loadQuestion()}

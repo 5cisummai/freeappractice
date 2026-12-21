@@ -1,12 +1,6 @@
 <script lang="ts">
-	import type {
-		AddTextAnnotationInput,
-		QuestionOption,
-		TextAnnotation
-	} from '#lib/question-bank/mcq/types.js';
+	import type { QuestionOption } from '#lib/question-bank/mcq/types.js';
 	import RichText from '#lib/components/content/rich-text.svelte';
-	import AnnotatableRichText from '#lib/components/questions/annotatable-rich-text.svelte';
-	import { ANNOTATION_ID_ATTR } from '#lib/components/questions/text-annotation-dom.js';
 	import { cn } from '#lib/utils.js';
 	import StrikethroughIcon from '@tabler/icons-svelte/icons/strikethrough';
 
@@ -20,10 +14,6 @@
 		correctAnswer,
 		onSelect,
 		onToggleStrike,
-		textAnnotations = [],
-		onAddTextAnnotation,
-		onRemoveTextAnnotation,
-		annotationsDisabled = false,
 		showFeedback = false,
 		compact = false,
 		variant = 'default',
@@ -38,10 +28,6 @@
 		correctAnswer?: string;
 		onSelect: (optionId: string | null) => void;
 		onToggleStrike?: (optionId: string) => void;
-		textAnnotations?: readonly TextAnnotation[];
-		onAddTextAnnotation?: (input: AddTextAnnotationInput) => void;
-		onRemoveTextAnnotation?: (annotationId: string) => void;
-		annotationsDisabled?: boolean;
 		showFeedback?: boolean;
 		compact?: boolean;
 		variant?: 'default' | 'exam';
@@ -73,9 +59,6 @@
 	}
 
 	function handleKeydown(event: KeyboardEvent, optionId: string): void {
-		if (event.target instanceof Element && event.target.closest('[data-text-annotation-control]'))
-			return;
-
 		if (event.key === ' ' || event.key === 'Enter') {
 			event.preventDefault();
 			handleSelect(optionId);
@@ -108,9 +91,6 @@
 	}
 
 	function handleChoiceClick(optionId: string, event: MouseEvent): void {
-		const target = event.target;
-		if (target instanceof Element && target.closest('[data-text-annotation-control]')) return;
-		if (target instanceof Element && target.closest(`[${ANNOTATION_ID_ATTR}]`)) return;
 		const selection = window.getSelection();
 		if (selection?.type === 'Range' && selection.toString().length > 0) return;
 		if (event.detail > 1) return;
@@ -200,16 +180,7 @@
 						struck && 'text-muted-foreground line-through'
 					)}
 				>
-					<AnnotatableRichText
-						text={option.text}
-						inline
-						target={{ kind: 'option', optionId: option.id }}
-						annotations={textAnnotations}
-						disabled={annotationsDisabled}
-						onAddAnnotation={onAddTextAnnotation}
-						onRemoveAnnotation={onRemoveTextAnnotation}
-						class="[&_*]:font-inherit"
-					/>
+					<RichText text={option.text} inline class="[&_*]:font-inherit" />
 				</span>
 			</div>
 

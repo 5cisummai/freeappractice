@@ -30,6 +30,13 @@ export function createHistoryColumns(
 						render: () => `<div class="font-medium">${escapeHtml(subject)}${unitHtml}</div>`
 					};
 				});
+				const parentUnit = row.getParentRow()?.original.attempt.unit;
+				if (row.original.kind === 'mcq' && row.original.quiz && parentUnit !== undefined) {
+					return renderSnippet(subjectSnippet, {
+						subject: `Q${row.original.quiz.position + 1}`,
+						unit: row.original.attempt.unit === parentUnit ? '' : row.original.attempt.unit
+					});
+				}
 				return renderSnippet(subjectSnippet, {
 					subject: row.original.attempt.course,
 					unit: row.original.attempt.unit ?? ''
@@ -50,12 +57,18 @@ export function createHistoryColumns(
 				const dateSnippet = createRawSnippet<[{ date: string; time: string | null }]>((getData) => {
 					const { date, time } = getData();
 					const timeHtml = time
-						? `<span class="text-muted-foreground"> · ${escapeHtml(time)}</span>`
+						? `<span class="text-muted-foreground">${date ? ' · ' : ''}${escapeHtml(time)}</span>`
 						: '';
 					return {
 						render: () => `<div class="text-sm whitespace-nowrap">${date}${timeHtml}</div>`
 					};
 				});
+				if (row.depth > 0) {
+					return renderSnippet(dateSnippet, {
+						date: '',
+						time: formatTimeTaken(row.original.attempt.timeTakenMs)
+					});
+				}
 				return renderSnippet(dateSnippet, {
 					date: formatAttemptDate(row.original.attempt.attemptedAt),
 					time: formatTimeTaken(row.original.attempt.timeTakenMs)
