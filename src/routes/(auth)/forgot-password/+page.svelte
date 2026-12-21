@@ -1,5 +1,4 @@
 <script lang="ts">
-	import * as Card from '#lib/components/ui/card/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Field from '#lib/components/ui/field/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
@@ -43,49 +42,47 @@
 	path="/forgot-password"
 />
 
-<Card.Root>
-	<Card.Header class="text-center">
-		<Card.Title><h1>{success ? 'Check your inbox' : 'Forgot your password?'}</h1></Card.Title>
-		{#if !success}<Card.Description class="wrap-anywhere">
-				Enter your email to get a password reset link.
-			</Card.Description>{/if}
-	</Card.Header>
-	<Card.Content>
-		{#if success}
-			<div class="space-y-4 text-center">
-				<p class="text-sm text-muted-foreground">
-					If that email is registered, you'll receive a reset link within a few minutes. Check your
-					spam folder if it doesn't arrive.
-				</p>
+<h1 class="text-4xl leading-tight font-medium tracking-tight text-balance">
+	{success ? 'Check your inbox' : 'Forgot your password?'}
+</h1>
+{#if !success}<p class="mt-2 wrap-anywhere text-muted-foreground">
+		Enter your email to get a password reset link.
+	</p>{/if}
+<div class="mt-8">
+	{#if success}
+		<div class="space-y-4">
+			<p class="text-sm text-muted-foreground">
+				If that email is registered, you'll receive a reset link within a few minutes. Check your
+				spam folder if it doesn't arrive.
+			</p>
 
-				<a href={resolve('login')} class="text-sm underline underline-offset-4">Back to sign in</a>
-			</div>
-		{:else}
-			<form onsubmit={handleSubmit}>
-				<Field.Group>
-					{#if errorMessage}
-						<p class="text-center text-sm text-destructive" role="alert">{errorMessage}</p>
-					{/if}
-					<Field.Field>
-						<Field.Label for="email">Email</Field.Label>
-						<Input
-							id="email"
-							type="email"
-							placeholder="you@example.com"
-							required
-							bind:value={email}
-						/>
-					</Field.Field>
-					<Field.Field>
-						<Button type="submit" disabled={loading}>
-							{loading ? 'Sending...' : 'Send reset link'}
-						</Button>
-						<Field.Description class="text-center">
-							<a href={resolve('login')} class="underline underline-offset-4">Back to sign in</a>
-						</Field.Description>
-					</Field.Field>
-				</Field.Group>
-			</form>
-		{/if}
-	</Card.Content></Card.Root
->
+			<a href={resolve('login')} class="text-sm underline underline-offset-4">Back to sign in</a>
+		</div>
+	{:else}
+		<form onsubmit={handleSubmit}>
+			<Field.Group>
+				{#if errorMessage}
+					<p class="text-sm text-destructive" role="alert">{errorMessage}</p>
+				{/if}
+				<Field.Field>
+					<Field.Label for="email">Email</Field.Label>
+					<Input
+						id="email"
+						type="email"
+						placeholder="you@example.com"
+						required
+						bind:value={email}
+					/>
+				</Field.Field>
+				<Field.Field>
+					<Button type="submit" disabled={loading}>
+						{loading ? 'Sending...' : 'Send reset link'}
+					</Button>
+					<Field.Description class="text-center">
+						<a href={resolve('login')} class="underline underline-offset-4">Back to sign in</a>
+					</Field.Description>
+				</Field.Field>
+			</Field.Group>
+		</form>
+	{/if}
+</div>

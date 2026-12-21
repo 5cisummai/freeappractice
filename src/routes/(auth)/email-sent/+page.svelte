@@ -1,5 +1,4 @@
 <script lang="ts">
-	import * as Card from '#lib/components/ui/card/index.js';
 	import MailIcon from '@tabler/icons-svelte/icons/mail-filled';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
@@ -129,77 +128,68 @@
 	path="/email-sent"
 />
 
-<Card.Root>
-	<Card.Header class="text-center">
-		<MailIcon class="mx-auto" />
-		<Card.Title
-			><h1>
-				{deliveryStatus === 'failed' ? 'Email delivery failed' : 'Check your email'}
-			</h1></Card.Title
-		>
-		<Card.Description class="wrap-anywhere">
-			{#if deliveryStatus === 'failed'}
-				Your account was created, but the verification email could not be sent.
-			{:else if deliveryStatus === 'pending' && activeDeliveryId}
-				We're sending a verification link to
-				{#if email}
-					<span class="ph-mask-pii font-medium text-foreground">{email}</span>.
-				{:else}
-					your email address.
-				{/if}
-			{:else}
-				We sent a verification link to
-				{#if email}
-					<span class="ph-mask-pii font-medium text-foreground">{email}</span>.
-				{:else}
-					your email address.
-				{/if}
-				It expires in 15 minutes. Check spam if you don't see it.
-			{/if}
-		</Card.Description>
-	</Card.Header>
-	<Card.Content class="flex flex-col gap-4">
-		{#if deliveryStatus === 'pending' && activeDeliveryId}
-			<div
-				class="flex items-center justify-center gap-2 text-center text-sm text-muted-foreground"
-				role="status"
-			>
-				<span
-					class="size-4 animate-spin rounded-full border-2 border-muted-foreground/30 border-t-primary"
-					aria-hidden="true"
-				></span>
-				<span
-					>{timedOut
-						? 'Still waiting for the email provider...'
-						: 'Sending verification email...'}</span
-				>
-			</div>
-		{:else if displayedError}
-			<p class="text-center text-sm text-destructive" role="alert">{displayedError}</p>
-		{:else if deliveryStatus === 'sent'}
-			<p class="text-center text-sm text-muted-foreground" role="status">
-				{getEmailDeliverySuccessMessage(deliveryType)}
-			</p>
-		{/if}
+<MailIcon class="mb-4 size-8" />
+<h1 class="text-4xl leading-tight font-medium tracking-tight text-balance">
+	{deliveryStatus === 'failed' ? 'Email delivery failed' : 'Check your email'}
+</h1>
+<p class="mt-2 wrap-anywhere text-muted-foreground">
+	{#if deliveryStatus === 'failed'}
+		Your account was created, but the verification email could not be sent.
+	{:else if deliveryStatus === 'pending' && activeDeliveryId}
+		We're sending a verification link to
 		{#if email}
-			<Button
-				type="button"
-				variant="outline"
-				onclick={handleResend}
-				disabled={resending || (deliveryStatus === 'pending' && !timedOut)}
-			>
-				{resending || (deliveryStatus === 'pending' && !timedOut)
-					? 'Sending...'
-					: displayedError || timedOut
-						? 'Try sending again'
-						: "Didn't get it? Resend"}
-			</Button>
+			<span class="ph-mask-pii font-medium text-foreground">{email}</span>.
+		{:else}
+			your email address.
 		{/if}
-		<div class="text-center">
-			<a
-				href={resolve(`login?redirect=${encodeURIComponent(redirectPath)}`)}
-				class="text-sm underline underline-offset-4">Back to sign in</a
+	{:else}
+		We sent a verification link to
+		{#if email}
+			<span class="ph-mask-pii font-medium text-foreground">{email}</span>.
+		{:else}
+			your email address.
+		{/if}
+		It expires in 15 minutes. Check spam if you don't see it.
+	{/if}
+</p>
+<div class="mt-8 flex flex-col gap-4">
+	{#if deliveryStatus === 'pending' && activeDeliveryId}
+		<div class="flex items-center gap-2 text-sm text-muted-foreground" role="status">
+			<span
+				class="size-4 animate-spin rounded-full border-2 border-muted-foreground/30 border-t-primary"
+				aria-hidden="true"
+			></span>
+			<span
+				>{timedOut
+					? 'Still waiting for the email provider...'
+					: 'Sending verification email...'}</span
 			>
 		</div>
-	</Card.Content></Card.Root
->
+	{:else if displayedError}
+		<p class="text-sm text-destructive" role="alert">{displayedError}</p>
+	{:else if deliveryStatus === 'sent'}
+		<p class="text-sm text-muted-foreground" role="status">
+			{getEmailDeliverySuccessMessage(deliveryType)}
+		</p>
+	{/if}
+	{#if email}
+		<Button
+			type="button"
+			variant="outline"
+			onclick={handleResend}
+			disabled={resending || (deliveryStatus === 'pending' && !timedOut)}
+		>
+			{resending || (deliveryStatus === 'pending' && !timedOut)
+				? 'Sending...'
+				: displayedError || timedOut
+					? 'Try sending again'
+					: "Didn't get it? Resend"}
+		</Button>
+	{/if}
+	<div class="text-center">
+		<a
+			href={resolve(`login?redirect=${encodeURIComponent(redirectPath)}`)}
+			class="text-sm underline underline-offset-4">Back to sign in</a
+		>
+	</div>
+</div>

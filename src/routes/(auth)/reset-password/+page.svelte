@@ -1,5 +1,4 @@
 <script lang="ts">
-	import * as Card from '#lib/components/ui/card/index.js';
 	import { page } from '$app/state';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Field from '#lib/components/ui/field/index.js';
@@ -57,58 +56,54 @@
 	path="/reset-password"
 />
 
-<Card.Root>
-	<Card.Header class="text-center">
-		<Card.Title><h1>Choose a new password</h1></Card.Title>
-		<Card.Description class="wrap-anywhere">
-			Use a password you haven’t used before.
-		</Card.Description>
-	</Card.Header>
-	<Card.Content>
-		{#if !token}
-			<div class="space-y-4 text-center">
-				<p class="text-sm text-destructive">This reset link is missing or invalid.</p>
+<h1 class="text-4xl leading-tight font-medium tracking-tight text-balance">
+	Choose a new password
+</h1>
+<p class="mt-2 wrap-anywhere text-muted-foreground">Use a password you haven’t used before.</p>
+<div class="mt-8">
+	{#if !token}
+		<div class="space-y-4">
+			<p class="text-sm text-destructive">This reset link is missing or invalid.</p>
 
-				<a href={resolve('forgot-password')} class="text-sm underline underline-offset-4"
-					>Request a new link</a
-				>
-			</div>
-		{:else}
-			<form onsubmit={handleSubmit}>
-				<Field.Group>
-					{#if errorMessage}
-						<p role="alert" class="text-center text-sm text-destructive">{errorMessage}</p>
-					{/if}
-					<Field.Field>
-						<Field.Label for="password">New Password</Field.Label>
-						<Input
-							id="password"
-							type="password"
-							required
-							bind:value={password}
-							autocomplete="new-password"
-						/>
-					</Field.Field>
-					<Field.Field>
-						<Field.Label for="confirm">Confirm password</Field.Label>
-						<Input
-							id="confirm"
-							type="password"
-							required
-							bind:value={confirmPassword}
-							autocomplete="new-password"
-						/>
-						<Field.Description>
-							{PASSWORD_LENGTH_HINT}
-						</Field.Description>
-					</Field.Field>
-					<Field.Field>
-						<Button type="submit" disabled={loading}>
-							{loading ? 'Saving...' : 'Set new password'}
-						</Button>
-					</Field.Field>
-				</Field.Group>
-			</form>
-		{/if}
-	</Card.Content></Card.Root
->
+			<a href={resolve('forgot-password')} class="text-sm underline underline-offset-4"
+				>Request a new link</a
+			>
+		</div>
+	{:else}
+		<form onsubmit={handleSubmit}>
+			<Field.Group>
+				{#if errorMessage}
+					<p role="alert" class="text-sm text-destructive">{errorMessage}</p>
+				{/if}
+				<Field.Field>
+					<Field.Label for="password">New Password</Field.Label>
+					<Input
+						id="password"
+						type="password"
+						required
+						bind:value={password}
+						autocomplete="new-password"
+					/>
+				</Field.Field>
+				<Field.Field>
+					<Field.Label for="confirm">Confirm password</Field.Label>
+					<Input
+						id="confirm"
+						type="password"
+						required
+						bind:value={confirmPassword}
+						autocomplete="new-password"
+					/>
+					<Field.Description>
+						{PASSWORD_LENGTH_HINT}
+					</Field.Description>
+				</Field.Field>
+				<Field.Field>
+					<Button type="submit" disabled={loading}>
+						{loading ? 'Saving...' : 'Set new password'}
+					</Button>
+				</Field.Field>
+			</Field.Group>
+		</form>
+	{/if}
+</div>

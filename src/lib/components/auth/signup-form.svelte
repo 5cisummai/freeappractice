@@ -1,5 +1,4 @@
 <script lang="ts">
-	import * as Card from '#lib/components/ui/card/index.js';
 	import { cn } from '#lib/utils.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Field from '#lib/components/ui/field/index.js';
@@ -29,10 +28,7 @@
 		PASSWORD_LENGTH_HINT
 	} from '#lib/auth/password-policy.js';
 
-	let {
-		class: className,
-		...restProps
-	}: HTMLAttributes<HTMLDivElement> = $props();
+	let { class: className, ...restProps }: HTMLAttributes<HTMLDivElement> = $props();
 
 	let name = $state('');
 	let email = $state('');
@@ -138,109 +134,105 @@
 </script>
 
 <div class={cn('w-full', className)} {...restProps}>
-	<Card.Root>
-		<Card.Header class="text-center">
-			<Card.Title><h1>Create your account</h1></Card.Title>
-			<Card.Description class="wrap-anywhere">
-				Save your progress and review missed questions.
-			</Card.Description>
-		</Card.Header>
-		<Card.Content
-			><form onsubmit={handleSubmit}>
-				<Field.Group>
+	<h1 class="text-4xl leading-tight font-medium tracking-tight text-balance">
+		Create your Free AP Practice account
+	</h1>
+	<p class="mt-2 wrap-anywhere text-muted-foreground">
+		Free practice for every AP exam. Save your progress and review missed questions.
+	</p>
+	<form onsubmit={handleSubmit} class="mt-8">
+		<Field.Group>
+			<Field.Field>
+				<Button
+					type="button"
+					variant="outline"
+					onclick={handleGoogleSignIn}
+					disabled={googleLoading}
+				>
+					<GoogleLogo />
+					{googleLoading ? 'Redirecting...' : 'Continue with Google'}
+				</Button>
+			</Field.Field>
+			<Field.Separator class="*:data-[slot=field-separator-content]:bg-background">
+				or use your email
+			</Field.Separator>
+			{#if errorMessage}
+				<p role="alert" class="text-sm text-destructive">{errorMessage}</p>
+			{/if}
+			<Field.Field>
+				<Field.Label for="name">Full name</Field.Label>
+				<Input
+					id="name"
+					type="text"
+					placeholder="John Doe"
+					required
+					maxlength={64}
+					bind:value={name}
+					autocomplete="name"
+				/>
+			</Field.Field>
+			<Field.Field>
+				<Field.Label for="email">Email</Field.Label>
+				<Input
+					id="email"
+					type="email"
+					placeholder="you@example.com"
+					required
+					bind:value={email}
+					autocomplete="email"
+				/>
+			</Field.Field>
+			<Field.Field>
+				<div class="grid gap-4 sm:grid-cols-2">
 					<Field.Field>
-						<Button
-							type="button"
-							variant="outline"
-							onclick={handleGoogleSignIn}
-							disabled={googleLoading}
-						>
-							<GoogleLogo />
-							{googleLoading ? 'Redirecting...' : 'Continue with Google'}
-						</Button>
-					</Field.Field>
-					<Field.Separator class="*:data-[slot=field-separator-content]:bg-card">
-						or use your email
-					</Field.Separator>
-					{#if errorMessage}
-						<p role="alert" class="text-center text-sm text-destructive">{errorMessage}</p>
-					{/if}
-					<Field.Field>
-						<Field.Label for="name">Full name</Field.Label>
+						<Field.Label for="password">Password</Field.Label>
 						<Input
-							id="name"
-							type="text"
-							placeholder="John Doe"
+							id="password"
+							type="password"
 							required
-							maxlength={64}
-							bind:value={name}
-							autocomplete="name"
+							bind:value={password}
+							autocomplete="new-password"
 						/>
 					</Field.Field>
 					<Field.Field>
-						<Field.Label for="email">Email</Field.Label>
+						<Field.Label for="confirm-password">Confirm password</Field.Label>
 						<Input
-							id="email"
-							type="email"
-							placeholder="you@example.com"
+							id="confirm-password"
+							type="password"
 							required
-							bind:value={email}
-							autocomplete="email"
+							bind:value={confirmPassword}
+							autocomplete="new-password"
 						/>
 					</Field.Field>
-					<Field.Field>
-						<div class="grid gap-4 sm:grid-cols-2">
-							<Field.Field>
-								<Field.Label for="password">Password</Field.Label>
-								<Input
-									id="password"
-									type="password"
-									required
-									bind:value={password}
-									autocomplete="new-password"
-								/>
-							</Field.Field>
-							<Field.Field>
-								<Field.Label for="confirm-password">Confirm password</Field.Label>
-								<Input
-									id="confirm-password"
-									type="password"
-									required
-									bind:value={confirmPassword}
-									autocomplete="new-password"
-								/>
-							</Field.Field>
-						</div>
-						<Field.Description>
-							{PASSWORD_LENGTH_HINT}
-						</Field.Description>
-					</Field.Field>
-					<Field.Field>
-						<Button type="submit" disabled={loading}>
-							{loading ? 'Creating account...' : 'Create account'}
-						</Button>
-						<Field.Description class="text-center">
-							Already have an account?
+				</div>
+				<Field.Description>
+					{PASSWORD_LENGTH_HINT}
+				</Field.Description>
+			</Field.Field>
+			<Field.Field>
+				<Button type="submit" disabled={loading}>
+					{loading ? 'Creating account...' : 'Create account'}
+				</Button>
+				<Field.Description class="text-center">
+					Already have an account?
 
-							<a
-								href={resolve(`login?redirect=${encodeURIComponent(redirectPath)}`)}
-								class="underline underline-offset-4">Sign in</a
-							>
-						</Field.Description>
-					</Field.Field>
-				</Field.Group>
-			</form></Card.Content
-		>
-		<Card.Footer>
-			<Field.Description class="text-center text-balance">
-				By continuing, you agree to our
+					<a
+						href={resolve(`login?redirect=${encodeURIComponent(redirectPath)}`)}
+						class="underline underline-offset-4">Sign in</a
+					>
+				</Field.Description>
+			</Field.Field>
+		</Field.Group>
+	</form>
+	<div class="mt-6">
+		<Field.Description class="text-center text-balance">
+			By continuing, you agree to our
 
-				<a href={resolve('terms')} class="underline underline-offset-4">Terms of Service</a>
+			<a href={resolve('terms')} class="underline underline-offset-4">Terms of Service</a>
 
-				and
+			and
 
-				<a href={resolve('privacy')} class="underline underline-offset-4">Privacy Policy</a>.
-			</Field.Description>
-		</Card.Footer></Card.Root
-	>
+			<a href={resolve('privacy')} class="underline underline-offset-4">Privacy Policy</a>.
+		</Field.Description>
+	</div>
 </div>

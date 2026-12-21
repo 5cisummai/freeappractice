@@ -1,5 +1,4 @@
 <script lang="ts">
-	import * as Card from '#lib/components/ui/card/index.js';
 	import CheckIcon from '@tabler/icons-svelte/icons/check';
 	import AlertIcon from '@tabler/icons-svelte/icons/alert-circle';
 	import { page } from '$app/state';
@@ -66,26 +65,28 @@
 	path="/verify-email"
 />
 
-<Card.Root class="text-center wrap-anywhere" aria-live="polite">
-	<Card.Header>
-		{#if status === 'loading'}
-			<Spinner class="mx-auto" />
-			<Card.Title><h1>Verifying your email…</h1></Card.Title>
-		{:else if status === 'success'}
-			<CheckIcon class="mx-auto" />
-			<Card.Title><h1>Email verified!</h1></Card.Title>
-			<Card.Description>Your account is confirmed. Redirecting you to the app...</Card.Description>
-		{:else}
-			<AlertIcon class="mx-auto text-destructive" />
-			<Card.Title><h1>Verification failed</h1></Card.Title>
-			<Card.Description>{errorMessage}</Card.Description>
-		{/if}
-	</Card.Header>
-	{#if status === 'error'}
-		<Card.Content class="flex flex-col gap-2">
+<div class="wrap-anywhere" aria-live="polite">
+	{#if status === 'loading'}
+		<Spinner class="mb-4 size-8" />
+		<h1 class="text-4xl leading-tight font-medium tracking-tight text-balance">
+			Verifying your email…
+		</h1>
+	{:else if status === 'success'}
+		<CheckIcon class="mb-4 size-8" />
+		<h1 class="text-4xl leading-tight font-medium tracking-tight text-balance">Email verified!</h1>
+		<p class="mt-2 text-muted-foreground">
+			Your account is confirmed. Redirecting you to the app...
+		</p>
+	{:else}
+		<AlertIcon class="mb-4 size-8 text-destructive" />
+		<h1 class="text-4xl leading-tight font-medium tracking-tight text-balance">
+			Verification failed
+		</h1>
+		<p class="mt-2 text-muted-foreground">{errorMessage}</p>
+		<div class="mt-8 flex flex-col gap-2">
 			<a href={resolve('login')} class="text-sm underline underline-offset-4">Go to sign in</a>
 			<a href={resolve('signup')} class="text-sm underline underline-offset-4">Create new account</a
 			>
-		</Card.Content>
+		</div>
 	{/if}
-</Card.Root>
+</div>

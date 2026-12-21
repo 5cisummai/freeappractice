@@ -1,5 +1,4 @@
 <script lang="ts">
-	import * as Card from '#lib/components/ui/card/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import {
 		FieldGroup,
@@ -154,103 +153,99 @@
 </script>
 
 <div class={cn('w-full', className)} {...restProps}>
-	<Card.Root>
-		<Card.Header class="text-center">
-			<Card.Title><h1>Welcome back</h1></Card.Title>
-			<Card.Description class="wrap-anywhere">
-				Sign in to pick up where you left off.
-			</Card.Description>
-		</Card.Header>
-		<Card.Content
-			><form onsubmit={handleSubmit}>
-				<FieldGroup>
-					<Field>
-						<Button
-							type="button"
-							variant="outline"
-							onclick={handleGoogleSignIn}
-							disabled={googleLoading}
-						>
-							<GoogleLogo />
-							{googleLoading ? 'Redirecting...' : 'Continue with Google'}
-						</Button>
-					</Field>
-					<FieldSeparator class="*:data-[slot=field-separator-content]:bg-card">
-						or use your email
-					</FieldSeparator>
-					{#if errorMessage}
-						<p class="text-center text-sm text-destructive" role="alert">{errorMessage}</p>
-					{/if}
-					{#if infoMessage}
-						<p class="text-center text-sm text-muted-foreground" role="status">{infoMessage}</p>
-					{/if}
-					{#if needsVerification}
-						<Field>
-							<Button
-								type="button"
-								variant="outline"
-								onclick={handleResendVerification}
-								disabled={resending || !email}
-							>
-								{resending ? 'Sending...' : 'Resend verification email'}
-							</Button>
-						</Field>
-					{/if}
-					<Field>
-						<FieldLabel for="email-{id}">Email</FieldLabel>
-						<Input
-							id="email-{id}"
-							type="email"
-							placeholder="you@example.com"
-							required
-							bind:value={email}
-							autocomplete="email"
-						/>
-					</Field>
-					<Field>
-						<div class="flex items-center">
-							<FieldLabel for="password-{id}">Password</FieldLabel>
-							<a
-								href={resolve('forgot-password')}
-								class="ms-auto text-sm underline-offset-4 hover:underline"
-							>
-								Forgot your password?
-							</a>
-						</div>
-						<Input
-							id="password-{id}"
-							type="password"
-							required
-							bind:value={password}
-							autocomplete="current-password"
-						/>
-					</Field>
-					<Field>
-						<Button type="submit" disabled={loading}>
-							{loading ? 'Signing in...' : 'Sign in'}
-						</Button>
-						<FieldDescription class="text-center">
-							Don't have an account?
+	<h1 class="text-4xl leading-tight font-medium tracking-tight text-balance">
+		Sign back in to Free AP Practice
+	</h1>
+	<p class="mt-2 wrap-anywhere text-muted-foreground">
+		Pick up your practice and progress right where you left off.
+	</p>
+	<form onsubmit={handleSubmit} class="mt-8">
+		<FieldGroup>
+			<Field>
+				<Button
+					type="button"
+					variant="outline"
+					onclick={handleGoogleSignIn}
+					disabled={googleLoading}
+				>
+					<GoogleLogo />
+					{googleLoading ? 'Redirecting...' : 'Continue with Google'}
+				</Button>
+			</Field>
+			<FieldSeparator class="*:data-[slot=field-separator-content]:bg-background">
+				or use your email
+			</FieldSeparator>
+			{#if errorMessage}
+				<p class="text-sm text-destructive" role="alert">{errorMessage}</p>
+			{/if}
+			{#if infoMessage}
+				<p class="text-sm text-muted-foreground" role="status">{infoMessage}</p>
+			{/if}
+			{#if needsVerification}
+				<Field>
+					<Button
+						type="button"
+						variant="outline"
+						onclick={handleResendVerification}
+						disabled={resending || !email}
+					>
+						{resending ? 'Sending...' : 'Resend verification email'}
+					</Button>
+				</Field>
+			{/if}
+			<Field>
+				<FieldLabel for="email-{id}">Email</FieldLabel>
+				<Input
+					id="email-{id}"
+					type="email"
+					placeholder="you@example.com"
+					required
+					bind:value={email}
+					autocomplete="email"
+				/>
+			</Field>
+			<Field>
+				<div class="flex items-center">
+					<FieldLabel for="password-{id}">Password</FieldLabel>
+					<a
+						href={resolve('forgot-password')}
+						class="ms-auto text-sm underline-offset-4 hover:underline"
+					>
+						Forgot your password?
+					</a>
+				</div>
+				<Input
+					id="password-{id}"
+					type="password"
+					required
+					bind:value={password}
+					autocomplete="current-password"
+				/>
+			</Field>
+			<Field>
+				<Button type="submit" disabled={loading}>
+					{loading ? 'Signing in...' : 'Sign in'}
+				</Button>
+				<FieldDescription class="text-center">
+					Don't have an account?
 
-							<a
-								href={resolve(`signup?redirect=${encodeURIComponent(redirectPath)}`)}
-								class="underline underline-offset-4">Sign up</a
-							>
-						</FieldDescription>
-					</Field>
-				</FieldGroup>
-			</form></Card.Content
-		>
-		<Card.Footer>
-			<FieldDescription class="text-center text-balance">
-				By continuing, you agree to our
+					<a
+						href={resolve(`signup?redirect=${encodeURIComponent(redirectPath)}`)}
+						class="underline underline-offset-4">Sign up</a
+					>
+				</FieldDescription>
+			</Field>
+		</FieldGroup>
+	</form>
+	<div class="mt-6">
+		<FieldDescription class="text-center text-balance">
+			By continuing, you agree to our
 
-				<a href={resolve('terms')} class="underline underline-offset-4">Terms of Service</a>
+			<a href={resolve('terms')} class="underline underline-offset-4">Terms of Service</a>
 
-				and
+			and
 
-				<a href={resolve('privacy')} class="underline underline-offset-4">Privacy Policy</a>.
-			</FieldDescription>
-		</Card.Footer></Card.Root
-	>
+			<a href={resolve('privacy')} class="underline underline-offset-4">Privacy Policy</a>.
+		</FieldDescription>
+	</div>
 </div>
