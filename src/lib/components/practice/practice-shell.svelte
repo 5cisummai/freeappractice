@@ -197,9 +197,11 @@
 			{modeLabels[practiceMode]}
 		</Select.Trigger>
 		<Select.Content>
-			{#each availableModes as value (value)}
-				<Select.Item {value} label={modeLabels[value]}>{modeLabels[value]}</Select.Item>
-			{/each}
+			<Select.Group>
+				{#each availableModes as value (value)}
+					<Select.Item {value} label={modeLabels[value]}>{modeLabels[value]}</Select.Item>
+				{/each}
+			</Select.Group>
 		</Select.Content>
 	</Select.Root>
 {/snippet}

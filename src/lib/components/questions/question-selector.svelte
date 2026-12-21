@@ -368,9 +368,11 @@
 						{count} {count === 1 ? 'question' : 'questions'}
 					</Select.Trigger>
 					<Select.Content>
-						{#each questionCounts as option (option)}
-							<Select.Item value={String(option)} label={String(option)}>{option}</Select.Item>
-						{/each}
+						<Select.Group>
+							{#each questionCounts as option (option)}
+								<Select.Item value={String(option)} label={String(option)}>{option}</Select.Item>
+							{/each}
+						</Select.Group>
 					</Select.Content>
 				</Select.Root>
 			</div>

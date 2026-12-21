@@ -482,7 +482,7 @@
 														{#each group.courses as course (course.name)}
 															{@const id = courseId(course.name)}
 															{@const CourseIcon = course.icon}
-															<div>
+															<div class="relative">
 																<input
 																	{id}
 																	type="checkbox"
