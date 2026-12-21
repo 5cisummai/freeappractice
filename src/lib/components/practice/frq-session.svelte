@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onDestroy, onMount, type Snippet } from 'svelte';
+	import PracticeStatus from './practice-status.svelte';
 	import QuestionPlaceholder from './question-placeholder.svelte';
 	import FullQuestion from '#lib/components/questions/full-question.svelte';
 	import FrqResponse from '#lib/components/questions/frq-response.svelte';
@@ -133,40 +134,34 @@
 	</div>
 {/snippet}
 
-{#if setupControls && (core.isPoolWarming || (core.errorMessage && !core.question))}
-	<div class="mb-4">{@render controls()}</div>
-{/if}
 {#if core.isPoolWarming}
-	<div class="space-y-4 rounded-2xl border border-border/70 bg-muted/20 p-6 text-center">
-		<p class="text-sm font-medium">Written-response practice is warming up</p>
-		<p class="text-sm text-muted-foreground">
-			{core.statusMessage ||
-				'This course unit is still being prepared. Your class and unit selection are unchanged.'}
-		</p>
-		<p class="text-xs text-muted-foreground">
-			Typical wait about {core.poolWarmingRetryAfterSeconds}s
-		</p>
-		<Button onclick={() => void core.retryWarmingLoad()} disabled={core.isLoading}>
-			{core.isLoading ? 'Checking…' : 'Retry now'}
-		</Button>
-	</div>
+	<PracticeStatus
+		header={setupControls ? controls : undefined}
+		shadow={cardShadow}
+		title="Written-response practice is warming up"
+		message={core.statusMessage || 'This course unit is still being prepared. Your class and unit selection are unchanged.'}
+		waitSeconds={core.poolWarmingRetryAfterSeconds}
+		busy={core.isLoading}
+		retry={() => void core.retryWarmingLoad()}
+	/>
 {:else if setupControls && (core.isLoading || (!core.question && !core.errorMessage))}
 	<QuestionPlaceholder {controls} loading shadow={cardShadow} />
-{:else if core.isLoading}
-	<div class="rounded-2xl border border-border/70 p-8 text-center text-sm text-muted-foreground">
-		Loading written-response practice…
-	</div>
+{:else if core.isLoading || (!core.question && !core.errorMessage)}
+	<PracticeStatus shadow={cardShadow} title="Loading written-response practice…" busy />
 {:else if core.errorMessage && !core.question}
-	<div class="space-y-4 rounded-2xl border border-destructive/30 bg-destructive/5 p-6">
-		<p class="text-sm text-destructive">{core.errorMessage}</p>
-		<Button onclick={() => void core.loadQuestion()}>Try again</Button>
-	</div>
+	<PracticeStatus
+		header={setupControls ? controls : undefined}
+		shadow={cardShadow}
+		title="We couldn’t load this question"
+		message={core.errorMessage}
+		retry={() => void core.loadQuestion()}
+	/>
 {:else if core.question}
 	{@const question = core.question}
 	<FullQuestion
 		layout={examSection || expanded ? 'fullscreen' : 'compact'}
 		class={cardShadow && !expanded && !examSection ? 'shadow-md' : ''}
-		compactHeader={controls}
+		setupControls={setupControls ? controls : undefined}
 		footerActions={examSection ? undefined : practiceActions}
 		onExpand={() => (expanded = true)}
 		stem={presentedStemFromFrq(question)}

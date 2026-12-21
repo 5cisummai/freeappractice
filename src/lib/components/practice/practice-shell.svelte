@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { untrack } from 'svelte';
+	import { setContext, untrack } from 'svelte';
 	import McqPractice from '#lib/components/practice/mcq-practice.svelte';
 	import QuestionSelector from '#lib/components/questions/question-selector.svelte';
 	import type { AnswerResult, TutorMode } from '#lib/question-bank/mcq/types.js';
@@ -8,7 +8,10 @@
 	import { captureGenerateClicked } from '#lib/client/activation-analytics.js';
 	import { createLazyComponentLoader } from '#lib/client/lazy-component.js';
 	import LazyComponent from '#lib/components/app/lazy-component.svelte';
+	import * as Tabs from '#lib/components/ui/tabs/index.js';
+	import { controlsPlacementKey } from '#lib/components/questions/question-shell.svelte';
 	import * as Select from '#lib/components/ui/select/index.js';
+	import PracticeStatus from './practice-status.svelte';
 	import QuestionPlaceholder from './question-placeholder.svelte';
 
 	export type PracticeMode = 'unlimited' | 'graded' | 'frq';
@@ -45,6 +48,8 @@
 		quiz?: PracticeQuizConfig;
 		presentation?: 'standard' | 'hero' | 'hero-card';
 		cardShadow?: boolean;
+		controlsPlacement?: 'inside' | 'outside';
+		modeSwitcher?: 'select' | 'tabs';
 		onEvent?: (event: PracticeEvent) => void;
 	};
 
@@ -54,8 +59,12 @@
 		quiz = {},
 		presentation = 'standard',
 		cardShadow,
+		controlsPlacement = 'inside',
+		modeSwitcher = 'select',
 		onEvent
 	}: PracticeRunnerProps = $props();
+
+	setContext(controlsPlacementKey, () => controlsPlacement);
 
 	const startingSelection = untrack(() => {
 		const initialFrqCourses = capabilities.frqCourses ?? [];
@@ -102,6 +111,11 @@
 	const persistQuizHistory = $derived(quiz.persistHistory ?? true);
 	const frqCourses = $derived(capabilities.frqCourses ?? []);
 	const frqEnabled = $derived(frqCourses.length > 0);
+	const modeLabels = { unlimited: 'Unlimited MCQ', graded: 'Graded Quizzes', frq: 'Free Response' };
+	const shortModeLabels = { unlimited: 'MCQ', graded: 'Quiz', frq: 'FRQ' };
+	const availableModes = $derived<PracticeMode[]>(
+		frqEnabled ? ['unlimited', 'graded', 'frq'] : ['unlimited', 'graded']
+	);
 	const tutorMode = $derived(capabilities.tutorMode ?? 'free');
 	const showFirstUseHints = $derived(capabilities.showFirstUseHints ?? false);
 	const mode = $derived<'mcq' | 'frq'>(practiceMode === 'frq' ? 'frq' : 'mcq');
@@ -180,25 +194,31 @@
 {#snippet modePicker()}
 	<Select.Root type="single" value={practiceMode} onValueChange={setPracticeMode}>
 		<Select.Trigger aria-label="Practice mode" class="w-full lg:w-auto">
-			{practiceMode === 'graded'
-				? 'Graded Quizzes'
-				: practiceMode === 'frq'
-					? 'Free Response'
-					: 'Unlimited MCQ'}
+			{modeLabels[practiceMode]}
 		</Select.Trigger>
 		<Select.Content>
-			<Select.Item value="unlimited" label="Unlimited MCQ">Unlimited MCQ</Select.Item>
-			<Select.Item value="graded" label="Graded Quizzes">Graded Quizzes</Select.Item>
-			{#if frqEnabled}
-				<Select.Item value="frq" label="Free Response">Free Response</Select.Item>
-			{/if}
+			{#each availableModes as value (value)}
+				<Select.Item {value} label={modeLabels[value]}>{modeLabels[value]}</Select.Item>
+			{/each}
 		</Select.Content>
 	</Select.Root>
 {/snippet}
 
 {#snippet practiceControls(disabled = false)}
+	{#if modeSwitcher === 'tabs'}
+		<Tabs.Root value={practiceMode} onValueChange={setPracticeMode} class="mb-4">
+			<Tabs.List variant="default" aria-label="Practice mode" class="w-full sm:w-fit">
+				{#each availableModes as value (value)}
+					<Tabs.Trigger {value}>
+						<span class="sm:hidden">{shortModeLabels[value]}</span>
+						<span class="hidden sm:inline">{modeLabels[value]}</span>
+					</Tabs.Trigger>
+				{/each}
+			</Tabs.List>
+		</Tabs.Root>
+	{/if}
 	<QuestionSelector
-		{modePicker}
+		modePicker={modeSwitcher === 'select' ? modePicker : undefined}
 		bind:selectedCourse
 		bind:selectedUnit
 		bind:selectedFormat
@@ -219,6 +239,16 @@
 	/>
 {/snippet}
 
+{#snippet sessionFallback(message: string, retry?: () => void)}
+	<PracticeStatus
+		header={activeQuizMode && sharedQuiz ? undefined : practiceControls}
+		shadow={cardShadow ?? presentation === 'hero-card'}
+		title={message}
+		busy={!retry}
+		{retry}
+	/>
+{/snippet}
+
 <div class="relative">
 	<div class="mx-auto min-h-40 max-w-6xl">
 		{#if practiceMode === 'frq' && !requestVersion}
@@ -229,6 +259,7 @@
 		{:else if activeQuizMode}
 			{#key `quiz:${selectedCourse}:${selectedUnit}:${unitRange?.join(',') ?? ''}:${sharedQuiz?.slug ?? ''}`}
 				<LazyComponent
+					fallback={sessionFallback}
 					load={loadQuizSession}
 					pending="Loading quiz…"
 					error="Quiz could not be loaded."
@@ -271,6 +302,7 @@
 		{:else if practiceMode === 'frq'}
 			{#key `frq:${selectedCourse}:${selectedUnit}:${selectedFormat}`}
 				<LazyComponent
+					fallback={sessionFallback}
 					load={loadFrqSession}
 					pending="Loading free response…"
 					error="Free response could not be loaded."

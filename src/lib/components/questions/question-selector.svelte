@@ -25,7 +25,7 @@
 	const questionCounts = Array.from({ length: 50 }, (_, index) => index + 1);
 
 	type QuestionSelectorProps = {
-		modePicker: Snippet;
+		modePicker?: Snippet;
 		selectedCourse?: string;
 		selectedUnit?: string;
 		unitRange?: number[];
@@ -210,7 +210,9 @@
 
 <div class="space-y-4">
 	<div class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 lg:flex">
-		<div class="col-span-2 shrink-0">{@render modePicker()}</div>
+		{#if modePicker}
+			<div class="col-span-2 shrink-0">{@render modePicker()}</div>
+		{/if}
 		<div class="col-span-2 min-w-0 flex-1">
 			<Popover.Root bind:open={classOpen}>
 				<Popover.Trigger bind:ref={classTriggerRef}>

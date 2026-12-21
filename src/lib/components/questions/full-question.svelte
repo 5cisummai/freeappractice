@@ -1,4 +1,5 @@
 <script lang="ts">
+	import QuestionShell from '#lib/components/questions/question-shell.svelte';
 	import type { Snippet } from 'svelte';
 	import type {
 		AddTextAnnotationInput,
@@ -32,6 +33,7 @@
 		layout?: 'fullscreen' | 'compact';
 		choiceExplanations?: Record<string, string> | null;
 		toolbarActions?: Snippet;
+		setupControls?: Snippet;
 		compactHeader?: Snippet;
 		footerActions?: Snippet;
 		questionNumber: string | number;
@@ -85,6 +87,7 @@
 		layout = 'fullscreen',
 		choiceExplanations,
 		toolbarActions,
+		setupControls,
 		compactHeader,
 		footerActions,
 		questionNumber,
@@ -563,33 +566,30 @@
 
 <Tooltip.Provider>
 	{#if isCompact}
-		<section
-			class={cn(
-				'overflow-hidden rounded-xl border border-border/70 bg-card text-card-foreground',
-				'relative z-10',
-				className
-			)}
-			aria-label={`Question ${questionNumber}`}
+		{#snippet compactQuestionPane()}
+			{#key stem.questionId ?? stem.prompt}
+				<div
+					class="flex flex-auto flex-col"
+					{@attach () => {
+						eliminatorActive = false;
+					}}
+				>
+					{@render questionPane()}
+				</div>
+			{/key}
+		{/snippet}
+		<QuestionShell
+			label={`Question ${questionNumber}`}
+			class={className}
+			controls={setupControls}
+			header={compactHeader}
+			footer={footerActions}
+			split={showSplit && !isReviewStage}
 		>
-			{#if compactHeader}
-				<header class="px-4 py-3 sm:px-5">
-					{@render compactHeader()}
-				</header>
-			{/if}
-			{#snippet compactQuestionPane()}
-				{#key stem.questionId ?? stem.prompt}
-					<div
-						class="flex flex-auto flex-col"
-						{@attach () => {
-							eliminatorActive = false;
-						}}
-					>
-						{@render questionPane()}
-					</div>
-				{/key}
-			{/snippet}
 
-			{#if showSplit}
+			{#if isReviewStage}
+				{@render reviewPane()}
+			{:else if showSplit}
 				<Resizable.PaneGroup direction="horizontal" class="h-auto! min-h-128">
 					<Resizable.Pane defaultSize={44} minSize={28} class="min-w-0">
 						<div class="p-4 sm:p-5">
@@ -608,16 +608,9 @@
 					</Resizable.Pane>
 				</Resizable.PaneGroup>
 			{:else}
-				<div class="flex min-h-128 min-w-0 flex-col p-4 sm:p-5">
-					{@render compactQuestionPane()}
-				</div>
+				{@render compactQuestionPane()}
 			{/if}
-			{#if footerActions}
-				<footer class={cn("border-t border-border/70 px-4 py-3 sm:px-5", isCompact && "motion-safe:animate-[question-fade-in_200ms_ease-out_120ms_both]")}>
-					{@render footerActions()}
-				</footer>
-			{/if}
-		</section>
+		</QuestionShell>
 	{:else}
 		<div
 			{@attach portalToBody()}

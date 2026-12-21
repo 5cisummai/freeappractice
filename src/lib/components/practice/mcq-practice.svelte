@@ -1,10 +1,10 @@
 <script lang="ts">
 	import { onMount, type Snippet } from 'svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
-	import * as Card from '#lib/components/ui/card/index.js';
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
 	import BugReportDialog from '#lib/components/questions/bug-report-dialog.svelte';
 	import DesmosCalculator from '#lib/components/questions/desmos-calculator.svelte';
+	import PracticeStatus from './practice-status.svelte';
 	import QuestionPlaceholder from '#lib/components/practice/question-placeholder.svelte';
 	import RichText from '#lib/components/content/rich-text.svelte';
 	import { capturePostHogEvent } from '#lib/client/posthog-analytics.js';
@@ -141,46 +141,27 @@
 	});
 </script>
 
-{#if core.showWarmingState || core.showErrorState}
-	<div class="mb-4">
-		{@render setupControls()}
-	</div>
-{/if}
-
 {#if core.showWarmingState}
-	<Card.Root class="relative overflow-visible bg-transparent shadow-none ring-0">
-		<Card.Content
-			class="relative flex min-h-40 flex-col items-center justify-center gap-3 px-6 pb-12 text-center"
-		>
-			<p class="text-lg font-medium text-muted-foreground sm:text-xl">Practice is warming up</p>
-			<p class="max-w-sm text-sm text-muted-foreground/80">
-				{core.statusMessage ||
-					'This course unit is still being prepared. Your class and unit selection are unchanged — retry in a moment.'}
-			</p>
-			<p class="text-xs text-muted-foreground/70">
-				Typical wait about {core.poolWarmingRetryAfterSeconds}s
-			</p>
-			<Button onclick={() => void core.retryWarmingLoad()} disabled={core.isLoading}>
-				{core.isLoading ? 'Checking…' : 'Retry now'}
-			</Button>
-		</Card.Content>
-	</Card.Root>
-{:else if !core.currentQuestion && !core.showErrorState}
-	<QuestionPlaceholder controls={setupControls} loading={showQuestionSkeleton} shadow={cardShadow} />
+	<PracticeStatus
+		header={setupControls}
+		shadow={cardShadow}
+		title="Practice is warming up"
+		message={core.statusMessage || 'This course unit is still being prepared. Your class and unit selection are unchanged.'}
+		waitSeconds={core.poolWarmingRetryAfterSeconds}
+		busy={core.isLoading}
+		retry={() => void core.retryWarmingLoad()}
+	/>
 {:else if core.showErrorState}
-	<Card.Root class="relative overflow-visible bg-transparent shadow-none ring-0">
-		<Card.Content
-			class="relative flex min-h-40 flex-col items-center justify-center gap-3 px-6 pb-12 text-center"
-		>
-			<p class="text-lg font-medium text-muted-foreground sm:text-xl">
-				We couldn’t load this question
-			</p>
-			<p class="max-w-sm text-sm text-muted-foreground/80">
-				Sorry about that — we’ve noted this so we can get it fixed. Please try again in a moment.
-			</p>
-			<Button onclick={() => void core.loadQuestion()} disabled={core.isLoading}>Try again</Button>
-		</Card.Content>
-	</Card.Root>
+	<PracticeStatus
+		header={setupControls}
+		shadow={cardShadow}
+		title="We couldn’t load this question"
+		message="Please try again in a moment."
+		busy={core.isLoading}
+		retry={() => void core.loadQuestion()}
+	/>
+{:else if !core.currentQuestion}
+	<QuestionPlaceholder controls={setupControls} loading={showQuestionSkeleton} shadow={cardShadow} />
 {:else if core.currentQuestion}
 	<FullQuestion
 		class={cardShadow ? 'shadow-md' : ''}
@@ -188,7 +169,7 @@
 		title={[selectedCourse, selectedUnit].filter(Boolean).join(" · ")}
 		onExpand={() => (expanded = true)}
 		onClose={() => (expanded = false)}
-		compactHeader={setupControls}
+		{setupControls}
 		stem={presentedStemFromMcq(core.currentQuestion)}
 		questionNumber={core.effectiveQuestionNumber}
 		choiceExplanations={core.currentQuestion.choiceExplanations}

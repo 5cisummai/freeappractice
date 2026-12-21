@@ -1,4 +1,5 @@
 <script lang="ts">
+	import QuestionShell from '#lib/components/questions/question-shell.svelte';
 	import { onDestroy, onMount, type Snippet } from 'svelte';
 	import QuestionPlaceholder from '#lib/components/practice/question-placeholder.svelte';
 	import { SvelteSet } from 'svelte/reactivity';
@@ -10,7 +11,6 @@
 	import { createExamCore } from '#lib/components/questions/exam-core.svelte.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as AlertDialog from '#lib/components/ui/alert-dialog/index.js';
-	import * as Card from '#lib/components/ui/card/index.js';
 	import * as Popover from '#lib/components/ui/popover/index.js';
 	import { apiFetch, getResponseMessage, readJsonOrNull } from '#lib/client/api.js';
 	import { resolveEffectiveUnit } from '#lib/catalog/courses.js';
@@ -36,6 +36,8 @@
 	import type { PendingSharedQuizRun } from '#lib/shared-practice/types.js';
 	import ChevronDownIcon from '@tabler/icons-svelte/icons/chevron-down';
 	import CopyIcon from '@tabler/icons-svelte/icons/copy';
+	import TrophyIcon from '@tabler/icons-svelte/icons/trophy';
+	import { toast } from 'svelte-sonner';
 	import ShareIcon from '@tabler/icons-svelte/icons/share';
 
 	type QuizSessionProps = {
@@ -548,7 +550,8 @@
 		try {
 			const url = await ensureShareUrl();
 			await navigator.clipboard.writeText(url);
-			shareStatus = 'Share link copied.';
+			shareStatus = '';
+			toast.success('Share link copied.');
 			shareOpen = false;
 		} catch (error) {
 			shareStatus = error instanceof Error ? error.message : 'Could not copy the quiz link.';
@@ -644,6 +647,19 @@
 	});
 </script>
 
+{#snippet compactQuizHeader()}
+	<div class="flex flex-wrap items-center justify-between gap-2">
+		<span class="text-sm font-medium">{quizTitle}</span>
+		<div class="flex items-center gap-3">
+			{#if showTimer || exam.remainingMs != null}
+				{@const seconds = Math.max(0, Math.floor((exam.remainingMs ?? exam.elapsedMs) / 1000))}
+				<span class="text-sm font-semibold tabular-nums">{String(Math.floor(seconds / 60)).padStart(2, '0')}:{String(seconds % 60).padStart(2, '0')}</span>
+			{/if}
+			<Button variant="ghost" size="sm" onclick={requestExit}>Leave quiz</Button>
+		</div>
+	</div>
+{/snippet}
+
 {#snippet shareMenu(buttonClass = '')}
 	<Popover.Root bind:open={shareOpen}>
 		<Popover.Trigger>
@@ -652,7 +668,6 @@
 					{...props}
 					type="button"
 					variant="outline"
-					size="sm"
 					class={buttonClass}
 					disabled={shareCreating}
 					aria-label="Share quiz"
@@ -677,29 +692,29 @@
 	</Popover.Root>
 {/snippet}
 
-{#if setupControls && (exam.status === 'loading' || exam.status === 'error' || exam.status === 'complete' || (exam.status === 'idle' && lastStartFailure))}
-	<div class="mb-4">{@render setupControls()}</div>
-{/if}
+{#snippet statusHeader()}
+	<p class="flex min-h-8 items-center text-sm font-medium">{quizTitle}</p>
+{/snippet}
 
 {#if exam.status === 'idle' && !lastStartFailure && setupControls}
 	<QuestionPlaceholder controls={setupControls} quiz shadow={cardShadow} />
-{:else if exam.status === 'idle' && !lastStartFailure}
- <p class="py-8 text-center text-sm text-muted-foreground">Loading quiz…</p>
-{:else if exam.status === 'loading' || exam.status === 'error' || lastStartFailure}
-	<Card.Root class="border-border/70 bg-transparent shadow-none ring-0">
-		<Card.Content
-			class="flex min-h-40 flex-col items-center justify-center gap-3 px-6 py-12 text-center"
-		>
-			{#if exam.status === 'loading'}
+{:else if exam.status === 'idle' || exam.status === 'loading' || exam.status === 'error' || lastStartFailure}
+	{@const loading = exam.status === 'loading' || (exam.status === 'idle' && !lastStartFailure)}
+	<QuestionShell label={loading ? 'Loading quiz' : 'Quiz error'} controls={setupControls} header={statusHeader} shadow={cardShadow} busy={loading}>
+		<div class="m-auto space-y-3 text-center" role={loading ? 'status' : 'alert'}>
+			{#if loading}
 				<p class="text-lg font-medium text-muted-foreground">Loading your quiz…</p>
 				<p class="text-sm text-muted-foreground/80">Loading {exam.requestedCount} questions.</p>
-				<Button variant="outline" size="sm" onclick={requestExit}>Leave quiz</Button>
 			{:else}
 				<p class="text-lg font-medium text-muted-foreground">We couldn’t start this quiz</p>
 				<p class="max-w-sm text-sm text-muted-foreground/80">
 					{exam.errorMessage || lastStartFailure?.message || 'Please try again in a moment.'}
 				</p>
-				<div class="flex flex-wrap justify-center gap-2">
+			{/if}
+		</div>
+		{#snippet footer()}
+			<div class="flex flex-wrap justify-center gap-2">
+				{#if !loading}
 					{#if lastStartFailure?.reason === 'follow_up_empty'}
 						<Button onclick={startUnitQuizFromError}>Practice this unit</Button>
 					{:else if lastStartFailure?.retryable !== false}
@@ -707,228 +722,246 @@
 							>Try again</Button
 						>
 					{/if}
-					<Button variant="outline" onclick={requestExit}>Leave quiz</Button>
-				</div>
-			{/if}
-		</Card.Content>
-	</Card.Root>
+				{/if}
+				<Button variant="outline" onclick={requestExit}>Leave quiz</Button>
+			</div>
+		{/snippet}
+	</QuestionShell>
 {:else if exam.status === 'complete' && examSection}
 	<p class="p-6 text-sm text-muted-foreground">Saving section…</p>
 {:else if exam.status === 'complete'}
-	<Card.Root class="border-border/70 bg-card/95 shadow-sm">
-		<Card.Content class="space-y-8 px-6 py-10 text-center sm:px-10">
-			<div class="mx-auto w-full max-w-lg space-y-6">
-				<div class="space-y-2">
-					<p class="text-sm font-medium tracking-wide text-muted-foreground uppercase">
-						{followUpRecap ? 'Follow-up complete' : 'Quiz complete'}
-					</p>
-					<p class="font-display text-6xl font-medium tracking-tight text-foreground">
-						{exam.correctCount}
-						<span class="text-3xl text-muted-foreground">/ {exam.requestedCount}</span>
-					</p>
-					<p class="text-sm text-muted-foreground">{exam.scorePercent}% correct</p>
-				</div>
-
-				{#if followUpRecap && followUp}
-					<div
-						class="space-y-4 rounded-xl border border-border/70 bg-muted/30 px-4 py-4 text-left text-sm"
-					>
-						<div class="space-y-1">
-							<p class="font-medium text-foreground">Recap</p>
-							<p class="text-muted-foreground">
-								Original quiz: {followUp.originalScore}.
-								{#if followUp.missedTopics.length}
-									Missed topics: {followUp.missedTopics.join(', ')}.
-								{/if}
-							</p>
-							<p class="text-muted-foreground">
-								Follow-up: {exam.correctCount}/{exam.requestedCount} ({exam.scorePercent}%).
-							</p>
-							<p class="text-muted-foreground">
-								{followUp.matched} of {exam.requestedCount} questions matched the topics you missed; the
-								rest came from the same units.
-							</p>
-							<p class="text-muted-foreground">
-								A few correct answers is a good sign, not proof of mastery.
-							</p>
-						</div>
-						{#if followUpTopicAnalysis.improved.length}
-							<p class="text-emerald-700 dark:text-emerald-400">
-								<span class="font-medium">Improved:</span>
-								{followUpTopicAnalysis.improved.join(', ')}
-							</p>
-						{/if}
-						{#if followUpTopicAnalysis.stillNeedsPractice.length}
-							<p class="text-amber-800 dark:text-amber-300">
-								<span class="font-medium">Still needs practice:</span>
-								{followUpTopicAnalysis.stillNeedsPractice.join(', ')}
-							</p>
-						{/if}
-						<div class="space-y-2 pt-1">
-							<p class="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-								Question breakdown
-							</p>
-							{#each exam.questions as question, index (question?.questionId ?? index)}
-								{#if question}
-									{@const answer = exam.answers[index]}
-									<Collapsible.Root
-										open={recapOpenByIndex[index] ?? false}
-										onOpenChange={(open) => {
-											recapOpenByIndex = { ...recapOpenByIndex, [index]: open };
-											if (
-												open &&
-												question.choiceExplanations &&
-												!trackedExplanationQuestions.has(question)
-											) {
-												trackedExplanationQuestions.add(question);
-												capturePostHogEvent('explanation_viewed', {
-													question_id: question.questionId,
-													topic: question.topic,
-													source: question.source,
-													is_correct: answer?.isCorrect
-												});
-											}
-										}}
-									>
-										<Collapsible.Trigger
-											class="flex w-full items-center justify-between gap-2 rounded-md border border-border/60 bg-background px-3 py-2 text-left hover:bg-muted/50"
-										>
-											<span class="font-medium text-foreground">
-												Question {index + 1}
-												{#if answer?.isCorrect === true}
-													<span class="text-emerald-600 dark:text-emerald-400">· Correct</span>
-												{:else}
-													<span class="text-red-600 dark:text-red-400">· Missed</span>
-												{/if}
-											</span>
-											<ChevronDownIcon class="size-4 shrink-0 opacity-60" />
-										</Collapsible.Trigger>
-										<Collapsible.Content
-											class="space-y-2 border-x border-b border-border/60 bg-background px-3 py-3 text-left"
-										>
-											<p class="text-muted-foreground">
-												Your answer:
-												<span class="font-medium text-foreground"
-													>{answer?.selectedAnswer ?? 'Unanswered'}</span
-												>
-												· Correct:
-												<span class="font-medium text-foreground">{question.correctAnswer}</span>
-											</p>
-											{#if question.choiceExplanations}
-												<McqAnswerChoices
-													options={question.options}
-													choiceExplanations={question.choiceExplanations}
-													hasCheckedAnswer
-													showFeedback
-													correctAnswer={question.correctAnswer}
-													selectedOption={answer?.selectedAnswer}
-													onSelect={() => {}}
-												/>
-											{:else if question.explanation}
-												<RichText
-													text={question.explanation}
-													blocks
-													class="text-sm leading-6 text-foreground/90"
-												/>
-											{/if}
-										</Collapsible.Content>
-									</Collapsible.Root>
-								{/if}
-							{/each}
-						</div>
-					</div>
-				{/if}
-
-				<div class="grid grid-cols-3 py-4">
-					<div class="space-y-1 px-3">
-						<p class="text-xl font-semibold text-emerald-600 dark:text-emerald-400">
-							{exam.correctCount}
-						</p>
-						<p class="text-xs text-muted-foreground">Correct</p>
-					</div>
-					<div class="space-y-1 px-3">
-						<p class="text-xl font-semibold text-red-600 dark:text-red-400">
-							{exam.incorrectCount}
-						</p>
-						<p class="text-xs text-muted-foreground">Incorrect</p>
-					</div>
-					<div class="space-y-1 px-3">
-						<p class="text-xl font-semibold text-muted-foreground">{exam.unansweredCount}</p>
-						<p class="text-xs text-muted-foreground">Unanswered</p>
-					</div>
-				</div>
-
-				{#if persistHistory}
-					{#if historyStatus === 'saving'}
-						<p class="text-sm text-muted-foreground" role="status">Saving to your history…</p>
-					{:else if historyStatus === 'saved'}
-						<p class="text-sm text-emerald-600 dark:text-emerald-400" role="status">
-							Saved to history
-						</p>
-					{:else if historyStatus === 'error'}
-						<div class="space-y-2" role="alert">
-							<p class="text-sm text-destructive">{historyError}</p>
-							<Button
-								variant="outline"
-								size="sm"
-								onclick={() => {
-									if (!lastSnapshot) return;
-									if (page.data.userId) void persistQuizHistory(lastSnapshot);
-									else saveAnonymousRun(lastSnapshot);
-								}}
-							>
-								Retry save
-							</Button>
-						</div>
-					{/if}
-				{/if}
-
-				{#if showSignupPrompt}
-					<div class="rounded-xl border border-primary/20 bg-primary/5 px-4 py-3" role="status">
-						<p class="text-sm text-muted-foreground">Sign up to save your progress.</p>
-					</div>
-				{/if}
-
-				{#if !persistHistory && historyError}
-					<p class="text-sm text-destructive" role="alert">{historyError}</p>
-				{/if}
-
-				<div class="flex flex-wrap justify-center gap-2">
+	<QuestionShell label="Quiz results" controls={setupControls} header={statusHeader} shadow={cardShadow}>
+		<div class="m-auto w-full max-w-lg space-y-6 text-center motion-safe:animate-[question-fade-in_200ms_ease-out_both]">
+			<div class="space-y-3">
+				<h2 class="flex items-center justify-center gap-2 text-lg font-semibold">
 					{#if followUpRecap}
-						<Button class="w-full sm:w-auto" onclick={() => startPracticeUnitFromRecap()}
-							>Practice this unit</Button
-						>
+						Follow-up complete
+					{:else if exam.correctCount === exam.requestedCount}
+						<TrophyIcon class="size-5 text-amber-500" aria-hidden="true" />
+						Perfect score!
 					{:else}
-						<Button class="w-full sm:w-auto" onclick={() => void startQuiz()}
-							>Try another quiz</Button
-						>
+						Quiz complete
 					{/if}
-					{#if showFixMyMistakes}
-						<Button
-							variant="secondary"
-							class="w-full sm:w-auto"
-							onclick={() => startFixMyMistakes()}>Fix my mistakes</Button
-						>
-					{/if}
-					{#if showSignupPrompt}
-						<Button href={claimSignupHref} variant="outline" class="w-full sm:w-auto"
-							>Sign up to save</Button
-						>
-					{/if}
-					{#if canShareQuiz || shareUrl}
-						{@render shareMenu('w-full sm:w-auto')}
-						{#if shareStatus}
-							<p class="basis-full text-xs text-muted-foreground" role="status">{shareStatus}</p>
-						{/if}
-					{/if}
-				</div>
+				</h2>
+				<p class="font-display text-6xl font-semibold tracking-tight tabular-nums">
+					{exam.scorePercent}%
+				</p>
 			</div>
-		</Card.Content>
-	</Card.Root>
+
+			<div class="mx-auto max-w-sm space-y-4">
+				<div class="flex h-2 overflow-hidden rounded-full bg-muted" aria-hidden="true">
+					<div class="bg-emerald-500" style:flex-grow={exam.correctCount}></div>
+					<div class="bg-red-500" style:flex-grow={exam.incorrectCount}></div>
+					<div class="bg-muted-foreground/30" style:flex-grow={exam.unansweredCount}></div>
+				</div>
+				<dl class="grid grid-cols-3 divide-x text-xs text-muted-foreground sm:text-sm">
+					{#each [
+						{ label: 'Correct', count: exam.correctCount, color: 'text-emerald-600 dark:text-emerald-400' },
+						{ label: 'Incorrect', count: exam.incorrectCount, color: 'text-red-600 dark:text-red-400' },
+						{ label: 'Unanswered', count: exam.unansweredCount, color: 'text-foreground' }
+					] as stat (stat.label)}
+						<div class="flex flex-col-reverse items-center gap-1">
+							<dt>{stat.label}</dt>
+							<dd class={['text-xl font-semibold tabular-nums', stat.count && stat.color]}>
+								{stat.count}
+							</dd>
+						</div>
+					{/each}
+				</dl>
+			</div>
+
+			{#if followUpRecap && followUp}
+				<div
+					class="space-y-4 rounded-xl border border-border/70 bg-muted/30 px-4 py-4 text-left text-sm"
+				>
+					<div class="space-y-1">
+						<p class="font-medium text-foreground">Recap</p>
+						<p class="text-muted-foreground">
+							Original quiz: {followUp.originalScore}.
+							{#if followUp.missedTopics.length}
+								Missed topics: {followUp.missedTopics.join(', ')}.
+							{/if}
+						</p>
+						<p class="text-muted-foreground">
+							Follow-up: {exam.correctCount}/{exam.requestedCount} ({exam.scorePercent}%).
+						</p>
+						<p class="text-muted-foreground">
+							{followUp.matched} of {exam.requestedCount} questions matched the topics you missed; the
+							rest came from the same units.
+						</p>
+						<p class="text-muted-foreground">
+							A few correct answers is a good sign, not proof of mastery.
+						</p>
+					</div>
+					{#if followUpTopicAnalysis.improved.length}
+						<p class="text-emerald-700 dark:text-emerald-400">
+							<span class="font-medium">Improved:</span>
+							{followUpTopicAnalysis.improved.join(', ')}
+						</p>
+					{/if}
+					{#if followUpTopicAnalysis.stillNeedsPractice.length}
+						<p class="text-amber-800 dark:text-amber-300">
+							<span class="font-medium">Still needs practice:</span>
+							{followUpTopicAnalysis.stillNeedsPractice.join(', ')}
+						</p>
+					{/if}
+					<div class="space-y-2 pt-1">
+						<p class="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+							Question breakdown
+						</p>
+						{#each exam.questions as question, index (question?.questionId ?? index)}
+							{#if question}
+								{@const answer = exam.answers[index]}
+								<Collapsible.Root
+									open={recapOpenByIndex[index] ?? false}
+									onOpenChange={(open) => {
+										recapOpenByIndex = { ...recapOpenByIndex, [index]: open };
+										if (
+											open &&
+											question.choiceExplanations &&
+											!trackedExplanationQuestions.has(question)
+										) {
+											trackedExplanationQuestions.add(question);
+											capturePostHogEvent('explanation_viewed', {
+												question_id: question.questionId,
+												topic: question.topic,
+												source: question.source,
+												is_correct: answer?.isCorrect
+											});
+										}
+									}}
+								>
+									<Collapsible.Trigger
+										class="flex w-full items-center justify-between gap-2 rounded-md border border-border/60 bg-background px-3 py-2 text-left hover:bg-muted/50"
+									>
+										<span class="font-medium text-foreground">
+											Question {index + 1}
+											{#if answer?.isCorrect === true}
+												<span class="text-emerald-600 dark:text-emerald-400">· Correct</span>
+											{:else}
+												<span class="text-red-600 dark:text-red-400">· Missed</span>
+											{/if}
+										</span>
+										<ChevronDownIcon class="size-4 shrink-0 opacity-60" />
+									</Collapsible.Trigger>
+									<Collapsible.Content
+										class="space-y-2 border-x border-b border-border/60 bg-background px-3 py-3 text-left"
+									>
+										<p class="text-muted-foreground">
+											Your answer:
+											<span class="font-medium text-foreground"
+												>{answer?.selectedAnswer ?? 'Unanswered'}</span
+											>
+											· Correct:
+											<span class="font-medium text-foreground">{question.correctAnswer}</span>
+										</p>
+										{#if question.choiceExplanations}
+											<McqAnswerChoices
+												options={question.options}
+												choiceExplanations={question.choiceExplanations}
+												hasCheckedAnswer
+												showFeedback
+												correctAnswer={question.correctAnswer}
+												selectedOption={answer?.selectedAnswer}
+												onSelect={() => {}}
+											/>
+										{:else if question.explanation}
+											<RichText
+												text={question.explanation}
+												blocks
+												class="text-sm leading-6 text-foreground/90"
+											/>
+										{/if}
+									</Collapsible.Content>
+								</Collapsible.Root>
+							{/if}
+						{/each}
+					</div>
+				</div>
+			{/if}
+
+			{#if persistHistory}
+				{#if historyStatus === 'saving'}
+					<p class="text-sm text-muted-foreground" role="status">Saving to your history…</p>
+				{:else if historyStatus === 'saved'}
+					<p class="text-sm text-emerald-600 dark:text-emerald-400" role="status">
+						Saved to history
+					</p>
+				{:else if historyStatus === 'error'}
+					<div class="space-y-2" role="alert">
+						<p class="text-sm text-destructive">{historyError}</p>
+						<Button
+							variant="outline"
+							size="sm"
+							onclick={() => {
+								if (!lastSnapshot) return;
+								if (page.data.userId) void persistQuizHistory(lastSnapshot);
+								else saveAnonymousRun(lastSnapshot);
+							}}
+						>
+							Retry save
+						</Button>
+					</div>
+				{/if}
+			{/if}
+
+			{#if !persistHistory && historyError}
+				<p class="text-sm text-destructive" role="alert">{historyError}</p>
+			{/if}
+
+			{#if showSignupPrompt}
+				<p class="text-sm text-muted-foreground">
+					<a class="font-medium text-primary underline-offset-4 hover:underline" href={claimSignupHref}>Sign up</a>
+					to save your progress.
+				</p>
+			{/if}
+		</div>
+		{#snippet footer()}
+			<div class="flex flex-wrap justify-center gap-2">
+				{#if followUpRecap}
+					<Button class="w-full sm:w-auto" onclick={() => startPracticeUnitFromRecap()}
+						>Practice this unit</Button
+					>
+				{:else}
+					<Button class="w-full sm:w-auto" onclick={() => void startQuiz()}
+						>Try another quiz</Button
+					>
+				{/if}
+				{#if showFixMyMistakes}
+					<Button
+						variant="secondary"
+						class="w-full sm:w-auto"
+						onclick={() => startFixMyMistakes()}>Fix my mistakes</Button
+					>
+				{/if}
+				{#if canShareQuiz || shareUrl}
+					{@render shareMenu('w-full sm:w-auto')}
+					{#if shareStatus}
+						<p class="basis-full text-xs text-muted-foreground" role="status">{shareStatus}</p>
+					{/if}
+				{/if}
+			</div>
+		{/snippet}
+	</QuestionShell>
 {:else if exam.status === 'review'}
 	{@const reviewQuestion = exam.currentQuestion ?? exam.questions.find((question) => question)}
 	{#if reviewQuestion}
+		{#snippet compactReviewFooter()}
+			<div class="flex flex-wrap items-center justify-between gap-2">
+				<Button variant="outline" size="sm" onclick={() => exam.exitReviewTo(exam.currentIndex)}
+					>Back to questions</Button
+				>
+				<Button size="sm" disabled={!exam.canSubmit} onclick={() => void exam.submit()}
+					>Submit quiz</Button
+				>
+			</div>
+		{/snippet}
 		<FullQuestion
+			class={cardShadow && !expanded && !examSection ? 'shadow-md' : ''}
+			layout={expanded || examSection ? 'fullscreen' : 'compact'}
+			{setupControls} compactHeader={compactQuizHeader}
+			footerActions={expanded || examSection ? undefined : compactReviewFooter}
+			onExpand={() => (expanded = true)}
 			stem={presentedStemFromMcq(reviewQuestion)}
 			questionNumber={exam.currentIndex + 1}
 			totalQuestions={exam.requestedCount}
@@ -941,7 +974,7 @@
 			submitDisabled={!exam.canSubmit}
 			onGoTo={(index) => exam.exitReviewTo(index)}
 			onSubmit={() => void exam.submit()}
-			onClose={requestExit}
+			onClose={examSection ? requestExit : () => (expanded = false)}
 		/>
 	{/if}
 {:else if exam.currentQuestion}
@@ -959,21 +992,6 @@
 		</div>
 	{/if}
 
-	{#snippet compactQuizHeader()}
-		{#if setupControls}
-			<div class="mb-4">{@render setupControls()}</div>
-		{/if}
-		<div class="flex flex-wrap items-center justify-between gap-2">
-			<span class="text-sm font-medium">{quizTitle}</span>
-			<div class="flex items-center gap-3">
-				{#if showTimer || exam.remainingMs != null}
-					{@const seconds = Math.max(0, Math.floor((exam.remainingMs ?? exam.elapsedMs) / 1000))}
-					<span class="text-sm font-semibold tabular-nums">{String(Math.floor(seconds / 60)).padStart(2, '0')}:{String(seconds % 60).padStart(2, '0')}</span>
-				{/if}
-				<Button variant="ghost" size="sm" onclick={requestExit}>Leave quiz</Button>
-			</div>
-		</div>
-	{/snippet}
 	{#snippet compactQuizFooter()}
 		<div class="flex flex-wrap items-center justify-between gap-2">
 			<Button variant="ghost" size="sm" onclick={() => exam.enterReview()} disabled={!exam.canFinish}>Review answers</Button>
@@ -1000,7 +1018,7 @@
 	<FullQuestion
 		class={cardShadow && !expanded && !examSection ? 'shadow-md' : ''}
 		layout={expanded || examSection ? 'fullscreen' : 'compact'}
-		compactHeader={expanded || examSection ? undefined : compactQuizHeader}
+		{setupControls} compactHeader={compactQuizHeader}
 		footerActions={expanded || examSection ? undefined : compactQuizFooter}
 		onExpand={() => (expanded = true)}
 		stem={presentedStemFromMcq(exam.currentQuestion)}
