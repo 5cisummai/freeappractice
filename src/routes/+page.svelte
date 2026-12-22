@@ -11,7 +11,7 @@
 	import BottomCtaSection from '#lib/components/marketing/bottom-cta-section.svelte';
 	import HomeSectionDivider from '#lib/components/marketing/home-section-divider.svelte';
 	import UnlimitedSection from '#lib/components/marketing/unlimited-section.svelte';
-	import PipSection from '#lib/components/marketing/pip-section.svelte';
+	import DickieSection from '#lib/components/marketing/dickie-section.svelte';
 	import SubjectIconStack from '#lib/components/marketing/subject-icon-stack.svelte';
 	import PublicShell from '#lib/components/layout/public-shell.svelte';
 
@@ -57,10 +57,10 @@
 				'Practice across the units covered in your course, review the explanations for questions you miss, and revisit those topics as your exam approaches.'
 		},
 		{
-			id: 'what-is-pip',
-			question: 'What is Pip?',
+			id: 'what-is-dickie',
+			question: 'What is Dickie?',
 			answer:
-				'Pip is your free study partner after you create an account and confirm you are 13 or older. It can help with study plans, personalized lessons, and remembering how you learn. AP practice and question tutoring stay free for everyone.'
+				'Dickie is your free study partner after you create an account and confirm you are 13 or older. It can help with study plans, personalized lessons, and remembering how you learn. AP practice and question tutoring stay free for everyone.'
 		}
 	];
 	const homeFaqJsonLd = JSON.stringify({
@@ -366,7 +366,7 @@
 				<div>
 					<HomeSectionDivider />
 					<div class="mx-auto w-full max-w-7xl px-5 py-20 sm:px-8 lg:px-10 lg:py-24">
-						<PipSection />
+						<DickieSection />
 					</div>
 				</div>
 			{/if}

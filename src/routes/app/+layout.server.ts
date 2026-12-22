@@ -4,7 +4,7 @@ import { redirect } from '@sveltejs/kit';
 import type { LayoutServerLoad } from './$types';
 import { APP_LAYOUT_DEPENDENCY } from '#lib/client/invalidate-data.js';
 import { isAdminUser } from '#lib/auth/admin.server.js';
-import { getTutorProfileViewForRequest } from '#lib/agent/access.server.js';
+import { getPlanAccessForRequest, getTutorProfileViewForRequest } from '#lib/agent/access.server.js';
 import {
 	ONBOARDING_COOKIE_NAME,
 	ONBOARDING_PENDING_COOKIE_OPTIONS,
@@ -46,13 +46,15 @@ export const load: LayoutServerLoad = async ({ cookies, depends, locals, url }) 
 	};
 
 	async function loadSettings() {
-		const [profile, publicProfile] = await Promise.all([
+		const [profile, publicProfile, access] = await Promise.all([
 			getTutorProfileViewForRequest(locals, userId),
-			getProfileSettings(userId)
+			getProfileSettings(userId),
+			getPlanAccessForRequest(locals, userId)
 		]);
 		return {
 			...(await getUserSettings(userId, profile)),
 			publicProfile,
+			hasSuper: access.plan === 'super',
 			defaultPracticeMode: cookies.get('practice_default_mode') === 'frq' ? 'frq' : 'mcq',
 			showQuizTimer: cookies.get('practice_hide_quiz_timer') !== '1',
 			defaultQuizCount: Math.max(1, Math.min(50, Number(cookies.get('practice_quiz_count')) || 10)),

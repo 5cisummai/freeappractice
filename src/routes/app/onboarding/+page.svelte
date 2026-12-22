@@ -7,7 +7,7 @@
 	import CalendarCheckIcon from '@tabler/icons-svelte/icons/calendar-check';
 	import CheckIcon from '@tabler/icons-svelte/icons/check-filled';
 	import ChevronRightIcon from '@tabler/icons-svelte/icons/chevron-right';
-	import PipIcon from '@tabler/icons-svelte/icons/ghost-2-filled';
+	import DickieIcon from '@tabler/icons-svelte/icons/ghost-2-filled';
 	import SearchIcon from '@tabler/icons-svelte/icons/search';
 	import TargetIcon from '@tabler/icons-svelte/icons/target';
 	import TrendingUpIcon from '@tabler/icons-svelte/icons/trending-up';
@@ -276,7 +276,7 @@
 								class="font-display text-3xl leading-tight font-semibold tracking-tight text-balance sm:text-4xl"
 							>
 								{#if currentStep === 'welcome'}
-									<PipIcon
+									<DickieIcon
 										class="mr-1 inline-block size-8 -rotate-12 align-middle text-primary sm:size-10"
 										aria-hidden="true"
 									/>

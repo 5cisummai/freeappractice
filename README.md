@@ -138,9 +138,9 @@ Commonly needed for full functionality:
 | `GITHUB_BUG_REPORT_TOKEN`                                                      | GitHub Issues API for in-app bug reports                                                          |
 | `CRON_SECRET`                                                                  | Secures Vercel cron routes (`Authorization: Bearer …`); required in production for scheduled jobs |
 
-### Pip personalization configuration
+### Dickie personalization configuration
 
-Pip, tutor memory, and saved study plans are available to signed-in students aged 13 or older.
+Dickie, tutor memory, and saved study plans are available to signed-in students aged 13 or older.
 Configure `DATABASE_URL`, `AI_GATEWAY_API_KEY` (or OIDC), `KV_REST_API_URL`, `KV_REST_API_TOKEN`, and
 `REDIS_IDENTIFIER_SECRET` in Vercel. Enable the pgvector extension and apply the Drizzle migrations to
 each Neon database before enabling memory.
@@ -155,7 +155,7 @@ Upstash-compatible Serverless Redis HTTP proxy in front of a local Redis server 
 
 Pool fill targets, leases, and daily LLM budget are coded in `src/lib/question-bank/pool-constants.ts` (not env). See `docs/question-pool-runbook.md`.
 
-Pip is offline. Existing conversations, audit records, and image metadata remain in Neon.
+Dickie is offline. Existing conversations, audit records, and image metadata remain in Neon.
 Keep private Blob storage connected for account deletion and orphaned attachment cleanup.
 
 ### AI Gateway

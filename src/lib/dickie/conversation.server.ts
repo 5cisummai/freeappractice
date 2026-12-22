@@ -8,6 +8,7 @@ import {
 import type { Proposal } from './tools.server.js';
 import type { Checkpoint } from './compaction.js';
 
+// Stored thread ids and surface keep the legacy 'pip' value.
 const threadId = (userId: string) => 'pip:' + userId;
 const owned = (userId: string) =>
 	and(eq(threads.id, threadId(userId)), eq(threads.userId, userId), eq(threads.surface, 'pip'));
@@ -38,7 +39,7 @@ export async function beginTurn(userId: string, clientId: string) {
 	const id = threadId(userId);
 	await db
 		.insert(threads)
-		.values({ id, userId, title: 'Pip', surface: 'pip' })
+		.values({ id, userId, title: 'Dickie', surface: 'pip' })
 		.onConflictDoNothing();
 	const token = randomUUID();
 	const [row] = await db
@@ -101,9 +102,23 @@ export async function beginTurn(userId: string, clientId: string) {
  (${randomUUID()},${position + 1}::int,'user',${input},${clientId}),
  (${assistantId},${position + 2}::int,'assistant',${answer},null)
  ) as m(id,pos,role,content,client_id) returning id`);
-			if (result.rows.length !== 2) throw new Error('Pip turn lease lost');
+			if (result.rows.length !== 2) throw new Error('Dickie turn lease lost');
 		}
 	};
+}
+
+// Messages cascade with the thread. Refuse while a turn holds the lease.
+export async function clearConversation(userId: string) {
+	const rows = await getNeonDatabase()
+		.delete(threads)
+		.where(
+			and(
+				owned(userId),
+				sql`coalesce((${threads.context}->>'expires')::timestamptz, '-infinity') < now()`
+			)
+		)
+		.returning({ id: threads.id });
+	return rows.length > 0;
 }
 
 export async function searchHistory(userId: string, query: string) {

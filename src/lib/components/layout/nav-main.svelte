@@ -7,12 +7,12 @@
 	import BookOpenIconComponent from '@tabler/icons-svelte/icons/book-filled';
 	import BarChart3IconComponent from '@tabler/icons-svelte/icons/chart-pie-filled';
 	import CalendarIconComponent from '@tabler/icons-svelte/icons/calendar-week-filled';
-	import PipIcon from '@tabler/icons-svelte/icons/ghost-2-filled';
+	import DickieIcon from '@tabler/icons-svelte/icons/ghost-2-filled';
 	import ShieldIconComponent from '@tabler/icons-svelte/icons/shield-filled';
 	import type { Component } from 'svelte';
 
 	type NavHref =
-		| '/app/pip'
+		| '/app/dickie'
 		| '/app'
 		| '/app/practice'
 		| '/app/lessons'
@@ -43,7 +43,11 @@
 	const overviewItems = $derived.by(() => {
 		const items: NavItem[] = [{ href: '/app', label: 'Home', icon: HomeIcon }];
 		if (assistantFeaturesEnabled)
-			items.push({ href: '/app/pip', label: 'Pip', icon: PipIcon as unknown as Component });
+			items.push({
+				href: '/app/dickie',
+				label: 'Dickie',
+				icon: DickieIcon as unknown as Component
+			});
 		return items;
 	});
 

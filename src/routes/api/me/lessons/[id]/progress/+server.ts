@@ -38,10 +38,10 @@ export const PUT = withAuthedHandler(
 			return Response.json({ error: 'Invalid progress payload' }, { status: 400 });
 		}
 
-		const pipAccess = await authorizeFeatureRequest(event, userId, 'pip');
+		const dickieAccess = await authorizeFeatureRequest(event, userId, 'dickie');
 		try {
 			const lesson = await saveProgress(userId, id, parsed.data, {
-				canLoadPip: pipAccess.allowed
+				canLoadDickie: dickieAccess.allowed
 			});
 			return Response.json({ lesson });
 		} catch (error) {

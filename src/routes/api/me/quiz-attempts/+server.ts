@@ -1,4 +1,4 @@
-import { checkPractice } from '#lib/pip/proactive.server.js';
+import { checkPractice } from '#lib/dickie/proactive.server.js';
 import { withAuthedHandler } from '#lib/auth/route-helpers.server.js';
 import { persistQuizAttempt } from '#lib/users/quiz-history.server.js';
 

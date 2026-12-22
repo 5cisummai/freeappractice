@@ -25,7 +25,7 @@ const profile = {
 	ageConfirmedAt: '2026-08-04T00:00:00.000Z'
 };
 
-describe.each(['studyPlans', 'pip'] as const)('authorizeFeatureRequest for %s', (feature) => {
+describe.each(['studyPlans', 'dickie'] as const)('authorizeFeatureRequest for %s', (feature) => {
 	beforeEach(() => {
 		vi.clearAllMocks();
 		mocks.getTutorProfileView.mockResolvedValue(profile);
@@ -93,10 +93,10 @@ describe.each(['studyPlans', 'pip'] as const)('authorizeFeatureRequest for %s', 
 });
 
 describe.each([
-	['free', 'pip', false],
+	['free', 'dickie', false],
 	['free', 'studyPlans', false],
 	['free', 'memory', false],
-	['super', 'pip', true],
+	['super', 'dickie', true],
 	['super', 'studyPlans', true],
 	['super', 'memory', true]
 ] as const satisfies ReadonlyArray<readonly [Plan, Capability, boolean]>)(

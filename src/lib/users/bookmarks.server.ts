@@ -50,7 +50,7 @@ export async function toggleBookmark(userId: string, questionId: string): Promis
 			RETURNING ${bookmarks.questionId}
 		),
 		added AS (
-			INSERT INTO ${bookmarks} (${bookmarks.userId}, ${bookmarks.questionId})
+			INSERT INTO ${bookmarks} (user_id, question_id)
 			SELECT ${userId}, ${questionId}
 			WHERE NOT EXISTS (SELECT 1 FROM existing)
 			ON CONFLICT (user_id, question_id) DO NOTHING

@@ -6,7 +6,7 @@ describe('account surface routing', () => {
 		expect(isAccountSurface('/app')).toBe(true);
 		expect(isAccountSurface('/app/settings')).toBe(true);
 		expect(isAccountSurface('/api/me/history')).toBe(true);
-		expect(isAccountSurface('/api/pip')).toBe(true);
+		expect(isAccountSurface('/api/dickie')).toBe(true);
 		expect(isAccountSurface('/api/me/tutor-profile')).toBe(true);
 		expect(isAccountSurface('/api/question/frq')).toBe(true);
 		expect(isAccountSurface('/api/question/feedback')).toBe(true);

@@ -1,25 +1,29 @@
 import { withAuthedHandler } from '#lib/auth/route-helpers.server.js';
-import { authorizeFeatureRequest } from '#lib/agent/access.server.js';
+import { authorizeFeatureRequest, getPlanAccessForRequest } from '#lib/agent/access.server.js';
 import { listLessons } from '#lib/lessons/store.server.js';
 
 /**
- * List published handcrafted lessons plus this user's Pip lessons when Super pip is available.
+ * List published handcrafted lessons plus this user's Dickie lessons when Super dickie is available.
  */
 export const GET = withAuthedHandler(
 	async (event, userId) => {
 		const course = event.url.searchParams.get('course')?.trim() || undefined;
-		const pipAccess = await authorizeFeatureRequest(event, userId, 'pip');
+		const [dickieAccess, access] = await Promise.all([
+			authorizeFeatureRequest(event, userId, 'dickie'),
+			getPlanAccessForRequest(event.locals, userId)
+		]);
 		const lessons = await listLessons(userId, {
 			course,
-			canLoadPip: pipAccess.allowed
+			canLoadDickie: dickieAccess.allowed
 		});
 		return Response.json({
 			lessons,
-			pip: {
-				allowed: pipAccess.allowed,
-				...(pipAccess.allowed
+			dickie: {
+				allowed: dickieAccess.allowed,
+				hasSuper: access.plan === 'super',
+				...(dickieAccess.allowed
 					? {}
-					: { code: pipAccess.code, message: pipAccess.message })
+					: { code: dickieAccess.code, message: dickieAccess.message })
 			}
 		});
 	},

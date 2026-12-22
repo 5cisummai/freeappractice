@@ -1,4 +1,5 @@
 <script lang="ts">
+	import SuperRequired from '#lib/components/app/super-required.svelte';
 	import { enhance } from '$app/forms';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
@@ -68,15 +69,15 @@
 </svelte:head>
 
 <PageShell title="Study plan" description="Your weekly study schedule.">
-	{#if !data.canView}
+	{#if !data.canView && data.accessCode === 'plan_required'}
+		<SuperRequired feature="plan" />
+	{:else if !data.canView}
 		<Card.Root class="w-full max-w-2xl">
 			<Card.Header>
 				<Card.Title>
 					{data.accessCode === 'age_required'
 						? 'Confirm your age'
-						: data.accessCode === 'plan_required'
-							? 'Study plans are part of Super'
-							: 'Study plans are unavailable'}
+						: 'Study plans are unavailable'}
 				</Card.Title>
 				<Card.Description>{data.accessMessage}</Card.Description>
 			</Card.Header>

@@ -67,7 +67,7 @@ Super access is evaluated per user and capability.
 
 ## Tutor and Super
 
-Tutor provides question-specific help. Pip is offline. Its conversation store, audit records, and attachment metadata remain available for reconnection. Existing study plans still support task completion.
+Tutor provides question-specific help. Dickie is offline. Its conversation store, audit records, and attachment metadata remain available for reconnection. Existing study plans still support task completion.
 
 
 AI calls use the shared [gateway credential helper](../src/lib/server/gateway-credentials.server.ts), with model selection owned by the relevant domain modules. Access checks combine feature flags, account preferences, age confirmation, plan capabilities, and usage controls.

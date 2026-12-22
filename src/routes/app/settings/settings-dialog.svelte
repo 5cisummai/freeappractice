@@ -77,11 +77,11 @@
 			keywords: 'analytics tracking'
 		},
 		{
-			id: 'pip',
+			id: 'dickie',
 			group: 'Account',
-			label: 'Pip',
+			label: 'Dickie',
 			icon: SparklesIcon,
-			keywords: 'pip teaching style tutor memory personalization'
+			keywords: 'dickie teaching style tutor memory personalization'
 		},
 		{
 			id: 'practice',
@@ -149,7 +149,7 @@
 	let deletePassword = $state('');
 	let signOutPending = $state(false);
 	let teachingStyle = $state(untrack(() => data.profile.teachingStyle));
-	let pipProfileBusy = $state(false);
+	let dickieProfileBusy = $state(false);
 
 	const TEACHING_STYLE_LABELS: Record<TutorTeachingStyle, string> = {
 		socratic: 'Ask questions first',
@@ -166,7 +166,7 @@
 
 	function initialSection(hash: string): string {
 		if (hash === 'danger') return 'account';
-		if (hash === 'tutor-memory' || hash === 'super') return 'pip';
+		if (hash === 'tutor-memory' || hash === 'super' || hash === 'pip') return 'dickie';
 		if (sections.some((section) => section.id === hash)) {
 			return hash;
 		}
@@ -238,7 +238,7 @@
 		}
 	}
 
-	async function patchPipProfile(patch: {
+	async function patchDickieProfile(patch: {
 		teachingStyle?: TutorTeachingStyle;
 		memoryEnabled?: boolean;
 	}) {
@@ -248,46 +248,46 @@
 		});
 		const result = await readJsonOrNull<{ error?: string }>(response);
 		if (!response.ok) {
-			throw new Error(getResponseMessage(result, 'Could not update Pip settings.'));
+			throw new Error(getResponseMessage(result, 'Could not update Dickie settings.'));
 		}
 	}
 
 	async function saveTeachingStyle(value: string) {
 		if (value !== 'socratic' && value !== 'concise' && value !== 'step_by_step') return;
-		if (pipProfileBusy || value === teachingStyle) return;
+		if (dickieProfileBusy || value === teachingStyle) return;
 		const previous = teachingStyle;
 		teachingStyle = value;
-		pipProfileBusy = true;
+		dickieProfileBusy = true;
 		try {
-			await patchPipProfile({ teachingStyle: value });
+			await patchDickieProfile({ teachingStyle: value });
 			toast.success('Teaching style updated.');
 			await invalidateAuthenticatedShell();
 		} catch (error) {
 			teachingStyle = previous;
 			toast.error(error instanceof Error ? error.message : 'Could not update teaching style.');
 		} finally {
-			pipProfileBusy = false;
+			dickieProfileBusy = false;
 		}
 	}
 
 	async function setMemoryEnabled(enabled: boolean) {
-		if (pipProfileBusy || enabled === data.profile.memoryEnabled) return;
-		pipProfileBusy = true;
+		if (dickieProfileBusy || enabled === data.profile.memoryEnabled) return;
+		dickieProfileBusy = true;
 		try {
 			if (enabled && !data.profile.memoryDisclosureSeenAt) {
 				const ackResponse = await apiFetch('/api/me/tutor-memories', { method: 'POST' });
 				const ackResult = await readJsonOrNull<{ error?: string }>(ackResponse);
 				if (!ackResponse.ok) {
-					throw new Error(getResponseMessage(ackResult, 'Could not enable Pip memory.'));
+					throw new Error(getResponseMessage(ackResult, 'Could not enable Dickie memory.'));
 				}
 			}
-			await patchPipProfile({ memoryEnabled: enabled });
-			toast.success(enabled ? 'Pip memory enabled.' : 'Pip memory paused.');
+			await patchDickieProfile({ memoryEnabled: enabled });
+			toast.success(enabled ? 'Dickie memory enabled.' : 'Dickie memory paused.');
 			await invalidateAuthenticatedShell();
 		} catch (error) {
-			toast.error(error instanceof Error ? error.message : 'Could not update Pip memory.');
+			toast.error(error instanceof Error ? error.message : 'Could not update Dickie memory.');
 		} finally {
-			pipProfileBusy = false;
+			dickieProfileBusy = false;
 		}
 	}
 </script>
@@ -333,6 +333,9 @@
 											onclick={() => handleSectionChange(id)}
 										>
 											<Icon aria-hidden="true" />{label}
+											{#if id === 'dickie' && !data.hasSuper}
+												<span class="ml-auto text-xs text-muted-foreground">Super</span>
+											{/if}
 										</Sidebar.MenuButton>
 									</Sidebar.MenuItem>
 								{/each}
@@ -607,16 +610,22 @@
 
 					<SettingsSection
 						level="page"
-						id="pip"
-						headingId="settings-pip"
-						title="Pip"
-						description="How Pip teaches and what it remembers."
-						hidden={activeSection !== 'pip'}
+						id="dickie"
+						headingId="settings-dickie"
+						title="Dickie"
+						description={data.hasSuper
+							? 'How Dickie teaches and what it remembers.'
+							: 'Super unlocks Dickie’s teaching style and memory settings.'}
+						hidden={activeSection !== 'dickie'}
 					>
-						<SettingsSection title="Guidance">
+						<SettingsSection
+							title="Guidance"
+							inert={!data.hasSuper}
+							class={data.hasSuper ? '' : 'opacity-50 grayscale'}
+						>
 							<SettingsItem
 								title="Teaching style"
-								description="Choose how Pip explains concepts and guides your practice."
+								description="Choose how Dickie explains concepts and guides your practice."
 							>
 								<Select.Root
 									type="single"
@@ -628,7 +637,7 @@
 									<Select.Trigger
 										aria-label="Teaching style"
 										class="min-w-44"
-										disabled={pipProfileBusy}
+										disabled={dickieProfileBusy}
 									>
 										{TEACHING_STYLE_LABELS[teachingStyle]}
 									</Select.Trigger>
@@ -652,16 +661,20 @@
 							</SettingsItem>
 						</SettingsSection>
 
-						<SettingsSection title="Memory">
+						<SettingsSection
+							title="Memory"
+							inert={!data.hasSuper}
+							class={data.hasSuper ? '' : 'opacity-50 grayscale'}
+						>
 							<SettingsItem
 								title="Remember learning context"
-								description="Let Pip keep useful preferences and recurring misconceptions between sessions."
-								controlId="pip-memory-toggle"
+								description="Let Dickie keep useful preferences and recurring misconceptions between sessions."
+								controlId="dickie-memory-toggle"
 							>
 								<Switch
-									id="pip-memory-toggle"
+									id="dickie-memory-toggle"
 									checked={data.profile.memoryEnabled}
-									disabled={pipProfileBusy}
+									disabled={dickieProfileBusy}
 									onCheckedChange={(checked) => {
 										void setMemoryEnabled(checked);
 									}}
@@ -669,7 +682,7 @@
 							</SettingsItem>
 							<SettingsItem
 								title="Saved memories"
-								description="Review what Pip currently stores for you."
+								description="Review what Dickie currently stores for you."
 							>
 								<Button
 									type="button"

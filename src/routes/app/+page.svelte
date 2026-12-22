@@ -3,7 +3,7 @@
 	import { Item } from '#lib/components/ui/item/index.js';
 	import { resolve } from '$app/paths';
 	import ArrowRightIcon from '@tabler/icons-svelte/icons/arrow-right';
-	import PipIcon from '@tabler/icons-svelte/icons/ghost-2-filled';
+	import DickieIcon from '@tabler/icons-svelte/icons/ghost-2-filled';
 	import { Progress } from '#lib/components/ui/progress/index.js';
 	import ChevronRightIcon from '@tabler/icons-svelte/icons/chevron-right';
 	import ClockIcon from '@tabler/icons-svelte/icons/clock';
@@ -316,9 +316,9 @@
 		</section>
 	{/if}
 	{#if data.assistantFeaturesEnabled}
-		<Item variant="muted" href={resolve('app/pip')} class="font-medium">
-			<PipIcon class="size-5 shrink-0 text-primary" aria-hidden="true" />
-			Ask Pip what to study next
+		<Item variant="muted" href={resolve('app/dickie')} class="font-medium">
+			<DickieIcon class="size-5 shrink-0 text-primary" aria-hidden="true" />
+			Ask Dickie what to study next
 			<ArrowRightIcon class="ml-auto size-4 shrink-0" aria-hidden="true" />
 		</Item>
 	{/if}

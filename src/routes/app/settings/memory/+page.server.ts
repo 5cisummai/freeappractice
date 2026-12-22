@@ -1,3 +1,4 @@
+import { authorizeFeatureRequest, getPlanAccessForRequest } from '#lib/agent/access.server.js';
 import type { PageServerLoad } from './$types';
 import {
 	getTutorMemoryPublicId,
@@ -7,6 +8,11 @@ import {
 
 export const load: PageServerLoad = async ({ locals }) => {
 	const userId = locals.userId!;
+	const access = await authorizeFeatureRequest({ locals }, userId, 'memory');
+	if (!access.allowed) {
+		const { plan } = await getPlanAccessForRequest(locals, userId);
+		return { accessCode: plan === 'free' ? 'plan_required' : access.code, memories: [] };
+	}
 	const memoryAvailable = isTutorMemoryConfigured();
 
 	try {

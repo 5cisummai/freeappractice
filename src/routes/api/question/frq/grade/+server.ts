@@ -1,4 +1,4 @@
-import { checkPractice } from '#lib/pip/proactive.server.js';
+import { checkPractice } from '#lib/dickie/proactive.server.js';
 import type { RequestHandler } from './$types';
 import { withAuthedHandler } from '#lib/auth/route-helpers.server.js';
 import { FrqAttemptInProgressError, gradeFrqAttempt } from '#lib/grading/frq/attempts.server.js';

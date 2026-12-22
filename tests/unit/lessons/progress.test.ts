@@ -51,7 +51,7 @@ it('resumes on the next step and reveals feedback only after submitting the chec
 	};
 	vi.mocked(getNeonDatabase).mockReturnValue(db as unknown as ReturnType<typeof getNeonDatabase>);
 	const update = (payload: Parameters<typeof saveProgress>[2]) =>
-		saveProgress('student', 'example', payload, { canLoadPip: false });
+		saveProgress('student', 'example', payload, { canLoadDickie: false });
 	const next = await update({ completeBlockId: 'intro', currentBlockId: 'check' });
 	expect(next.progress.currentBlockId).toBe('check');
 	expect(next.document.blocks[1]).not.toHaveProperty('answer');

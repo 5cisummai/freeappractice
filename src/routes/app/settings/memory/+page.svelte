@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import SuperRequired from '#lib/components/app/super-required.svelte';
 	import PageShell from '#lib/components/layout/page-shell.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
@@ -28,11 +29,13 @@
 	description="Review the learning memories currently stored for your Tutor."
 >
 	<div class="space-y-5">
-		<Button href={resolve('app?settings=pip')} variant="outline" size="sm"
-			>Back to settings</Button
-		>
+		<Button href={resolve('app?settings=dickie')} variant="outline" size="sm">Back to settings</Button>
 
-		{#if data.loadError}
+		{#if data.accessCode === 'plan_required'}
+			<SuperRequired feature="memory" />
+		{:else if data.accessCode === 'age_required'}
+			<Button href={resolve('app/confirm-age')}>Confirm age to view memories</Button>
+		{:else if data.loadError}
 			<Card.Root class="border-border/70 shadow-sm">
 				<Card.Content class="p-5 text-sm text-muted-foreground" role="status">
 					Your memories could not be loaded right now. Please try again later.

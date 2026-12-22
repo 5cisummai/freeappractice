@@ -141,6 +141,7 @@ export const lessonDocumentSchema = z
 
 export type LessonDocument = z.infer<typeof lessonDocumentSchema>;
 
+// 'pip' is the stored value (DB check constraint) for Dickie-authored lessons.
 export type LessonSource = 'handcrafted' | 'pip';
 
 export type StudentLessonBlock =

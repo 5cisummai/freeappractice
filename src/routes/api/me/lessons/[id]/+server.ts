@@ -1,5 +1,5 @@
 import { withAuthedHandler } from '#lib/auth/route-helpers.server.js';
-import { authorizeFeatureRequest } from '#lib/agent/access.server.js';
+import { authorizeFeatureRequest, getPlanAccessForRequest } from '#lib/agent/access.server.js';
 import {
 	getLessonForUser,
 	LessonAccessError,
@@ -12,10 +12,10 @@ export const GET = withAuthedHandler(
 		const id = event.params.id;
 		if (!id) return Response.json({ error: 'Lesson id required' }, { status: 400 });
 
-		const pipAccess = await authorizeFeatureRequest(event, userId, 'pip');
+		const dickieAccess = await authorizeFeatureRequest(event, userId, 'dickie');
 		try {
 			const lesson = await getLessonForUser(userId, id, {
-				canLoadPip: pipAccess.allowed
+				canLoadDickie: dickieAccess.allowed
 			});
 			return Response.json({ lesson });
 		} catch (error) {
@@ -23,6 +23,10 @@ export const GET = withAuthedHandler(
 				return Response.json({ error: error.message }, { status: 404 });
 			}
 			if (error instanceof LessonAccessError) {
+				const access = await getPlanAccessForRequest(event.locals, userId);
+				if (access.plan === 'free') {
+					return Response.json({ error: error.message, code: 'plan_required' }, { status: 403 });
+				}
 				return Response.json({ error: error.message }, { status: 403 });
 			}
 			throw error;

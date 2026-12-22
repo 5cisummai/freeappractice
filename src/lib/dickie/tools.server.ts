@@ -14,7 +14,7 @@ import {
 } from '#lib/agent/memory/service.server.js';
 import type { TutorProfileView } from '#lib/agent/personalization/types.js';
 import { isCheckpointBlock, lessonDocumentSchema } from '#lib/lessons/schema.js';
-import { savePipLesson } from '#lib/lessons/store.server.js';
+import { saveDickieLesson } from '#lib/lessons/store.server.js';
 import { searchHistory } from './conversation.server.js';
 import { recentActivity } from './context.server.js';
 
@@ -67,7 +67,7 @@ export async function applyProposal(userId: string, id: string, proposal: Propos
 		return;
 	}
 	if (proposal.kind === 'lesson') {
-		await savePipLesson(userId, id, proposal.lesson);
+		await saveDickieLesson(userId, id, proposal.lesson);
 		return;
 	}
 	const change = proposal.change;
@@ -78,7 +78,7 @@ export async function applyProposal(userId: string, id: string, proposal: Propos
 	await saveTutorNote(userId, change.text, target);
 }
 
-export function pipTools(userId: string, profile: TutorProfileView) {
+export function dickieTools(userId: string, profile: TutorProfileView) {
 	let proposal: Proposal | undefined;
 	let practice: { questionId: string; correctAnswer: string; explanation: string } | undefined;
 	const propose = (value: Proposal) => {
@@ -100,7 +100,7 @@ export function pipTools(userId: string, profile: TutorProfileView) {
 			execute: ({ course }) => recentActivity(userId, course)
 		}),
 		searchHistory: tool({
-			description: 'Search older messages in this student’s Pip timeline by literal phrase.',
+			description: 'Search older messages in this student’s Dickie timeline by literal phrase.',
 			inputSchema: z.object({ query: z.string().trim().min(2).max(120) }),
 			execute: ({ query }) => searchHistory(userId, query)
 		}),

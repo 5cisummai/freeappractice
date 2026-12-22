@@ -1,7 +1,7 @@
 <script lang="ts">
 	import FeatureOverlay from './feature-overlay.svelte';
 	import SectionIntro from './section-intro.svelte';
-	import PipIcon from '@tabler/icons-svelte/icons/ghost-2-filled';
+	import DickieIcon from '@tabler/icons-svelte/icons/ghost-2-filled';
 	import Calendar from '@tabler/icons-svelte/icons/calendar-event';
 	import { demoSequence } from './demo-sequence.js';
 
@@ -19,9 +19,10 @@
 		id="super-section-heading"
 		descriptionClass="text-base leading-7 text-pretty text-muted-foreground sm:text-lg"
 	>
-		{#snippet title()}Meet Pip, your AI study partner{/snippet}
+		{#snippet title()}Meet Dickie, your AI study partner{/snippet}
 		{#snippet description()}<p>
-				Pick up where you left off. Pip uses your practice results to suggest what to review next.
+				Pick up where you left off. Dickie uses your practice results to suggest what to review
+				next.
 			</p>{/snippet}
 	</SectionIntro>
 	<div class="mt-8 grid gap-4 md:grid-cols-5 lg:gap-5">
@@ -35,7 +36,7 @@
 			></div>
 			<FeatureOverlay
 				title="Personal study plans"
-				description="Tell Pip how much time you have. Review the suggested tasks before adding them to your plan."
+				description="Tell Dickie how much time you have. Review the suggested tasks before adding them to your plan."
 			/>
 			<div class="mx-auto w-full max-w-2xl rounded-xl border bg-card p-4 sm:p-8">
 				<p
@@ -44,7 +45,7 @@
 					I have 20 minutes before class. What should I review?
 				</p>
 				<div class="mt-6 flex items-center gap-2 font-semibold">
-					<PipIcon class="size-7 text-primary" /> Pip
+					<DickieIcon class="size-7 text-primary" /> Dickie
 				</div>
 				<p
 					class="mt-2 leading-7 motion-safe:transition-opacity motion-safe:duration-500 {step < 1
@@ -92,14 +93,14 @@
 			/>
 			<div class="my-auto space-y-4 rounded-xl border bg-card p-4 text-sm sm:p-5">
 				<div class="flex items-start gap-3">
-					<PipIcon class="size-6 shrink-0 text-primary" />
+					<DickieIcon class="size-6 shrink-0 text-primary" />
 					<p>Back to photosynthesis. What do the light reactions supply to the Calvin cycle?</p>
 				</div>
 				<p class="ml-auto w-fit rounded-[1.25rem] bg-primary px-4 py-2 text-primary-foreground">
 					ATP and NADPH?
 				</p>
 				<div class="flex items-start gap-3">
-					<PipIcon class="size-6 shrink-0 text-primary" />
+					<DickieIcon class="size-6 shrink-0 text-primary" />
 					<p>Exactly. Which one supplies energy, and which one carries electrons?</p>
 				</div>
 			</div>
@@ -109,7 +110,7 @@
 		>
 			<FeatureOverlay
 				title="Adapts to how you learn"
-				description="Ask Pip for an analogy, a simpler explanation, or a walkthrough one step at a time."
+				description="Ask Dickie for an analogy, a simpler explanation, or a walkthrough one step at a time."
 			/>
 			<div class="my-auto space-y-4 rounded-xl border bg-card p-4 text-sm sm:p-5">
 				<p
@@ -118,7 +119,7 @@
 					Can you explain ATP synthase with an analogy?
 				</p>
 				<div class="flex items-start gap-3">
-					<PipIcon class="size-6 shrink-0 text-primary" />
+					<DickieIcon class="size-6 shrink-0 text-primary" />
 					<p>
 						Picture a dam. Water flowing through a turbine spins it to generate electricity. Inside
 						a chloroplast, protons flow through ATP synthase and spin it to make ATP.

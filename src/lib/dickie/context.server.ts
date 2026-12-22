@@ -14,12 +14,12 @@ import {
 import { listLessonTitlesForContext } from '#lib/lessons/store.server.js';
 import { fitSection } from './compaction.js';
 
-export const pipRequest = z.strictObject({
+export const dickieRequest = z.strictObject({
 	clientMessageId: z.string().trim().min(1).max(128),
 	message: z.string().trim().min(1).max(8000),
 	activity: z
 		.strictObject({
-			page: z.enum(['home', 'practice', 'progress', 'plan', 'exam', 'results', 'pip']),
+			page: z.enum(['home', 'practice', 'progress', 'plan', 'exam', 'results', 'dickie']),
 			course: z.string().max(100).optional(),
 			unit: z.string().max(100).optional(),
 			questionId: z.string().max(128).optional()
@@ -27,11 +27,11 @@ export const pipRequest = z.strictObject({
 		.optional()
 });
 
-export async function buildPipContext(
+export async function buildDickieContext(
 	userId: string,
 	profile: TutorProfileView,
 	query: string,
-	activity: z.infer<typeof pipRequest>['activity']
+	activity: z.infer<typeof dickieRequest>['activity']
 ) {
 	const db = getNeonDatabase();
 	const [courses, learning, activityData, goals, lessonTitles] = await Promise.all([

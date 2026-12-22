@@ -3,7 +3,7 @@
 	"info": {
 		"title": "Free AP Practice API",
 		"version": "1.10.4",
-		"description": "Public and authenticated APIs for AP practice (MCQ and FRQ), quizzes, progress tracking, the AI tutor, Pip, study plans, memory, and shared practice sets. Admin, cron, and webhook routes are not documented here.",
+		"description": "Public and authenticated APIs for AP practice (MCQ and FRQ), quizzes, progress tracking, the AI tutor, Dickie, study plans, memory, and shared practice sets. Admin, cron, and webhook routes are not documented here.",
 		"contact": {
 			"name": "Free AP Practice Support",
 			"email": "support@freeappractice.org",
@@ -21,7 +21,7 @@
 		{ "name": "frq", "description": "Written-response (FRQ) practice and grading" },
 		{ "name": "user", "description": "Authenticated user data" },
 		{ "name": "tutor", "description": "AI tutor chat" },
-		{ "name": "super", "description": "Plan-gated features: Pip, tutor profile, and memory" },
+		{ "name": "super", "description": "Plan-gated features: Dickie, tutor profile, and memory" },
 		{ "name": "practice", "description": "Shared practice sets" },
 		{ "name": "feedback", "description": "App and question feedback" },
 		{ "name": "auth", "description": "Better Auth session endpoints" }
@@ -543,10 +543,10 @@
 				}
 			}
 		},
-		"/api/pip": {
+		"/api/dickie": {
 			"get": {
 				"tags": ["super"],
-				"summary": "Read Pip conversation history",
+				"summary": "Read Dickie conversation history",
 				"security": [{ "sessionCookie": [] }],
 				"responses": {
 					"200": { "description": "Conversation history" },
@@ -556,10 +556,10 @@
 			},
 			"post": {
 				"tags": ["super"],
-				"summary": "Send a Pip message",
+				"summary": "Send a Dickie message",
 				"security": [{ "sessionCookie": [] }],
 				"responses": {
-					"200": { "description": "Pip response stream" },
+					"200": { "description": "Dickie response stream" },
 					"401": { "description": "Not authenticated" },
 					"403": { "description": "Age not confirmed, assistant disabled, or plan required" },
 					"429": { "description": "Rate limited" }
@@ -567,13 +567,24 @@
 			},
 			"patch": {
 				"tags": ["super"],
-				"summary": "Approve or reject a Pip proposal",
+				"summary": "Approve or reject a Dickie proposal",
 				"security": [{ "sessionCookie": [] }],
 				"responses": {
 					"200": { "description": "Proposal applied or discarded" },
 					"401": { "description": "Not authenticated" },
 					"403": { "description": "Age not confirmed, assistant disabled, or plan required" },
 					"409": { "description": "Proposal unavailable or expired" }
+				}
+			},
+			"delete": {
+				"tags": ["super"],
+				"summary": "Clear the Dickie conversation and start over",
+				"security": [{ "sessionCookie": [] }],
+				"responses": {
+					"204": { "description": "Conversation cleared" },
+					"401": { "description": "Not authenticated" },
+					"403": { "description": "Age not confirmed, assistant disabled, or plan required" },
+					"409": { "description": "A reply is still in progress" }
 				}
 			}
 		},

@@ -59,7 +59,7 @@ export type LessonDetail = {
 	progress: LessonProgressView;
 };
 
-type AccessOptions = { canLoadPip: boolean };
+type AccessOptions = { canLoadDickie: boolean };
 
 function emptyProgress(): LessonProgressView {
 	return {
@@ -87,7 +87,7 @@ function toProgressView(row: {
 function assertReadable(
 	row: { source: string; userId: string | null; status: string },
 	userId: string,
-	{ canLoadPip }: AccessOptions
+	{ canLoadDickie }: AccessOptions
 ): asserts row is { source: LessonSource; userId: string | null; status: string } {
 	if (row.status !== 'published') throw new LessonNotFoundError();
 	if (row.source === 'handcrafted') {
@@ -95,7 +95,8 @@ function assertReadable(
 		return;
 	}
 	if (row.source !== 'pip') throw new LessonNotFoundError();
-	if (!canLoadPip || row.userId !== userId) throw new LessonAccessError();
+	if (row.userId !== userId) throw new LessonNotFoundError();
+	if (!canLoadDickie) throw new LessonAccessError();
 }
 
 /** Upsert a published catalog lesson. For scripts/admin — not a public route. */
@@ -131,8 +132,8 @@ export async function upsertHandcraftedLesson(
 	return { id };
 }
 
-/** Persist an approved Pip lesson proposal for this user. */
-export async function savePipLesson(
+/** Persist an approved Dickie lesson proposal for this user. */
+export async function saveDickieLesson(
 	userId: string,
 	proposalId: string,
 	document: LessonDocument
@@ -153,13 +154,13 @@ export async function savePipLesson(
 	return { id };
 }
 
-/** List published catalog lessons plus this user's Pip lessons when allowed. */
+/** List published catalog lessons plus this user's Dickie lessons when allowed. */
 export async function listLessons(
 	userId: string,
 	options: AccessOptions & { course?: string }
 ): Promise<LessonSummary[]> {
 	const db = getNeonDatabase();
-	const ownership = options.canLoadPip
+	const ownership = options.canLoadDickie
 		? or(isNull(lessons.userId), eq(lessons.userId, userId))
 		: isNull(lessons.userId);
 
@@ -336,7 +337,7 @@ export async function saveProgress(
 	return getLessonForUser(userId, id, options);
 }
 
-/** Compact titles for Pip context (catalog + this user's recent Pip lessons). */
+/** Compact titles for Dickie context (catalog + this user's recent Dickie lessons). */
 export async function listLessonTitlesForContext(
 	userId: string,
 	limit = 8

@@ -44,7 +44,7 @@
 				<h2>2. Accounts and Eligibility</h2>
 				<p>
 					Some features require an account, including progress syncing, bookmarks, saved settings,
-					history across devices, Pip, and study plans. You must provide accurate information, keep
+					history across devices, Dickie, and study plans. You must provide accurate information, keep
 					your login credentials secure, and notify us if you believe your account has been
 					compromised. You are responsible for activity that occurs under your account. You must be
 					at least 13 years old to create or use an account. If you are under 13, do not create an
@@ -75,7 +75,7 @@
 			<section>
 				<h2>5. Personalized Features</h2>
 				<p>
-					Authenticated students aged 13 or older can use Pip, tutor memory, and saved study plans
+					Authenticated students aged 13 or older can use Dickie, tutor memory, and saved study plans
 					at no additional charge. AP practice and question tutoring remain available without a
 					paid membership. We may change, limit, or discontinue personalized features at any time.
 				</p>

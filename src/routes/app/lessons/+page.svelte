@@ -1,4 +1,5 @@
 <script lang="ts">
+	import SuperRequired from '#lib/components/app/super-required.svelte';
 	import LessonCard from './lesson-card.svelte';
 	import PageShell from '#lib/components/layout/page-shell.svelte';
 	import * as Tabs from '#lib/components/ui/tabs/index.js';
@@ -8,7 +9,7 @@
 	let { data }: PageProps = $props();
 	const sections = [
 		{ source: 'handcrafted', label: 'Exam technique' },
-		{ source: 'pip', label: 'From Pip' }
+		{ source: 'pip', label: 'From Dickie' }
 	] as const;
 </script>
 
@@ -17,7 +18,7 @@
 <PageShell
 	class="@container"
 	title="Lessons"
-	description="Build AP exam skills with short lessons and personalized help from Pip."
+	description="Build AP exam skills with short lessons and personalized help from Dickie."
 >
 	{#if data.failed}
 		<p role="alert">We couldn’t load your lessons. Refresh the page to try again.</p>
@@ -50,13 +51,17 @@
 							title="Exam technique lessons are coming soon"
 							description="Learn how to break down prompts, manage your time, and earn points on free-response questions."
 						/>
+					{:else if !data.hasSuper}
+						<SuperRequired feature="lessons" />
 					{:else}
 						<EmptyState
 							imageUrl="/illustrations/lightbulb.png"
-							title={data.pipAllowed ? 'No lessons from Pip yet' : 'Personalized lessons from Pip'}
-							description={data.pipAllowed
-								? 'Personalized lessons Pip creates for you will appear here.'
-								: 'Enable assistant features and confirm you are 13 or older to get lessons from Pip.'}
+							title={data.dickieAllowed
+								? 'No lessons from Dickie yet'
+								: 'Personalized lessons from Dickie'}
+							description={data.dickieAllowed
+								? 'Personalized lessons Dickie creates for you will appear here.'
+								: 'Enable assistant features and confirm you are 13 or older to get lessons from Dickie.'}
 						/>
 					{/if}
 				</Tabs.Content>

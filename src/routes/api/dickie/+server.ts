@@ -3,14 +3,14 @@ import { authorizeFeatureRequest } from '#lib/agent/access.server.js';
 import { readJsonBody } from '#lib/server/request-body.server.js';
 import { limitGenericTutor } from '#lib/tutor/rate-limit.server.js';
 import { z } from 'zod';
-import { applyProposal, memoryAllowed, proposalSchema } from '#lib/pip/tools.server.js';
-import { readHistory, takeProposal } from '#lib/pip/conversation.server.js';
-import { pipRequest } from '#lib/pip/context.server.js';
-import { respondToPip } from '#lib/pip/agent.server.js';
+import { applyProposal, memoryAllowed, proposalSchema } from '#lib/dickie/tools.server.js';
+import { clearConversation, readHistory, takeProposal } from '#lib/dickie/conversation.server.js';
+import { dickieRequest } from '#lib/dickie/context.server.js';
+import { respondToDickie } from '#lib/dickie/agent.server.js';
 
 const handler = withAuthedHandler(
 	async (event, userId) => {
-		const access = await authorizeFeatureRequest(event, userId, 'pip');
+		const access = await authorizeFeatureRequest(event, userId, 'dickie');
 		if (!access.allowed)
 			return Response.json({ error: access.message, code: access.code }, { status: access.status });
 		const { request, url } = event;
@@ -22,6 +22,14 @@ const handler = withAuthedHandler(
 			return Response.json(await readHistory(userId, before), {
 				headers: { 'Cache-Control': 'private, no-store' }
 			});
+		}
+		if (request.method === 'DELETE') {
+			if (!(await clearConversation(userId)))
+				return Response.json(
+					{ error: 'Wait for Dickie to finish replying, then try again.' },
+					{ status: 409 }
+				);
+			return new Response(null, { status: 204 });
 		}
 		if (!request.headers.get('content-type')?.startsWith('application/json'))
 			return new Response(null, { status: 415 });
@@ -40,18 +48,19 @@ const handler = withAuthedHandler(
 			}
 			return Response.json({ applied: approve });
 		}
-		const parsed = pipRequest.safeParse(body);
-		if (!parsed.success) return Response.json({ error: 'Invalid Pip message' }, { status: 400 });
+		const parsed = dickieRequest.safeParse(body);
+		if (!parsed.success) return Response.json({ error: 'Invalid Dickie message' }, { status: 400 });
 		const limit = await limitGenericTutor(request, userId);
 		if (limit.degraded || !limit.allowed)
 			return Response.json(
 				{ error: 'Please try again later.' },
 				{ status: limit.degraded ? 503 : 429 }
 			);
-		return respondToPip(userId, access.profile, parsed.data, request.signal);
+		return respondToDickie(userId, access.profile, parsed.data, request.signal);
 	},
-	{ logLabel: 'Pip request failed', errorMessage: 'Unable to load Pip' }
+	{ logLabel: 'Dickie request failed', errorMessage: 'Unable to load Dickie' }
 );
 export const GET = handler;
 export const POST = handler;
 export const PATCH = handler;
+export const DELETE = handler;

@@ -1,7 +1,7 @@
 import type { ConversationSurface } from './store.server';
 
 const DEFAULT_TITLES: Record<ConversationSurface, string> = {
-	coach: 'Pip',
+	coach: 'Dickie',
 	question: 'Question help'
 };
 

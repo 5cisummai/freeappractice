@@ -6,7 +6,7 @@ import {
 } from './schema.js';
 import { LessonValidationError } from './errors.js';
 
-/** Sanitize diagram SVGs and drop widgets when Pip authors the document. */
+/** Sanitize diagram SVGs and drop widgets when Dickie authors the document. */
 export function normalizeLessonDocument(
 	document: LessonDocument,
 	source: LessonSource

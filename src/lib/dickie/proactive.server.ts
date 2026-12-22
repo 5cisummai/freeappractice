@@ -45,7 +45,7 @@ const eligible = sql`surface='pip' and last_message_at is not null
  and m.created_at>coalesce((context->>'lastSuggestion')::timestamptz,'-infinity'))`;
 
 async function deliver(userId: string, suggestion: Suggestion) {
-	const access = await authorizeFeatureRequest({ locals: {} }, userId, 'pip');
+	const access = await authorizeFeatureRequest({ locals: {} }, userId, 'dickie');
 	if (!access.allowed) return;
 	// Same thread row as the foreground lease. Only one prompt until the student replies.
 	await getNeonDatabase().execute(sql`
@@ -112,7 +112,7 @@ async function onPractice(userId: string, kind: 'quiz' | 'frq', id: string) {
 
 export function checkPractice(userId: string, kind: 'quiz' | 'frq', id: string) {
 	scheduleBackgroundTask(
-		onPractice(userId, kind, id).catch(() => logger.warn('Pip practice check failed'))
+		onPractice(userId, kind, id).catch(() => logger.warn('Dickie practice check failed'))
 	);
 }
 
@@ -143,7 +143,7 @@ export async function checkUpcoming() {
 						? `Your ${course} target date is ${day}. Want to pick one topic to review?`
 						: `You have ${course} practice on today's plan. Want to get started?`;
 				await deliver(String(user_id), { key: `pip:${kind}:${day}:${course}`, text }).catch(() =>
-					logger.warn('Pip scheduled suggestion failed')
+					logger.warn('Dickie scheduled suggestion failed')
 				);
 			})
 		);

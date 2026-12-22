@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest';
-import { compactHistory, fitSection, estimateTokens } from '#lib/pip/compaction.js';
-import { pipRequest } from '#lib/pip/context.server.js';
+import { compactHistory, fitSection, estimateTokens } from '#lib/dickie/compaction.js';
+import { dickieRequest } from '#lib/dickie/context.server.js';
 
 const history = Array.from({ length: 10 }, (_, i) => ({
 	id: String(i + 1),
@@ -35,7 +35,7 @@ it('passes earlier summaries forward and leaves originals intact on failure', as
 it('bounds non-ASCII context and rejects client-supplied conversation state', () => {
 	expect(estimateTokens(fitSection('🧪'.repeat(100), 30))).toBeLessThanOrEqual(30);
 	const input = { message: 'Help', clientMessageId: 'abc', activity: { page: 'practice' } };
-	expect(pipRequest.safeParse(input).success).toBe(true);
-	expect(pipRequest.safeParse({ ...input, conversationId: 'other' }).success).toBe(false);
-	expect(pipRequest.safeParse({ ...input, message: ' ' }).success).toBe(false);
+	expect(dickieRequest.safeParse(input).success).toBe(true);
+	expect(dickieRequest.safeParse({ ...input, conversationId: 'other' }).success).toBe(false);
+	expect(dickieRequest.safeParse({ ...input, message: ' ' }).success).toBe(false);
 });

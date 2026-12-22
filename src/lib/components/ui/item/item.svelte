@@ -7,10 +7,10 @@
 		base: 'group flex w-full min-w-0 items-center gap-3 px-5 py-4 text-left text-sm text-foreground transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
 		variants: {
 			variant: {
-				default: 'hover:bg-muted/50',
+				default: 'hover:bg-muted',
 				outline:
-					'rounded-2xl border bg-card text-card-foreground hover:border-primary/40 hover:bg-muted/25',
-				muted: 'rounded-2xl bg-muted/60 hover:bg-muted'
+					'rounded-2xl border bg-card text-card-foreground hover:border-primary/40 hover:bg-muted',
+				muted: 'rounded-2xl bg-muted hover:bg-secondary'
 			}
 		},
 		defaultVariants: { variant: 'default' }

@@ -23,7 +23,7 @@
 	let { data, children } = $props();
 	const isOnboarding = $derived(page.url.pathname.endsWith('/app/onboarding'));
 	const isLesson = $derived(page.route.id === '/app/lessons/[id]');
-	const isPip = $derived(page.route.id === '/app/pip');
+	const isDickie = $derived(page.route.id === '/app/dickie');
 	let layoutMounted = $state(false);
 
 	function stripAuthQueryParam(param: 'signup' | 'login') {
@@ -96,11 +96,11 @@
 			user={data.user}
 			assistantFeaturesEnabled={data.assistantFeaturesEnabled}
 		/>
-		<Sidebar.Inset class={isPip ? 'h-dvh min-w-0 overflow-hidden' : 'min-w-0'}>
+		<Sidebar.Inset class={isDickie ? 'h-dvh min-w-0 overflow-hidden' : 'min-w-0'}>
 			<header
 				class={[
 					'top-0 z-10 flex shrink-0 items-center gap-2 p-4',
-					isPip ? 'pointer-events-none absolute inset-x-0 [&>*]:pointer-events-auto' : 'sticky'
+					isDickie ? 'pointer-events-none absolute inset-x-0 [&>*]:pointer-events-auto' : 'sticky'
 				]}
 			>
 				<SidebarTrigger />

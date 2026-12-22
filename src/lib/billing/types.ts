@@ -3,11 +3,11 @@ export const SUPER_PAST_DUE_GRACE_MS = 7 * 24 * 60 * 60 * 1000;
 export const PLANS = ['free', 'super'] as const;
 export type Plan = (typeof PLANS)[number];
 
-export type Capability = 'pip' | 'studyPlans' | 'memory';
+export type Capability = 'dickie' | 'studyPlans' | 'memory';
 
 export const PLAN_CAPABILITIES = {
-	free: { pip: false, studyPlans: false, memory: false },
-	super: { pip: true, studyPlans: true, memory: true }
+	free: { dickie: false, studyPlans: false, memory: false },
+	super: { dickie: true, studyPlans: true, memory: true }
 } as const satisfies Record<Plan, Record<Capability, boolean>>;
 
 /** Return whether a capability is available under the given plan. */

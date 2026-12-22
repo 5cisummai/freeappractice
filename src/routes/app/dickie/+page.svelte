@@ -1,7 +1,10 @@
 <script lang="ts">
+	import { Skeleton } from '#lib/components/ui/skeleton/index.js';
+	import SuperRequired from '#lib/components/app/super-required.svelte';
+	import DickieAvatar from '#lib/components/app/dickie-avatar.svelte';
 	import { settingsHref } from '#lib/client/settings-link.js';
 	import { SvelteDate } from 'svelte/reactivity';
-	import { onMount, tick } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import { prefersReducedMotion } from 'svelte/motion';
 	import { fly } from 'svelte/transition';
 	import { resolve } from '$app/paths';
@@ -12,11 +15,20 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Confirmation from '#lib/components/ai-elements/confirmation/index.js';
 	import RichText from '#lib/components/content/rich-text.svelte';
-	import type { Proposal } from '#lib/pip/tools.server.js';
+	import type { Proposal } from '#lib/dickie/tools.server.js';
 	import Plus from '@tabler/icons-svelte/icons/plus';
 	import ArrowUp from '@tabler/icons-svelte/icons/arrow-up';
 	import Square from '@tabler/icons-svelte/icons/square-filled';
+	import MessagePlus from '@tabler/icons-svelte/icons/message-plus';
+	import Brain from '@tabler/icons-svelte/icons/brain';
+	import Settings from '@tabler/icons-svelte/icons/settings';
 	import ChevronRight from '@tabler/icons-svelte/icons/chevron-right';
+	import * as Popover from '#lib/components/ui/popover/index.js';
+	import { Item } from '#lib/components/ui/item/index.js';
+
+	import type { PageProps } from './$types';
+
+	let { data: pageData }: PageProps = $props();
 
 	type Pending = { id: string; proposal: Proposal };
 	type Turn = UIMessage<unknown, { proposal: Pending }>;
@@ -30,7 +42,10 @@
 		}[];
 		nextBefore: number | null;
 	};
-	const endpoint = '/api/pip';
+	const endpoint = '/api/dickie';
+	// Sent automatically as the student when a conversation is empty; its bubble stays hidden.
+	const INTRO_PROMPT = 'Hello, I am new. Introduce yourself.';
+	let introStarted = false;
 	let draft = $state('');
 	let input = $state<HTMLTextAreaElement | null>(null);
 	let viewport = $state<HTMLDivElement | null>(null);
@@ -38,6 +53,7 @@
 	let loading = $state(true);
 	let ready = $state(false);
 	let access = $state('');
+	const locked = $derived(!pageData.dickieIncluded || access === 'plan_required');
 	let notice = $state('');
 	let deciding = $state(false);
 	let decision = $state('');
@@ -73,7 +89,7 @@
 	}
 
 	let composerHeight = $state(0);
-	let revealReplyId = $state<string | null>(null);
+	let replyTo = $state<string | null>(null);
 	function messageEnter(node: HTMLElement, expand: boolean) {
 		if (!expand || prefersReducedMotion.current) return { duration: 0 };
 
@@ -178,7 +194,7 @@
 				const res = await apiFetch(String(url), init);
 				if (!res.ok)
 					throw new Error(
-						(await readJsonOrNull<{ error: string }>(res))?.error || 'Could not reach Pip.'
+						(await readJsonOrNull<{ error: string }>(res))?.error || 'Could not reach Dickie.'
 					);
 				return res;
 			},
@@ -188,7 +204,7 @@
 					body: {
 						clientMessageId: last.id,
 						message: last.parts.find((p) => p.type === 'text')?.text,
-						activity: { page: 'pip' }
+						activity: { page: 'dickie' }
 					}
 				};
 			}
@@ -199,7 +215,8 @@
 	});
 	const busy = $derived(chat.status === 'submitted' || chat.status === 'streaming');
 	const canSend = $derived(
-		!busy &&
+		ready &&
+			!busy &&
 			!waitingForReply &&
 			!loading &&
 			!deciding &&
@@ -214,6 +231,21 @@
 	}
 
 	const lastMessage = $derived(chat.messages.at(-1));
+	const streamingReply = $derived(
+		waitingForReply &&
+			lastMessage?.role === 'assistant' &&
+			chat.messages.at(-2)?.id === replyTo &&
+			lastMessage.parts.some((part) => part.type === 'text' && part.text)
+			? lastMessage
+			: undefined
+	);
+	$effect.pre(() => {
+		if (!streamingReply || !viewport) return;
+		streamingReply.parts.map((part) => part.type === 'text' && part.text.length);
+		const atBottom =
+			untrack(() => viewport!.scrollHeight - viewport!.scrollTop - viewport!.clientHeight) < 120;
+		if (atBottom) void tick().then(() => viewport?.scrollTo({ top: viewport.scrollHeight }));
+	});
 	const pending = $derived(
 		chat.messages.at(-1)?.parts.find((p) => p.type === 'data-proposal')?.data
 	);
@@ -226,7 +258,7 @@
 			if (!res.ok) {
 				const failure = await readJsonOrNull<{ code?: string; error: string }>(res);
 				access = failure?.code ?? '';
-				notice = failure?.error ?? 'Could not load Pip.';
+				notice = failure?.error ?? 'Could not load Dickie.';
 				if (res.status === 403) ready = false;
 				return;
 			}
@@ -253,24 +285,35 @@
 			loading = false;
 		}
 	}
-	onMount(() => {
-		void loadHistory();
+	$effect(() => {
+		if (!pageData.dickieIncluded) return;
+		access = '';
+		untrack(
+			() =>
+				void loadHistory().then((history) => {
+					if (history && !history.messages.length && !introStarted) {
+						introStarted = true;
+						void send(true);
+					}
+				})
+		);
 		return () => {
 			sendAnimation?.cancel();
 			void chat.stop();
 		};
 	});
 
-	async function send() {
-		if (!canSend) return;
+	async function send(intro = false) {
+		if (intro ? busy || waitingForReply || deciding : !canSend) return;
 		const submittedDraft = draft;
-		const text = draft.trim();
+		const text = intro ? INTRO_PROMPT : draft.trim();
 		const id = crypto.randomUUID();
-		const composerBounds = input?.closest('form')?.getBoundingClientRect();
-		const textBounds = input?.getBoundingClientRect();
+		const composerBounds = intro ? undefined : input?.closest('form')?.getBoundingClientRect();
+		const textBounds = intro ? undefined : input?.getBoundingClientRect();
 		const previous = chat.messages.slice();
 		waitingForReply = true;
-		draft = '';
+		replyTo = id;
+		if (!intro) draft = '';
 		notice = '';
 		decision = '';
 		interrupted = false;
@@ -283,21 +326,20 @@
 			});
 			if (composerBounds && textBounds) animateSentBubble(id, composerBounds, textBounds);
 			await result;
-			if (lastMessage?.role === 'assistant') revealReplyId = lastMessage.id;
 			if (interrupted || chat.error) {
 				const reason = chat.error?.message;
 				chat.messages = previous;
 				chat.clearError();
 				const fresh = await loadHistory();
 				if (!fresh?.messages.some((m) => m.clientMessageId === id)) {
-					draft = submittedDraft;
+					if (!intro) draft = submittedDraft;
 					notice = reason || 'Reply stopped. You can resend your message.';
 				}
 			}
 		} catch (error) {
 			chat.messages = previous;
 			chat.clearError();
-			draft = submittedDraft;
+			if (!intro) draft = submittedDraft;
 			notice = error instanceof Error ? error.message : 'Could not send your message. Try again.';
 		} finally {
 			waitingForReply = false;
@@ -323,9 +365,37 @@
 				: 'Skipped.';
 		} catch {
 			decision =
-				'Could not confirm the change. Check your settings or plan before asking Pip again.';
+				'Could not confirm the change. Check your settings or plan before asking Dickie again.';
 		} finally {
 			deciding = false;
+		}
+	}
+	let menuOpen = $state(false);
+	let confirmingNew = $state(false);
+	let clearing = $state(false);
+	async function startNew() {
+		if (clearing || busy || waitingForReply) return;
+		clearing = true;
+		try {
+			const res = await apiFetch(endpoint, { method: 'DELETE' });
+			if (!res.ok)
+				throw new Error(
+					(await readJsonOrNull<{ error: string }>(res))?.error ||
+						'Could not start a new conversation.'
+				);
+			chat.messages = [];
+			before = null;
+			notice = '';
+			decision = '';
+			menuOpen = false;
+			void send(true);
+			await tick();
+			input?.focus();
+		} catch (error) {
+			notice = error instanceof Error ? error.message : 'Could not start a new conversation.';
+			menuOpen = false;
+		} finally {
+			clearing = false;
 		}
 	}
 	function taskDate(start: string, day: number) {
@@ -335,38 +405,79 @@
 	}
 </script>
 
-<svelte:head><title>Pip | Free AP Practice</title></svelte:head>
+<svelte:head><title>Dickie | Free AP Practice</title></svelte:head>
 <div class="relative flex h-full min-h-0 flex-col">
-	<div
-		class="pointer-events-none absolute inset-x-0 top-0 z-[1] flex justify-center bg-gradient-to-b from-background via-background/90 to-transparent pt-2 pb-6"
-	>
-		<a
-			href={resolve('app/settings/memory')}
-			aria-label="Pip memory settings"
-			class="pointer-events-auto flex flex-col items-center gap-1 rounded-2xl"
+	{#if !locked}
+		<div
+			class="pointer-events-none absolute inset-x-0 top-0 z-[1] flex justify-center bg-gradient-to-b from-background via-background/90 to-transparent pt-2 pb-6"
 		>
-			<svg aria-hidden="true" class="size-10" viewBox="0 0 24 24" shape-rendering="crispEdges">
-				<path fill="#80afe1" d="M8 3h8v2h3v3h2v13h-3v-2h-3v3h-3v-2H9v2H6v-3H3V8h2V5h3z" />
-				<path
-					fill="#213351"
-					d="M8 1h8v1H8zM5 2h3v2H5zM16 2h3v2h-3zM3 4h2v6H3zM19 4h2v6h-2zM1 9h4v6H1zM19 9h4v6h-4zM7 9h2v3H7zM15 9h2v3h-2zM10 14h4v1h-4z"
-				/>
-				<path fill="#ffcf92" d="M5 13h3v1H5zM16 13h3v1h-3z" />
-			</svg>
-			<span
-				class="flex items-center rounded-full bg-background px-2 py-0.5 text-sm font-semibold shadow-sm"
-				>Pip<ChevronRight class="size-3 text-muted-foreground" /></span
-			>
-		</a>
-	</div>
-	{#if ready}
-		<Conversation.Root class="min-h-0 flex-1" aria-label="Conversation with Pip">
+			<Popover.Root bind:open={menuOpen} onOpenChange={() => (confirmingNew = false)}>
+				<Popover.Trigger
+					aria-label="Dickie options"
+					class="group pointer-events-auto flex flex-col items-center gap-1 rounded-2xl focus-visible:outline-2 focus-visible:outline-ring"
+				>
+					<DickieAvatar
+						class="size-14"
+						state={chat.status === 'submitted'
+							? 'thinking'
+							: chat.status === 'streaming'
+								? 'working'
+								: 'idle'}
+					/>
+					<span
+						class="flex items-center rounded-full bg-muted py-1 pr-2 pl-3 text-sm font-medium text-muted-foreground group-hover:text-foreground"
+					>
+						Dickie<ChevronRight class="size-4 transition-transform group-aria-expanded:rotate-90" />
+					</span>
+				</Popover.Trigger>
+				<Popover.Content align="center" class="w-64 gap-0 overflow-hidden p-1">
+					{#if confirmingNew}
+						<div class="flex flex-col gap-3 p-3">
+							<p class="text-sm">
+								Clear this chat and start over? Memories, lessons, and plans stay.
+							</p>
+							<div class="flex justify-end gap-2">
+								<Button variant="ghost" size="sm" onclick={() => (confirmingNew = false)}
+									>Cancel</Button
+								>
+								<Button size="sm" disabled={clearing} onclick={startNew}
+									>{clearing ? 'Clearing…' : 'Start new'}</Button
+								>
+							</div>
+						</div>
+					{:else}
+						<Item
+							class="rounded-sm px-3 py-2 disabled:pointer-events-none disabled:opacity-50"
+							disabled={busy || waitingForReply || !chat.messages.length}
+							onclick={() => (confirmingNew = true)}
+						>
+							<MessagePlus class="size-4 text-muted-foreground" />New conversation
+						</Item>
+						<Item class="rounded-sm px-3 py-2" href={resolve('app/settings/memory')}>
+							<Brain class="size-4 text-muted-foreground" />Memories
+						</Item>
+						<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- settingsHref preserves the current resolved route -->
+						<Item
+							class="rounded-sm px-3 py-2"
+							data-sveltekit-reset={false}
+							href={settingsHref('dickie')}
+							onclick={() => (menuOpen = false)}
+						>
+							<Settings class="size-4 text-muted-foreground" />Dickie settings
+						</Item>
+					{/if}
+				</Popover.Content>
+			</Popover.Root>
+		</div>
+	{/if}
+	{#if ready && !locked}
+		<Conversation.Root class="min-h-0 flex-1" aria-label="Conversation with Dickie">
 			<Conversation.Content
 				bind:ref={viewport}
 				class="min-h-0 flex-1 gap-0 overflow-y-auto [mask-image:linear-gradient(to_bottom,transparent,black_5rem,black_calc(100%_-_5rem),transparent)] p-0"
 			>
 				<div
-					class="mx-auto flex w-full max-w-3xl shrink-0 flex-col gap-1.5 px-4 pt-24"
+					class="mx-auto flex w-full max-w-3xl shrink-0 flex-col gap-1.5 px-4 pt-28"
 					style:padding-bottom={`${composerHeight + 48}px`}
 				>
 					{#if before}
@@ -380,22 +491,20 @@
 							{loading ? 'Loading…' : 'Earlier messages'}
 						</Button>
 					{/if}
-					{#if !chat.messages.length}
-						<p class="w-fit rounded-[1.25rem] bg-muted px-3.5 py-2 text-sm">
-							Hey, I’m Pip. What are you studying today?
-						</p>
-					{/if}
 					{#each chat.messages as message, index (message.id)}
 						{@const outgoing = message.role === 'user'}
+						{@const hidden =
+							outgoing &&
+							message.parts.some((part) => part.type === 'text' && part.text === INTRO_PROMPT)}
 						{@const followsSameRole = chat.messages[index - 1]?.role === message.role}
 						{@const precedesSameRole = chat.messages[index + 1]?.role === message.role}
-						{#if !(waitingForReply && !outgoing && message.id === lastMessage?.id) && message.parts.some((part) => part.type === 'text' && part.text)}
+						{#if !hidden && message.parts.some((part) => part.type === 'text' && part.text)}
 							<div
-								aria-label={outgoing ? 'You' : 'Pip'}
+								aria-label={outgoing ? 'You' : 'Dickie'}
 								role="group"
 								data-message-id={message.id}
 								class={[
-									'w-fit max-w-[88%] rounded-[1.25rem] px-3.5 py-2 text-sm [overflow-wrap:anywhere]',
+									'w-fit max-w-[88%] rounded-[1.25rem] px-3.5 py-2 text-base [overflow-wrap:anywhere]',
 									index > 0 && !followsSameRole && 'mt-2',
 									outgoing
 										? [
@@ -409,7 +518,7 @@
 												precedesSameRole && 'rounded-bl-md'
 											]
 								]}
-								in:messageEnter={message.id === revealReplyId}
+								in:messageEnter={message.id === streamingReply?.id}
 							>
 								{#each message.parts as part, i (i)}
 									{#if part.type === 'text' && part.text}
@@ -419,17 +528,17 @@
 							</div>
 						{/if}
 					{/each}
-					{#if waitingForReply}
+					{#if waitingForReply && !streamingReply}
 						<span
 							role="status"
 							in:fly={{ y: 10, duration: prefersReducedMotion.current ? 0 : 240 }}
 							class="mt-2 flex w-fit items-center gap-1.5 rounded-[1.25rem] bg-muted px-4 py-3"
-							aria-label="Pip is typing"
+							aria-label="Dickie is typing"
 						>
 							{#each [0, 1, 2] as dot (dot)}
 								<span
 									aria-hidden="true"
-									class="size-1.5 rounded-full bg-muted-foreground motion-safe:animate-[pip-typing_1.2s_ease-in-out_infinite]"
+									class="size-1.5 rounded-full bg-muted-foreground motion-safe:animate-[dickie-typing_1.2s_ease-in-out_infinite]"
 									style:animation-delay={`${dot * 160}ms`}
 								></span>
 							{/each}
@@ -494,32 +603,52 @@
 				style={`bottom: ${composerHeight}px`}
 			/>
 		</Conversation.Root>
+	{:else if locked}
+		<div class="flex min-h-0 flex-1 flex-col overflow-y-auto pb-4">
+			<div class="my-auto">
+				<SuperRequired feature="dickie" />
+			</div>
+		</div>
+	{:else if loading}
+		<div
+			role="status"
+			class="mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col overflow-hidden mask-[linear-gradient(to_bottom,transparent_4rem,black_6rem)] px-4 pt-28"
+			style:padding-bottom={`${composerHeight + 48}px`}
+		>
+			<span class="sr-only">Loading conversation with Dickie…</span>
+			<div aria-hidden="true" class="flex shrink-0 flex-col gap-3.5">
+				<Skeleton
+					class="h-10 w-2/5 self-end rounded-[1.25rem] bg-primary/10 motion-reduce:animate-none"
+				/>
+				<Skeleton class="h-16 w-3/4 rounded-[1.25rem] motion-reduce:animate-none" />
+				<Skeleton
+					class="h-10 w-1/3 self-end rounded-[1.25rem] bg-primary/10 motion-reduce:animate-none"
+				/>
+				<Skeleton class="h-22 w-2/3 rounded-[1.25rem] rounded-bl-md motion-reduce:animate-none" />
+				<Skeleton
+					class="-mt-2 h-10 w-1/2 rounded-[1.25rem] rounded-tl-md motion-reduce:animate-none"
+				/>
+			</div>
+		</div>
 	{:else}
 		<div class="flex-1"></div>
-	{/if}
-	{#if !ready}
 		<div
 			role="status"
 			class="mx-auto mb-auto max-w-md px-5 pb-3 text-center text-sm text-muted-foreground"
 		>
-			{notice || 'Loading Pip…'}
-			{#if !loading}
-				{#if access === 'age_required'}<a
-						class="block underline"
-						href={resolve('app/confirm-age')}>Confirm age</a
-					>
-				{:else if access === 'assistant_disabled'}<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- settingsHref preserves the current resolved route -->
-					<a class="block underline" data-sveltekit-reset="false" href={settingsHref()}
-						>Open settings</a
-					>
-				{:else if access === 'plan_required'}
-					<span class="mt-1 block">Pip is part of Super.</span>
-				{:else}<button class="mx-auto block underline" onclick={() => loadHistory()}>Retry</button
-					>{/if}
-			{/if}
+			{notice}
+			{#if access === 'age_required'}<a class="block underline" href={resolve('app/confirm-age')}
+					>Confirm age</a
+				>
+			{:else if access === 'assistant_disabled'}<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- settingsHref preserves the current resolved route -->
+				<a class="block underline" data-sveltekit-reset="false" href={settingsHref()}
+					>Open settings</a
+				>
+			{:else}<button class="mx-auto block underline" onclick={() => loadHistory()}>Retry</button
+				>{/if}
 		</div>
 	{/if}
-	{#if ready}
+	{#if !locked && (ready || loading)}
 		<div
 			class="pointer-events-none absolute inset-x-0 bottom-0 z-10 mx-auto w-full max-w-3xl px-3 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
 			bind:clientHeight={composerHeight}
@@ -554,7 +683,7 @@
 						class="size-9 shrink-0 rounded-full bg-muted hover:bg-muted/70"
 						aria-label="Insert text or Markdown notes"
 						title="Insert text or Markdown notes"
-						disabled={waitingForReply}
+						disabled={!ready || waitingForReply}
 						onclick={() => notesInput?.click()}
 					>
 						<Plus class="size-5" />
@@ -563,7 +692,7 @@
 						bind:this={input}
 						bind:value={draft}
 						readonly={waitingForReply}
-						placeholder="Message Pip"
+						placeholder="Message Dickie"
 						aria-label="Message"
 						rows={1}
 						onkeydown={handleComposerKeydown}
