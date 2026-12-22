@@ -320,7 +320,7 @@
 		</div>
 		<span
 			aria-hidden="true"
-			class="pointer-events-none absolute inset-x-1 top-full mt-1 h-0.5 bg-[repeating-linear-gradient(90deg,var(--border)_0_10px,transparent_10px_14px,var(--border)_14px_24px,transparent_24px_28px,color-mix(in_oklab,var(--primary)_45%,var(--border))_28px_38px,transparent_38px_42px,var(--border)_42px_52px,transparent_52px_56px,color-mix(in_oklab,var(--color-teal-500)_45%,var(--border))_56px_66px,transparent_66px_70px,var(--border)_70px_80px,transparent_80px_84px,color-mix(in_oklab,var(--color-amber-500)_45%,var(--border))_84px_94px,transparent_94px_98px)]"
+			class="pointer-events-none absolute inset-x-1 top-full mt-1 h-0.5 bg-[repeating-linear-gradient(90deg,var(--border)_0_20px,transparent_20px_28px,var(--border)_28px_48px,transparent_48px_56px,color-mix(in_oklab,var(--primary)_45%,var(--border))_56px_76px,transparent_76px_84px,var(--border)_84px_104px,transparent_104px_112px,color-mix(in_oklab,var(--color-teal-500)_45%,var(--border))_112px_132px,transparent_132px_140px,var(--border)_140px_160px,transparent_160px_168px,color-mix(in_oklab,var(--color-amber-500)_45%,var(--border))_168px_188px,transparent_188px_196px)]"
 		></span>
 	</div>
 {/snippet}
