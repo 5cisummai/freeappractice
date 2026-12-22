@@ -19,11 +19,11 @@ vi.mock('#lib/server/neon/db.js', () => ({
 vi.mock('#lib/billing/subscriptions.server.js', () => ({ getPlanAccess: mocks.getPlanAccess }));
 
 import {
-	getSuperAdminOverview,
+	getPlanAdminOverview,
 	grantIndefiniteSuperToClaimedFreeBetaUsers,
 	retrySuperCleanupJob
 } from '#lib/billing/admin.server.js';
-import { INDEFINITE_SUPER_GRANT_EXPIRES_AT } from '#lib/billing/types.js';
+import { INDEFINITE_GRANT_EXPIRES_AT } from '#lib/billing/types.js';
 
 function selectBuilder(result: unknown[]) {
 	const builder: any = {
@@ -50,14 +50,16 @@ beforeEach(() => {
 			{
 				id: 'billing-1',
 				userId: 'user-1',
-				stripeCustomerId: 'cus_1',
-				stripeSubscriptionId: 'sub_1',
+				provider: 'manual',
+				providerCustomerId: 'cus_1',
+				providerSubscriptionId: 'sub_1',
+				plan: 'super',
 				status: 'active',
 				periodStart: new Date('2026-08-01T00:00:00Z'),
 				periodEnd: new Date('2026-09-01T00:00:00Z'),
 				cancelAtPeriodEnd: false,
 				pastDueSince: null,
-				superEndedAt: null
+				endedAt: null
 			}
 		],
 		[
@@ -91,15 +93,15 @@ beforeEach(() => {
 	});
 });
 
-describe('direct Drizzle Super admin operations', () => {
+describe('direct Drizzle plan admin operations', () => {
 	it('returns subscription reasons and failed jobs', async () => {
-		const result = await getSuperAdminOverview(new Date('2026-08-04T12:00:00Z'));
+		const result = await getPlanAdminOverview(new Date('2026-08-04T12:00:00Z'));
 		expect(result).toMatchObject({
 			activeSubscriptions: 2,
 			pastDueSubscriptions: 1,
 			activeGrants: 3,
 			subscriptions: [
-				{ userId: 'user-1', stripeSubscriptionId: 'sub_1', accessReason: 'subscription' }
+				{ userId: 'user-1', providerSubscriptionId: 'sub_1', accessReason: 'subscription' }
 			],
 			failedCleanupJobs: [{ id: 'job-1', kind: 'account_delete', attempts: 2 }]
 		});
@@ -129,8 +131,9 @@ describe('direct Drizzle Super admin operations', () => {
 		expect(insertValues).toHaveBeenCalledWith([
 			expect.objectContaining({
 				userId: 'beta-1',
+				plan: 'super',
 				createdBy: 'admin-1',
-				expiresAt: new Date(INDEFINITE_SUPER_GRANT_EXPIRES_AT),
+				expiresAt: new Date(INDEFINITE_GRANT_EXPIRES_AT),
 				reason: 'Converted free Super beta claim to an indefinite grant'
 			})
 		]);

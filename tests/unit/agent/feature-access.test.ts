@@ -19,7 +19,7 @@ vi.mock('#lib/billing/subscriptions.server.js', () => ({
 }));
 
 import { authorizeFeatureRequest } from '#lib/agent/access.server.js';
-import { planAllows, type Capability, type Plan } from '#lib/billing/types.js';
+import { planHasFeature, type Feature, type Plan } from '#lib/billing/plans.js';
 
 const profile = {
 	ageConfirmedAt: '2026-08-04T00:00:00.000Z'
@@ -31,7 +31,7 @@ describe.each(['studyPlans', 'dickie'] as const)('authorizeFeatureRequest for %s
 		mocks.getTutorProfileView.mockResolvedValue(profile);
 		mocks.getAgeConfirmedAt.mockResolvedValue(new Date(profile.ageConfirmedAt));
 		mocks.getAssistantFeaturesEnabledForRequest.mockResolvedValue(true);
-		mocks.getPlanAccess.mockResolvedValue({ plan: 'super', accessReason: 'admin_grant' });
+		mocks.getPlanAccess.mockResolvedValue({ plan: 'super', accessReason: 'grant' });
 	});
 
 	it('denies disabled assistant features before age, but leaves memory management available', async () => {
@@ -47,7 +47,7 @@ describe.each(['studyPlans', 'dickie'] as const)('authorizeFeatureRequest for %s
 		expect(mocks.getPlanAccess).not.toHaveBeenCalled();
 
 		const memory = await authorizeFeatureRequest({ locals: {} }, 'user-1', 'memory');
-		expect(memory).toMatchObject({ allowed: true });
+		expect(memory).toMatchObject({ allowed: true, plan: 'super' });
 	});
 
 	it('uses the exact common age denial without loading the profile', async () => {
@@ -84,6 +84,7 @@ describe.each(['studyPlans', 'dickie'] as const)('authorizeFeatureRequest for %s
 		expect(result).toMatchObject({
 			allowed: true,
 			userId: 'user-1',
+			plan: 'super',
 			profile
 		});
 		expect(mocks.getAgeConfirmedAt).toHaveBeenCalledWith('user-1');
@@ -99,11 +100,11 @@ describe.each([
 	['super', 'dickie', true],
 	['super', 'studyPlans', true],
 	['super', 'memory', true]
-] as const satisfies ReadonlyArray<readonly [Plan, Capability, boolean]>)(
-	'planAllows(%s, %s)',
-	(plan, capability, expected) => {
+] as const satisfies ReadonlyArray<readonly [Plan, Feature, boolean]>)(
+	'planHasFeature(%s, %s)',
+	(plan, feature, expected) => {
 		it(`returns ${expected}`, () => {
-			expect(planAllows(plan, capability)).toBe(expected);
+			expect(planHasFeature(plan, feature)).toBe(expected);
 		});
 	}
 );

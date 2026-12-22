@@ -2,31 +2,24 @@ import { randomUUID } from 'node:crypto';
 import { and, count, desc, eq, gt, gte, inArray, isNotNull, isNull, lte, ne } from 'drizzle-orm';
 import { isDuplicateKeyError } from '#lib/question-bank/util.server.js';
 import { getNeonDatabase } from '#lib/server/neon/db.js';
+import { planGrants, planSubscriptions, superCleanupJobs, tutorProfiles } from '#lib/server/neon/schema.js';
+import { getPlanAccess } from '#lib/billing/subscriptions.server.js';
+import { isPlan, type Plan } from '#lib/billing/plans.js';
 import {
-	superBillingAccess,
-	superCleanupJobs,
-	superGrants,
-	tutorProfiles
-} from '#lib/server/neon/schema.js';
-import {
-	getPlanAccess,
-	markSuperAccessEndedIfNoAccess
-} from '#lib/billing/subscriptions.server.js';
-import {
-	INDEFINITE_SUPER_GRANT_EXPIRES_AT,
-	type SuperAccessReason,
-	type SuperAdminOverview,
+	INDEFINITE_GRANT_EXPIRES_AT,
+	type AccessReason,
+	type PlanAdminOverview,
+	type PlanGrantView,
+	type PlanSubscriptionView,
 	type SuperCleanupJobKind,
-	type SuperCleanupJobView,
-	type SuperGrantView,
-	type SuperSubscriptionView
+	type SuperCleanupJobView
 } from '#lib/billing/types.js';
 
 export type {
-	SuperAdminOverview,
-	SuperCleanupJobView,
-	SuperGrantView,
-	SuperSubscriptionView
+	PlanAdminOverview,
+	PlanGrantView,
+	PlanSubscriptionView,
+	SuperCleanupJobView
 } from '#lib/billing/types.js';
 
 function toIso(value: Date | string | null | undefined): string | null {
@@ -37,30 +30,33 @@ function toSubscriptionView(
 	subscription: {
 		id: unknown;
 		userId: string;
-		stripeCustomerId?: string | null;
-		stripeSubscriptionId?: string | null;
+		provider: string;
+		providerCustomerId?: string | null;
+		providerSubscriptionId?: string | null;
+		plan: string;
 		status: string;
 		periodStart?: Date | null;
 		periodEnd?: Date | null;
 		cancelAtPeriodEnd: boolean;
-		cancelAt?: Date | null;
 		pastDueSince?: Date | null;
-		superEndedAt?: Date | null;
+		endedAt?: Date | null;
 	},
-	accessReason: SuperAccessReason
-): SuperSubscriptionView {
+	accessReason: AccessReason
+): PlanSubscriptionView {
+	const plan: Plan = isPlan(subscription.plan) ? subscription.plan : 'free';
 	return {
 		id: String(subscription.id),
 		userId: subscription.userId,
-		stripeCustomerId: subscription.stripeCustomerId ?? null,
-		stripeSubscriptionId: subscription.stripeSubscriptionId ?? null,
+		provider: subscription.provider,
+		providerCustomerId: subscription.providerCustomerId ?? null,
+		providerSubscriptionId: subscription.providerSubscriptionId ?? null,
+		plan,
 		status: subscription.status,
 		periodStart: toIso(subscription.periodStart),
 		periodEnd: toIso(subscription.periodEnd),
 		cancelAtPeriodEnd: subscription.cancelAtPeriodEnd,
-		cancelAt: toIso(subscription.cancelAt),
 		pastDueSince: toIso(subscription.pastDueSince),
-		superEndedAt: toIso(subscription.superEndedAt),
+		endedAt: toIso(subscription.endedAt),
 		accessReason
 	};
 }
@@ -90,15 +86,18 @@ function toCleanupJobView(job: {
 function toGrantView(grant: {
 	id: unknown;
 	userId: string;
+	plan: string;
 	startsAt: Date;
 	expiresAt: Date;
 	reason: string;
 	createdBy: string;
 	createdAt: Date;
-}): SuperGrantView {
+}): PlanGrantView {
+	const plan: Plan = isPlan(grant.plan) ? grant.plan : 'super';
 	return {
 		id: String(grant.id),
 		userId: grant.userId,
+		plan,
 		startsAt: grant.startsAt.toISOString(),
 		expiresAt: grant.expiresAt.toISOString(),
 		reason: grant.reason,
@@ -107,34 +106,24 @@ function toGrantView(grant: {
 	};
 }
 
-export async function getSuperAdminOverview(now = new Date()): Promise<SuperAdminOverview> {
+export async function getPlanAdminOverview(now = new Date()): Promise<PlanAdminOverview> {
 	const db = getNeonDatabase();
 	const [subscriptionCounts, activeGrantCount, subscriptions, jobs] = await Promise.all([
 		db
-			.select({ status: superBillingAccess.status, total: count() })
-			.from(superBillingAccess)
-			.where(
-				and(
-					eq(superBillingAccess.plan, 'super'),
-					inArray(superBillingAccess.status, ['active', 'past_due'])
-				)
-			)
-			.groupBy(superBillingAccess.status),
+			.select({ status: planSubscriptions.status, total: count() })
+			.from(planSubscriptions)
+			.where(inArray(planSubscriptions.status, ['active', 'past_due']))
+			.groupBy(planSubscriptions.status),
 		db
 			.select({ total: count() })
-			.from(superGrants)
+			.from(planGrants)
 			.where(
-				and(
-					lte(superGrants.startsAt, now),
-					gt(superGrants.expiresAt, now),
-					isNull(superGrants.revokedAt)
-				)
+				and(lte(planGrants.startsAt, now), gt(planGrants.expiresAt, now), isNull(planGrants.revokedAt))
 			),
 		db
 			.select()
-			.from(superBillingAccess)
-			.where(eq(superBillingAccess.plan, 'super'))
-			.orderBy(desc(superBillingAccess.updatedAt))
+			.from(planSubscriptions)
+			.orderBy(desc(planSubscriptions.updatedAt))
 			.limit(100),
 		db
 			.select()
@@ -173,19 +162,30 @@ export async function getSuperAdminOverview(now = new Date()): Promise<SuperAdmi
 	};
 }
 
-export async function createSuperGrant(input: {
+export async function createPlanGrant(input: {
 	userId: string;
+	plan?: Plan;
 	startsAt: Date;
 	expiresAt: Date;
 	reason: string;
 	createdBy: string;
-}): Promise<SuperGrantView> {
+}): Promise<PlanGrantView> {
 	if (input.expiresAt <= input.startsAt) throw new Error('A grant must expire after it starts');
+	const plan = input.plan ?? 'super';
+	if (plan === 'free') throw new Error('Cannot grant the free plan');
 	const [grant] = await getNeonDatabase()
-		.insert(superGrants)
-		.values({ id: randomUUID(), ...input })
+		.insert(planGrants)
+		.values({
+			id: randomUUID(),
+			userId: input.userId,
+			plan,
+			startsAt: input.startsAt,
+			expiresAt: input.expiresAt,
+			reason: input.reason,
+			createdBy: input.createdBy
+		})
 		.returning();
-	if (!grant) throw new Error('Super grant insert returned no row');
+	if (!grant) throw new Error('Plan grant insert returned no row');
 	if (input.startsAt <= new Date()) {
 		await getNeonDatabase()
 			.update(tutorProfiles)
@@ -209,29 +209,31 @@ export async function grantIndefiniteSuperToClaimedFreeBetaUsers(
 	if (claimed.length === 0) return { granted: 0, skipped: 0 };
 
 	const existingIndefinite = await db
-		.select({ userId: superGrants.userId })
-		.from(superGrants)
+		.select({ userId: planGrants.userId })
+		.from(planGrants)
 		.where(
 			and(
 				inArray(
-					superGrants.userId,
+					planGrants.userId,
 					claimed.map((row) => row.userId)
 				),
-				isNull(superGrants.revokedAt),
-				gte(superGrants.expiresAt, new Date(INDEFINITE_SUPER_GRANT_EXPIRES_AT))
+				eq(planGrants.plan, 'super'),
+				isNull(planGrants.revokedAt),
+				gte(planGrants.expiresAt, new Date(INDEFINITE_GRANT_EXPIRES_AT))
 			)
 		);
 	const alreadyGranted = new Set(existingIndefinite.map((row) => row.userId));
 	const toGrant = claimed.filter((row) => !alreadyGranted.has(row.userId));
 	if (toGrant.length === 0) return { granted: 0, skipped: claimed.length };
 
-	const expiresAt = new Date(INDEFINITE_SUPER_GRANT_EXPIRES_AT);
+	const expiresAt = new Date(INDEFINITE_GRANT_EXPIRES_AT);
 	const inserted = await db
-		.insert(superGrants)
+		.insert(planGrants)
 		.values(
 			toGrant.map((user) => ({
 				id: randomUUID(),
 				userId: user.userId,
+				plan: 'super' as const,
 				startsAt: now,
 				expiresAt,
 				reason: FREE_BETA_INDEFINITE_GRANT_REASON,
@@ -239,7 +241,7 @@ export async function grantIndefiniteSuperToClaimedFreeBetaUsers(
 			}))
 		)
 		.onConflictDoNothing()
-		.returning({ userId: superGrants.userId });
+		.returning({ userId: planGrants.userId });
 	if (inserted.length === 0) return { granted: 0, skipped: claimed.length };
 
 	const userIds = inserted.map((row) => row.userId);
@@ -256,22 +258,24 @@ export async function grantIndefiniteSuperToUser(
 	now = new Date()
 ): Promise<{ granted: boolean }> {
 	const [existing] = await getNeonDatabase()
-		.select({ id: superGrants.id })
-		.from(superGrants)
+		.select({ id: planGrants.id })
+		.from(planGrants)
 		.where(
 			and(
-				eq(superGrants.userId, userId),
-				isNull(superGrants.revokedAt),
-				gte(superGrants.expiresAt, new Date(INDEFINITE_SUPER_GRANT_EXPIRES_AT))
+				eq(planGrants.userId, userId),
+				eq(planGrants.plan, 'super'),
+				isNull(planGrants.revokedAt),
+				gte(planGrants.expiresAt, new Date(INDEFINITE_GRANT_EXPIRES_AT))
 			)
 		)
 		.limit(1);
 	if (existing) return { granted: false };
 	try {
-		await createSuperGrant({
+		await createPlanGrant({
 			userId,
+			plan: 'super',
 			startsAt: now,
-			expiresAt: new Date(INDEFINITE_SUPER_GRANT_EXPIRES_AT),
+			expiresAt: new Date(INDEFINITE_GRANT_EXPIRES_AT),
 			reason: 'Admin indefinite Super grant',
 			createdBy
 		});
@@ -282,44 +286,41 @@ export async function grantIndefiniteSuperToUser(
 	return { granted: true };
 }
 
-export async function revokeActiveSuperGrantsForUser(
+export async function revokeActivePlanGrantsForUser(
 	userId: string,
 	revokedAt = new Date()
 ): Promise<number> {
 	const grants = await getNeonDatabase()
-		.select({ id: superGrants.id })
-		.from(superGrants)
+		.select({ id: planGrants.id })
+		.from(planGrants)
 		.where(
 			and(
-				eq(superGrants.userId, userId),
-				isNull(superGrants.revokedAt),
-				gt(superGrants.expiresAt, revokedAt)
+				eq(planGrants.userId, userId),
+				isNull(planGrants.revokedAt),
+				gt(planGrants.expiresAt, revokedAt)
 			)
 		);
 	let revoked = 0;
 	for (const grant of grants) {
-		if (await revokeSuperGrant(grant.id, revokedAt)) revoked += 1;
+		if (await revokePlanGrant(grant.id, revokedAt)) revoked += 1;
 	}
 	return revoked;
 }
 
-export async function revokeSuperGrant(grantId: string, revokedAt = new Date()): Promise<boolean> {
+export async function revokePlanGrant(grantId: string, revokedAt = new Date()): Promise<boolean> {
 	if (!grantId.trim()) return false;
 	const db = getNeonDatabase();
 	const [grant] = await db
 		.select()
-		.from(superGrants)
-		.where(and(eq(superGrants.id, grantId), isNull(superGrants.revokedAt)))
+		.from(planGrants)
+		.where(and(eq(planGrants.id, grantId), isNull(planGrants.revokedAt)))
 		.limit(1);
 	if (!grant) return false;
 	const result = await db
-		.update(superGrants)
+		.update(planGrants)
 		.set({ revokedAt, updatedAt: revokedAt })
-		.where(and(eq(superGrants.id, grantId), isNull(superGrants.revokedAt)))
-		.returning({ id: superGrants.id });
-	if (result.length === 1 && grant.startsAt <= revokedAt && grant.expiresAt > revokedAt) {
-		await markSuperAccessEndedIfNoAccess(grant.userId, revokedAt, revokedAt);
-	}
+		.where(and(eq(planGrants.id, grantId), isNull(planGrants.revokedAt)))
+		.returning({ id: planGrants.id });
 	return result.length === 1;
 }
 

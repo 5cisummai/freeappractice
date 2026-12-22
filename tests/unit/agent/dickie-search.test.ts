@@ -13,7 +13,7 @@ vi.mock('#lib/agent/usage/credits.server.js', () => ({
 }));
 
 it('charges only successful searches and respects the remaining balance within a turn', async () => {
-	const turn = createSearchTools('u');
+	const turn = createSearchTools('u', 'super');
 	const run = () =>
 		turn.tools.search_web!.execute!(
 			{ objective: 'Verify AP dates', search_queries: ['AP dates'] },

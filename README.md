@@ -26,7 +26,7 @@ The goal is straightforward: make AP prep feel faster, more personalized, and mo
 - [Vercel AI SDK](https://sdk.vercel.ai/) with an OpenAI-compatible API for question generation and tutor responses (OpenAI or [LM Studio](https://lmstudio.ai/) locally)
 - Resend for transactional email
 - AWS S3-compatible storage for one-time legacy question imports
-- Stripe + Better Auth Stripe plugin for Super subscriptions, Mem0 for optional tutor memory, and Upstash Redis for short-lived AI controls
+- Plan grants and a provider-agnostic subscription mirror for Super, Mem0 for optional tutor memory, and Upstash Redis for short-lived AI controls
 - Vercel for deployment (`@sveltejs/adapter-vercel`)
 
 ## Getting started

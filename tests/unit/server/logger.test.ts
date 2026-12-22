@@ -15,7 +15,7 @@ describe('structured logger safety boundaries', () => {
 			jobId: 'job-789',
 			issue: 42,
 			providerRequestId: 'request-abc',
-			stripeSubscriptionId: 'sub_secret_123',
+			providerSubscriptionId: 'sub_secret_123',
 			promptTokens: 17,
 			completionTokens: 23,
 			password: 'correct-horse-battery-staple',

@@ -1,13 +1,15 @@
 import type { RequestEvent } from '@sveltejs/kit';
 import { type TutorProfileView } from '#lib/agent/personalization/types.js';
 import { getPlanAccess } from '#lib/billing/subscriptions.server.js';
-import { planAllows, type Capability, type PlanAccess } from '#lib/billing/types.js';
+import { planHasFeature, type Feature } from '#lib/billing/plans.js';
+import type { Plan, PlanAccess } from '#lib/billing/types.js';
 import { getAssistantFeaturesEnabledForRequest } from '#lib/users/assistant-preferences.server.js';
 
-export type { Capability };
+export type { Feature };
 
 export type AuthorizedFeatureContext = {
 	userId: string;
+	plan: Plan;
 	profile: TutorProfileView;
 };
 
@@ -65,7 +67,7 @@ export function getPlanAccessForRequest(
 export async function authorizeFeatureRequest(
 	event: Pick<RequestEvent, 'locals'>,
 	userId: string,
-	feature: Capability
+	feature: Feature
 ): Promise<FeatureAccessDecision> {
 	if (
 		feature !== 'memory' &&
@@ -89,7 +91,7 @@ export async function authorizeFeatureRequest(
 	}
 
 	const access = await getPlanAccessForRequest(event.locals, userId);
-	if (!planAllows(access.plan, feature)) {
+	if (!planHasFeature(access.plan, feature)) {
 		return {
 			allowed: false,
 			status: 403,
@@ -101,6 +103,7 @@ export async function authorizeFeatureRequest(
 	return {
 		allowed: true,
 		userId,
+		plan: access.plan,
 		profile: await getTutorProfileViewForRequest(event.locals, userId)
 	};
 }

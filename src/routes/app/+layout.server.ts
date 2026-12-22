@@ -15,6 +15,7 @@ import {
 } from '#lib/onboarding.js';
 import { getAssistantFeaturesEnabledForRequest } from '#lib/users/assistant-preferences.server.js';
 import { getCreditUsage } from '#lib/agent/usage/credits.server.js';
+import { PLAN_DEFINITIONS, planLimit } from '#lib/billing/plans.js';
 
 export const load: LayoutServerLoad = async ({ cookies, depends, locals, url }) => {
 	depends(APP_LAYOUT_DEPENDENCY);
@@ -55,12 +56,16 @@ export const load: LayoutServerLoad = async ({ cookies, depends, locals, url }) 
 			getProfileSettings(userId),
 			getPlanAccessForRequest(locals, userId)
 		]);
-		const hasSuper = access.plan === 'super';
+		const features = PLAN_DEFINITIONS[access.plan].features;
 		return {
 			...(await getUserSettings(userId, profile)),
 			publicProfile,
-			hasSuper,
-			credits: hasSuper ? await getCreditUsage(userId) : null,
+			features,
+			planLabel: PLAN_DEFINITIONS[access.plan].label,
+			credits:
+				planLimit(access.plan, 'monthlyCredits') !== 0
+					? await getCreditUsage(userId, access.plan)
+					: null,
 			defaultPracticeMode: cookies.get('practice_default_mode') === 'frq' ? 'frq' : 'mcq',
 			showQuizTimer: cookies.get('practice_hide_quiz_timer') !== '1',
 			defaultQuizCount: Math.max(1, Math.min(50, Number(cookies.get('practice_quiz_count')) || 10)),

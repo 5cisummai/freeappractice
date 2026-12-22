@@ -1,45 +1,12 @@
-export const SUPER_PAST_DUE_GRACE_MS = 7 * 24 * 60 * 60 * 1000;
+import type { Plan } from '#lib/billing/plans.js';
 
-export const PLANS = ['free', 'super'] as const;
-export type Plan = (typeof PLANS)[number];
+export type { Plan } from '#lib/billing/plans.js';
 
-export type Capability = 'dickie' | 'studyPlans' | 'memory';
-
-export const PLAN_CAPABILITIES = {
-	free: { dickie: false, studyPlans: false, memory: false },
-	super: { dickie: true, studyPlans: true, memory: true }
-} as const satisfies Record<Plan, Record<Capability, boolean>>;
-
-/** Return whether a capability is available under the given plan. */
-export function planAllows(plan: Plan, capability: Capability): boolean {
-	return PLAN_CAPABILITIES[plan][capability];
-}
-
-export const SUPER_BILLING_STATUSES = [
-	'active',
-	'trialing',
-	'past_due',
-	'canceled',
-	'incomplete',
-	'incomplete_expired',
-	'unpaid',
-	'paused'
-] as const;
-
-export type SuperBillingStatus = (typeof SUPER_BILLING_STATUSES)[number];
-
-export function isSuperBillingStatus(value: string): value is SuperBillingStatus {
-	return (SUPER_BILLING_STATUSES as readonly string[]).includes(value);
-}
-
-export type SuperBillingIssue =
-	'payment_failed' | 'payment_action_required' | 'invoice_finalization_failed';
-
-export type SuperAccessReason = 'subscription' | 'past_due_grace' | 'admin_grant' | null;
+export type AccessReason = 'grant' | 'subscription' | 'past_due_grace' | null;
 
 export type PlanAccess = {
 	plan: Plan;
-	accessReason: SuperAccessReason;
+	accessReason: AccessReason;
 };
 
 export const FREE_PLAN_ACCESS: PlanAccess = {
@@ -47,15 +14,16 @@ export const FREE_PLAN_ACCESS: PlanAccess = {
 	accessReason: null
 };
 
-export const INDEFINITE_SUPER_GRANT_EXPIRES_AT = '9999-12-31T23:59:59.000Z';
+export const INDEFINITE_GRANT_EXPIRES_AT = '9999-12-31T23:59:59.000Z';
 
-export function isIndefiniteSuperGrantExpiry(expiresAt: string): boolean {
+export function isIndefiniteGrantExpiry(expiresAt: string): boolean {
 	return new Date(expiresAt).getUTCFullYear() >= 9999;
 }
 
-export type SuperGrantView = {
+export type PlanGrantView = {
 	id: string;
 	userId: string;
+	plan: Plan;
 	startsAt: string;
 	expiresAt: string;
 	reason: string;
@@ -63,19 +31,20 @@ export type SuperGrantView = {
 	createdAt: string;
 };
 
-export type SuperSubscriptionView = {
+export type PlanSubscriptionView = {
 	id: string;
 	userId: string;
-	stripeCustomerId: string | null;
-	stripeSubscriptionId: string | null;
+	provider: string;
+	providerCustomerId: string | null;
+	providerSubscriptionId: string | null;
+	plan: Plan;
 	status: string;
 	periodStart: string | null;
 	periodEnd: string | null;
 	cancelAtPeriodEnd: boolean;
-	cancelAt: string | null;
 	pastDueSince: string | null;
-	superEndedAt: string | null;
-	accessReason: SuperAccessReason;
+	endedAt: string | null;
+	accessReason: AccessReason;
 };
 
 export type SuperCleanupJobKind = 'account_delete' | 'downgrade_purge';
@@ -91,10 +60,10 @@ export type SuperCleanupJobView = {
 	updatedAt: string;
 };
 
-export type SuperAdminOverview = {
+export type PlanAdminOverview = {
 	activeSubscriptions: number;
 	pastDueSubscriptions: number;
 	activeGrants: number;
-	subscriptions: SuperSubscriptionView[];
+	subscriptions: PlanSubscriptionView[];
 	failedCleanupJobs: SuperCleanupJobView[];
 };

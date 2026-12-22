@@ -102,36 +102,6 @@ export const authVerifications = authSchema.table(
 	(table) => [index('auth_verifications_identifier_idx').on(table.identifier)]
 );
 
-export const authSubscriptions = authSchema.table(
-	'subscriptions',
-	{
-		id: text('id').primaryKey(),
-		plan: text('plan').notNull(),
-		referenceId: text('reference_id').notNull(),
-		stripeCustomerId: text('stripe_customer_id'),
-		stripeSubscriptionId: text('stripe_subscription_id'),
-		status: text('status').notNull().default('incomplete'),
-		periodStart: timestamp('period_start', { withTimezone: true, mode: 'date' }),
-		periodEnd: timestamp('period_end', { withTimezone: true, mode: 'date' }),
-		trialStart: timestamp('trial_start', { withTimezone: true, mode: 'date' }),
-		trialEnd: timestamp('trial_end', { withTimezone: true, mode: 'date' }),
-		cancelAtPeriodEnd: boolean('cancel_at_period_end').notNull().default(false),
-		cancelAt: timestamp('cancel_at', { withTimezone: true, mode: 'date' }),
-		canceledAt: timestamp('canceled_at', { withTimezone: true, mode: 'date' }),
-		endedAt: timestamp('ended_at', { withTimezone: true, mode: 'date' }),
-		seats: integer('seats'),
-		billingInterval: text('billing_interval'),
-		stripeScheduleId: text('stripe_schedule_id'),
-		createdAt: createdAt(),
-		updatedAt: updatedAt()
-	},
-	(table) => [
-		index('auth_subscriptions_reference_id_idx').on(table.referenceId),
-		uniqueIndex('auth_subscriptions_stripe_subscription_uq').on(table.stripeSubscriptionId),
-		index('auth_subscriptions_stripe_customer_idx').on(table.stripeCustomerId)
-	]
-);
-
 export const authRateLimits = authSchema.table(
 	'rate_limits',
 	{

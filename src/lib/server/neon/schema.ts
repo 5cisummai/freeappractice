@@ -14,7 +14,6 @@ import {
 	authRateLimits,
 	authSessions,
 	authSessionsRelations,
-	authSubscriptions,
 	authUsers,
 	authUsersRelations,
 	authVerifications
@@ -26,7 +25,6 @@ export const betterAuthSchema = {
 	authSessions,
 	authAccounts,
 	authVerifications,
-	authSubscriptions,
 	rateLimit: authRateLimits,
 	authUsersRelations,
 	authSessionsRelations,

@@ -3,14 +3,16 @@ import type { RequestHandler } from './$types';
 import { isAdminUser } from '#lib/auth/admin.server.js';
 import { withAuthedHandler } from '#lib/auth/route-helpers.server.js';
 import {
-	createSuperGrant,
-	getSuperAdminOverview,
-	revokeSuperGrant
+	createPlanGrant,
+	getPlanAdminOverview,
+	revokePlanGrant
 } from '#lib/billing/admin.server.js';
+import { PLANS } from '#lib/billing/plans.js';
 
 const grantSchema = z
 	.object({
 		userId: z.string().trim().min(1).max(200),
+		plan: z.enum(PLANS).optional(),
 		startsAt: z.string().datetime(),
 		expiresAt: z.string().datetime(),
 		reason: z.string().trim().min(3).max(500)
@@ -29,7 +31,7 @@ export const GET: RequestHandler = withAuthedHandler(
 	async (event) => {
 		const denial = requireAdmin(event.locals.user!);
 		if (denial) return denial;
-		return Response.json(await getSuperAdminOverview());
+		return Response.json(await getPlanAdminOverview());
 	},
 	{ logLabel: 'Get Super admin overview error', errorMessage: 'Failed to load Super admin data' }
 );
@@ -44,9 +46,11 @@ export const POST: RequestHandler = withAuthedHandler(
 		const expiresAt = new Date(parsed.data.expiresAt);
 		if (expiresAt <= startsAt)
 			return Response.json({ error: 'The grant must expire after it starts' }, { status: 400 });
+		if (parsed.data.plan === 'free')
+			return Response.json({ error: 'Cannot grant the free plan' }, { status: 400 });
 
 		return Response.json({
-			grant: await createSuperGrant({
+			grant: await createPlanGrant({
 				...parsed.data,
 				startsAt,
 				expiresAt,
@@ -63,7 +67,7 @@ export const DELETE: RequestHandler = withAuthedHandler(
 		if (denial) return denial;
 		const parsed = revokeSchema.safeParse(await event.request.json().catch(() => null));
 		if (!parsed.success) return Response.json({ error: 'Invalid grant' }, { status: 400 });
-		const revoked = await revokeSuperGrant(parsed.data.grantId);
+		const revoked = await revokePlanGrant(parsed.data.grantId);
 		return revoked
 			? Response.json({ revoked: true })
 			: Response.json({ error: 'Active grant not found' }, { status: 404 });

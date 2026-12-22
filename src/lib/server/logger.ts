@@ -30,7 +30,7 @@ const REDACTED = '[REDACTED]';
 const TRUNCATED = '[TRUNCATED]';
 
 const SENSITIVE_KEY_PATTERN =
-	/(?:password|passcode|secret|token|authorization|cookie|session|api[-_]?key|private[-_]?key|client[-_]?secret|refresh[-_]?token|access[-_]?token|user[-_]?id|stripe[-_]?(?:customer|subscription)[-_]?id|email|e[-_]?mail|ip(?:[-_]?address)?|request[-_]?body|response[-_]?body|raw[-_]?body|prompt|system[-_]?prompt|user[-_]?message|generated[-_]?text|output[-_]?text|completion[-_]?text|narrative|(?:^|[-_])(text|content|body|answer|output|message|response)$)/i;
+	/(?:password|passcode|secret|token|authorization|cookie|session|api[-_]?key|private[-_]?key|client[-_]?secret|refresh[-_]?token|access[-_]?token|user[-_]?id|provider[-_]?(?:customer|subscription)[-_]?id|email|e[-_]?mail|ip(?:[-_]?address)?|request[-_]?body|response[-_]?body|raw[-_]?body|prompt|system[-_]?prompt|user[-_]?message|generated[-_]?text|output[-_]?text|completion[-_]?text|narrative|(?:^|[-_])(text|content|body|answer|output|message|response)$)/i;
 
 const SAFE_OPERATIONAL_KEYS = new Set([
 	'promptTokens',

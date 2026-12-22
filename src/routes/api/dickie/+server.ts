@@ -16,7 +16,7 @@ import {
 import { dickieRequest } from '#lib/dickie/context.server.js';
 import { respondToDickie } from '#lib/dickie/agent.server.js';
 import { getCreditUsage } from '#lib/agent/usage/credits.server.js';
-import { SUPER_MONTHLY_CREDITS } from '#lib/agent/usage/credits.js';
+import { formatCreditsFromMilli } from '#lib/agent/usage/credits.js';
 
 const handler = withAuthedHandler(
 	async (event, userId) => {
@@ -89,16 +89,23 @@ const handler = withAuthedHandler(
 				{ error: 'You are sending messages too fast. Please try again in a few minutes.' },
 				{ status: 429 }
 			);
-		const credits = await getCreditUsage(userId);
-		if (credits.used >= credits.limit)
+		const credits = await getCreditUsage(userId, access.plan);
+		if (credits.limit !== null && credits.used >= credits.limit)
 			return Response.json(
 				{
-					error: `You've used all ${SUPER_MONTHLY_CREDITS} Dickie credits this month. They reset on the 1st.`,
+					error: `You've used all ${formatCreditsFromMilli(credits.limit)} Dickie credits this month. They reset on the 1st.`,
 					code: 'credits_exhausted'
 				},
 				{ status: 429 }
 			);
-		return respondToDickie(userId, access.profile, parsed.data, request.signal, credits.month);
+		return respondToDickie(
+			userId,
+			access.profile,
+			parsed.data,
+			request.signal,
+			credits.month,
+			access.plan
+		);
 	},
 	{ logLabel: 'Dickie request failed', errorMessage: 'Unable to load Dickie' }
 );

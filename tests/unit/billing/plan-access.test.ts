@@ -8,73 +8,108 @@ vi.mock('#lib/agent/personalization/profile.server.js', () => ({
 }));
 
 import { resolvePlanAccess } from '#lib/billing/subscriptions.server.js';
-import { SUPER_PAST_DUE_GRACE_MS } from '#lib/billing/types.js';
+import { PAST_DUE_GRACE_MS, planLimit } from '#lib/billing/plans.js';
+import { millicreditsFromCredits } from '#lib/agent/usage/credits.js';
 
 const now = new Date('2026-08-04T12:00:00.000Z');
 
-describe('resolvePlanAccess', () => {
-	it('prefers an active admin grant', () => {
-		expect(resolvePlanAccess(true, [], now)).toEqual({
-			plan: 'super',
-			accessReason: 'admin_grant'
-		});
+describe.each([
+	{
+		name: 'grant only',
+		grants: [{ plan: 'super' }],
+		subscriptions: [],
+		expected: { plan: 'super', accessReason: 'grant' }
+	},
+	{
+		name: 'subscription only',
+		grants: [],
+		subscriptions: [
+			{
+				plan: 'super',
+				status: 'active',
+				endedAt: null,
+				periodEnd: new Date('2026-09-01T00:00:00.000Z'),
+				pastDueSince: null
+			}
+		],
+		expected: { plan: 'super', accessReason: 'subscription' }
+	},
+	{
+		name: 'past_due within grace',
+		grants: [],
+		subscriptions: [
+			{
+				plan: 'super',
+				status: 'past_due',
+				endedAt: null,
+				periodEnd: new Date('2026-08-01T00:00:00.000Z'),
+				pastDueSince: new Date(now.getTime() - PAST_DUE_GRACE_MS + 60_000)
+			}
+		],
+		expected: { plan: 'super', accessReason: 'past_due_grace' }
+	},
+	{
+		name: 'past_due after grace',
+		grants: [],
+		subscriptions: [
+			{
+				plan: 'super',
+				status: 'past_due',
+				endedAt: null,
+				periodEnd: new Date('2026-08-01T00:00:00.000Z'),
+				pastDueSince: new Date(now.getTime() - PAST_DUE_GRACE_MS - 60_000)
+			}
+		],
+		expected: { plan: 'free', accessReason: null }
+	},
+	{
+		name: 'no grant or usable subscription',
+		grants: [],
+		subscriptions: [],
+		expected: { plan: 'free', accessReason: null }
+	},
+	{
+		name: 'unknown plan string ignored',
+		grants: [{ plan: 'enterprise' }],
+		subscriptions: [
+			{
+				plan: 'gold',
+				status: 'active',
+				endedAt: null,
+				periodEnd: new Date('2026-09-01T00:00:00.000Z'),
+				pastDueSince: null
+			}
+		],
+		expected: { plan: 'free', accessReason: null }
+	},
+	{
+		name: 'grant preferred when both present for same plan',
+		grants: [{ plan: 'super' }],
+		subscriptions: [
+			{
+				plan: 'super',
+				status: 'active',
+				endedAt: null,
+				periodEnd: new Date('2026-09-01T00:00:00.000Z'),
+				pastDueSince: null
+			}
+		],
+		expected: { plan: 'super', accessReason: 'grant' }
+	}
+])('resolvePlanAccess: $name', ({ grants, subscriptions, expected }) => {
+	it(`returns ${expected.plan}/${expected.accessReason}`, () => {
+		expect(resolvePlanAccess(grants, subscriptions, now)).toEqual(expected);
+	});
+});
+
+describe('planLimit', () => {
+	it('returns the configured monthly credit limit', () => {
+		expect(planLimit('free', 'monthlyCredits')).toBe(0);
+		expect(planLimit('super', 'monthlyCredits')).toBe(200);
 	});
 
-	it('accepts an active billing row without a grant', () => {
-		expect(
-			resolvePlanAccess(
-				false,
-				[
-					{
-						status: 'active',
-						superEndedAt: null,
-						billingIssue: null,
-						periodEnd: new Date('2026-09-01T00:00:00.000Z'),
-						pastDueSince: null
-					}
-				],
-				now
-			)
-		).toEqual({ plan: 'super', accessReason: 'subscription' });
-	});
-
-	it('accepts past_due within the grace window', () => {
-		expect(
-			resolvePlanAccess(
-				false,
-				[
-					{
-						status: 'past_due',
-						superEndedAt: null,
-						billingIssue: null,
-						periodEnd: new Date('2026-08-01T00:00:00.000Z'),
-						pastDueSince: new Date(now.getTime() - SUPER_PAST_DUE_GRACE_MS + 60_000)
-					}
-				],
-				now
-			)
-		).toEqual({ plan: 'super', accessReason: 'past_due_grace' });
-	});
-
-	it('denies past_due after the grace window', () => {
-		expect(
-			resolvePlanAccess(
-				false,
-				[
-					{
-						status: 'past_due',
-						superEndedAt: null,
-						billingIssue: null,
-						periodEnd: new Date('2026-08-01T00:00:00.000Z'),
-						pastDueSince: new Date(now.getTime() - SUPER_PAST_DUE_GRACE_MS - 60_000)
-					}
-				],
-				now
-			)
-		).toEqual({ plan: 'free', accessReason: null });
-	});
-
-	it('denies when there is no grant or usable billing row', () => {
-		expect(resolvePlanAccess(false, [], now)).toEqual({ plan: 'free', accessReason: null });
+	it('treats null credit limits as unlimited millicredits', () => {
+		expect(millicreditsFromCredits(null)).toBeNull();
+		expect(millicreditsFromCredits(200)).toBe(200_000);
 	});
 });

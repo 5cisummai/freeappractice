@@ -335,7 +335,7 @@
 											onclick={() => handleSectionChange(id)}
 										>
 											<Icon aria-hidden="true" />{label}
-											{#if id === 'dickie' && !data.hasSuper}
+											{#if id === 'dickie' && !data.features.dickie}
 												<span class="ml-auto text-xs text-muted-foreground">Super</span>
 											{/if}
 										</Sidebar.MenuButton>
@@ -611,7 +611,7 @@
 						id="dickie"
 						headingId="settings-dickie"
 						title="Dickie"
-						description={data.hasSuper
+						description={data.features.dickie
 							? 'How Dickie teaches and what it remembers.'
 							: 'Super unlocks Dickie’s teaching style and memory settings.'}
 						hidden={activeSection !== 'dickie'}
@@ -624,23 +624,25 @@
 								>
 									<div class="flex w-40 flex-col gap-1.5">
 										<span class="text-right text-sm tabular-nums">
-											{formatCreditsFromMilli(data.credits.used)} / {formatCreditsFromMilli(
-												data.credits.limit
-											)}
+											{formatCreditsFromMilli(data.credits.used)} / {data.credits.limit === null
+												? 'Unlimited'
+												: formatCreditsFromMilli(data.credits.limit)}
 										</span>
-										<Progress
-											value={Math.min(data.credits.used, data.credits.limit)}
-											max={data.credits.limit}
-											aria-label="Dickie credits used this month"
-										/>
+										{#if data.credits.limit !== null}
+											<Progress
+												value={Math.min(data.credits.used, data.credits.limit)}
+												max={data.credits.limit}
+												aria-label="Dickie credits used this month"
+											/>
+										{/if}
 									</div>
 								</SettingsItem>
 							</SettingsSection>
 						{/if}
 						<SettingsSection
 							title="Guidance"
-							inert={!data.hasSuper}
-							class={data.hasSuper ? '' : 'opacity-50 grayscale'}
+							inert={!data.features.dickie}
+							class={data.features.dickie ? '' : 'opacity-50 grayscale'}
 						>
 							<SettingsItem
 								title="Teaching style"
@@ -679,8 +681,8 @@
 
 						<SettingsSection
 							title="Memory"
-							inert={!data.hasSuper}
-							class={data.hasSuper ? '' : 'opacity-50 grayscale'}
+							inert={!data.features.memory}
+							class={data.features.memory ? '' : 'opacity-50 grayscale'}
 						>
 							<SettingsItem
 								title="Remember learning context"

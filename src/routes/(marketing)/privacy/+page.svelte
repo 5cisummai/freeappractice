@@ -103,7 +103,8 @@
 					</li>
 					<li>
 						<strong>Billing data:</strong> subscription and billing status, plan, billing period, and
-						Stripe customer and subscription identifiers. Stripe handles payment-card details.
+						payment-processor customer and subscription identifiers. Our payment processor handles
+						payment-card details.
 					</li>
 				</ul>
 				<h3 class="mt-4 text-lg font-medium">2.2 Automatically Collected Data</h3>
@@ -316,7 +317,7 @@
 					</li>
 
 					<li>
-						<strong>Stripe:</strong>
+						<strong>Payment processor:</strong>
 						payment processing, tax calculation, and subscription management
 					</li>
 
@@ -379,8 +380,9 @@
 					request account deletion in Settings or by contacting us. Account deletion initiates
 					removal of app-owned account, profile, practice, personalization, billing-mirror,
 					study-plan, feedback, audit, and shared-practice records where they are tied to your
-					account; authentication records are handled by Better Auth, Stripe subscriptions are
-					canceled, and Mem0, PostHog person, and related cleanup jobs are queued and retried when
+					account; authentication records are handled by Better Auth, active subscriptions are
+					canceled when a payment processor is configured, and Mem0, PostHog person, and related
+					cleanup jobs are queued and retried when
 					configured. Information held by third parties, backups, logs, email providers, billing
 					systems, or support records may persist under their own practices or legal obligations.
 				</p>

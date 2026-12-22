@@ -17,7 +17,7 @@ flowchart TD
     Domains --> Blob[Private Coach image storage]
     Auth --> Neon
     Auth --> Mail[Resend]
-    Domains --> Billing[Stripe]
+    Domains --> Billing[Plans]
 ```
 
 | Location                | Responsibility                                                                                      |
@@ -88,7 +88,7 @@ Opt-in long-term learning memory uses Mem0 OSS with Neon PGVector through the [N
 | Vercel Blob               | Private Coach images; public AP Art History reference images use a separate store                |
 | Upstash Redis             | Short-lived API, tutor, and agent controls                                                       |
 | AI Gateway                | Question generation, grading, Tutor responses, and memory model calls                      |
-| Stripe / Resend           | Billing and transactional email                                                                  |
+| Plans / Resend            | Plan grants, subscription mirror, and transactional email                                        |
 | PostHog / Sentry          | Product analytics, operational metrics, and error monitoring                                     |
 
 Schema definitions are under `src/lib/server/neon/schema/`. Do not assume a database schema name from a feature name; use the exported table definition.

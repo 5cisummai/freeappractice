@@ -51,7 +51,7 @@
 							title="Exam technique lessons are coming soon"
 							description="Learn how to break down prompts, manage your time, and earn points on free-response questions."
 						/>
-					{:else if !data.hasSuper}
+					{:else if !data.planIncludesDickie}
 						<SuperRequired feature="lessons" />
 					{:else}
 						<EmptyState

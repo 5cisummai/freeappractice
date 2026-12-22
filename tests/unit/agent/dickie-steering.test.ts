@@ -32,7 +32,8 @@ it('commits the visible partial reply and finishes normally when steered', async
 			{} as TutorProfileView,
 			{ clientMessageId: 'turn', message: 'Explain limits' },
 			new AbortController().signal,
-			'2026-12'
+			'2026-12',
+			'super'
 		);
 		const body = response.text();
 		await vi.advanceTimersByTimeAsync(2000);

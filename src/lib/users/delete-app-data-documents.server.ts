@@ -3,12 +3,12 @@ import { getNeonDatabase } from '#lib/server/neon/db.js';
 import {
 	coachAudits,
 	frqAttempts,
+	planGrants,
+	planSubscriptions,
 	questionFeedback,
 	studyPlans,
-	superBillingAccess,
-	superGrants,
-	superUsageRollups,
-	tutorProfiles
+	tutorProfiles,
+	usageRollups
 } from '#lib/server/neon/schema.js';
 import { deleteUserProfiles } from '#lib/users/model.server.js';
 
@@ -22,9 +22,9 @@ export async function deleteAppDataDocuments(userIds: string[]): Promise<void> {
 		db.delete(tutorProfiles).where(inArray(tutorProfiles.userId, userIds)),
 		db.delete(frqAttempts).where(inArray(frqAttempts.userId, userIds)),
 		db.delete(questionFeedback).where(inArray(questionFeedback.userId, userIds)),
-		db.delete(superBillingAccess).where(inArray(superBillingAccess.userId, userIds)),
-		db.delete(superGrants).where(inArray(superGrants.userId, userIds)),
-		db.delete(superUsageRollups).where(inArray(superUsageRollups.userId, userIds)),
+		db.delete(planSubscriptions).where(inArray(planSubscriptions.userId, userIds)),
+		db.delete(planGrants).where(inArray(planGrants.userId, userIds)),
+		db.delete(usageRollups).where(inArray(usageRollups.userId, userIds)),
 		db.delete(studyPlans).where(inArray(studyPlans.userId, userIds)),
 		db.delete(coachAudits).where(inArray(coachAudits.userId, userIds))
 	]);

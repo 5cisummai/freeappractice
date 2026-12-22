@@ -1,5 +1,6 @@
 import { withAuthedHandler } from '#lib/auth/route-helpers.server.js';
 import { authorizeFeatureRequest, getPlanAccessForRequest } from '#lib/agent/access.server.js';
+import { planHasFeature } from '#lib/billing/plans.js';
 import { listLessons } from '#lib/lessons/store.server.js';
 
 /**
@@ -20,7 +21,7 @@ export const GET = withAuthedHandler(
 			lessons,
 			dickie: {
 				allowed: dickieAccess.allowed,
-				hasSuper: access.plan === 'super',
+				planIncludesDickie: planHasFeature(access.plan, 'dickie'),
 				...(dickieAccess.allowed
 					? {}
 					: { code: dickieAccess.code, message: dickieAccess.message })

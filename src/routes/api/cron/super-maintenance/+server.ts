@@ -3,7 +3,6 @@ import type { RequestHandler } from './$types';
 import { isAuthorizedCronRequest } from '#lib/auth/cron-auth.js';
 import { logger } from '#lib/server/logger.js';
 import { runAgentRetention } from '#lib/agent/memory/maintenance.server.js';
-import { runBillingMaintenance } from '#lib/billing/maintenance.server.js';
 import { runPendingAccountCleanup } from '#lib/users/account-cleanup.server.js';
 
 export const config = { maxDuration: 60 };
@@ -13,12 +12,10 @@ export const GET: RequestHandler = async ({ request }) => {
 		return Response.json({ message: 'Unauthorized' }, { status: 401 });
 	}
 	try {
-		const expiredGrantsRemoved = await runBillingMaintenance();
 		const retention = await runAgentRetention();
 		const accountCleanup = await runPendingAccountCleanup();
 		const maintenance = {
 			...retention,
-			expiredGrantsRemoved,
 			cleanupCompleted: retention.cleanupCompleted + accountCleanup.cleanupCompleted,
 			cleanupRetried: retention.cleanupRetried + accountCleanup.cleanupRetried
 		};

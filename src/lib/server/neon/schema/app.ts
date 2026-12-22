@@ -465,51 +465,44 @@ export const tutorTargetDates = appSchema.table(
 	(table) => [primaryKey({ columns: [table.userId, table.course] })]
 );
 
-export const superBillingAccess = appSchema.table(
-	'super_billing_access',
+export const planSubscriptions = appSchema.table(
+	'plan_subscriptions',
 	{
 		id: text('id').primaryKey(),
 		userId: text('user_id')
 			.notNull()
 			.references(() => authUsers.id, { onDelete: 'cascade' }),
-		stripeCustomerId: text('stripe_customer_id'),
-		stripeSubscriptionId: text('stripe_subscription_id'),
+		provider: text('provider').notNull(),
+		providerCustomerId: text('provider_customer_id'),
+		providerSubscriptionId: text('provider_subscription_id'),
 		plan: text('plan').notNull(),
 		status: text('status').notNull(),
 		periodStart: timestamp('period_start', { withTimezone: true, mode: 'date' }),
 		periodEnd: timestamp('period_end', { withTimezone: true, mode: 'date' }),
 		cancelAtPeriodEnd: boolean('cancel_at_period_end').notNull().default(false),
-		cancelAt: timestamp('cancel_at', { withTimezone: true, mode: 'date' }),
 		pastDueSince: timestamp('past_due_since', { withTimezone: true, mode: 'date' }),
-		superEndedAt: timestamp('super_ended_at', { withTimezone: true, mode: 'date' }),
-		billingIssue: text('billing_issue'),
-		billingIssueAt: timestamp('billing_issue_at', { withTimezone: true, mode: 'date' }),
-		lastStripeEventId: text('last_stripe_event_id'),
-		lastStripeEventCreated: timestamp('last_stripe_event_created', {
-			withTimezone: true,
-			mode: 'date'
-		}),
-		lastBillingEventCreated: timestamp('last_billing_event_created', {
-			withTimezone: true,
-			mode: 'date'
-		}),
+		endedAt: timestamp('ended_at', { withTimezone: true, mode: 'date' }),
 		createdAt: createdAt(),
 		updatedAt: updatedAt()
 	},
 	(table) => [
-		uniqueIndex('super_billing_access_subscription_uq').on(table.stripeSubscriptionId),
-		index('super_billing_access_user_idx').on(table.userId),
-		index('super_billing_access_status_idx').on(table.status)
+		uniqueIndex('plan_subscriptions_provider_subscription_uq').on(
+			table.provider,
+			table.providerSubscriptionId
+		),
+		index('plan_subscriptions_user_idx').on(table.userId),
+		index('plan_subscriptions_status_idx').on(table.status)
 	]
 );
 
-export const superGrants = appSchema.table(
-	'super_grants',
+export const planGrants = appSchema.table(
+	'plan_grants',
 	{
 		id: text('id').primaryKey(),
 		userId: text('user_id')
 			.notNull()
 			.references(() => authUsers.id, { onDelete: 'cascade' }),
+		plan: text('plan').notNull().default('super'),
 		startsAt: timestamp('starts_at', { withTimezone: true, mode: 'date' }).notNull(),
 		expiresAt: timestamp('expires_at', { withTimezone: true, mode: 'date' }).notNull(),
 		reason: text('reason').notNull(),
@@ -519,17 +512,17 @@ export const superGrants = appSchema.table(
 		updatedAt: updatedAt()
 	},
 	(table) => [
-		index('super_grants_user_expiry_idx').on(table.userId, table.startsAt, table.expiresAt),
-		uniqueIndex('super_grants_user_indefinite_unrevoked_uq')
-			.on(table.userId)
+		index('plan_grants_user_expiry_idx').on(table.userId, table.startsAt, table.expiresAt),
+		uniqueIndex('plan_grants_user_plan_indefinite_unrevoked_uq')
+			.on(table.userId, table.plan)
 			.where(
 				sql`${table.revokedAt} is null and ${table.expiresAt} >= '9999-12-31 23:59:59+00'::timestamptz`
 			)
 	]
 );
 
-export const superUsageRollups = appSchema.table(
-	'super_usage_rollups',
+export const usageRollups = appSchema.table(
+	'usage_rollups',
 	{
 		userId: text('user_id')
 			.notNull()

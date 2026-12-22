@@ -23,6 +23,7 @@ import { buildDickieContext, type dickieRequest } from './context.server.js';
 import { compactHistory, summarySchema } from './compaction.js';
 import { millicreditsFromUsd, usdFromLanguageModelUsage } from '#lib/agent/usage/credits.js';
 import { chargeCredits } from '#lib/agent/usage/credits.server.js';
+import type { Plan } from '#lib/billing/plans.js';
 
 const activities: Record<string, [string, string]> = {
 	openPhysicsSim: ['⚛️', 'Building a physics simulation'],
@@ -66,7 +67,8 @@ export async function respondToDickie(
 	profile: TutorProfileView,
 	input: z.infer<typeof dickieRequest>,
 	signal: AbortSignal,
-	creditMonth: string
+	creditMonth: string,
+	plan: Plan
 ) {
 	const turn = await beginTurn(userId, input.clientMessageId);
 	if (!turn)
@@ -80,7 +82,7 @@ export async function respondToDickie(
 		async execute({ writer }) {
 			let committed = false;
 			let usd = 0;
-			const search = createSearchTools(userId);
+			const search = createSearchTools(userId, plan);
 			const steering = new AbortController();
 			let timer: ReturnType<typeof setTimeout> | undefined;
 			async function checkSteering() {

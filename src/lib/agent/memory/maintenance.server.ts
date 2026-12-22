@@ -4,12 +4,13 @@ import { and, asc, eq, gt, inArray, isNull, lte } from 'drizzle-orm';
 import { logger } from '#lib/server/logger.js';
 import { getNeonDatabase } from '#lib/server/neon/db.js';
 import {
+	planGrants,
 	studyPlans,
 	superCleanupJobs,
-	superGrants,
 	tutorProfiles
 } from '#lib/server/neon/schema.js';
 import { getPlanAccess } from '#lib/billing/subscriptions.server.js';
+import { planHasFeature } from '#lib/billing/plans.js';
 
 import { STUDY_PLAN_RETENTION_DAYS } from '#lib/agent/plans/store.server.js';
 
@@ -55,7 +56,7 @@ async function processCleanupJob(
 ): Promise<'completed' | 'retried'> {
 	try {
 		if (job.kind === 'downgrade_purge') {
-			if ((await getPlanAccess(job.userId, now)).plan === 'super') {
+			if (planHasFeature((await getPlanAccess(job.userId, now)).plan, 'memory')) {
 				// A newly created grant can arrive after this job was queued. Removing this disposable
 				// job lets maintenance create a fresh one if access later ends without a restore.
 				await db.delete(superCleanupJobs).where(eq(superCleanupJobs.id, job.id));
@@ -120,17 +121,17 @@ export async function runAgentRetention(
 		.where(and(lte(tutorProfiles.superEndedAt, cutoff), isNull(tutorProfiles.memoryPurgedAt)));
 	const activeGrants = expiredProfiles.length
 		? await db
-				.select({ userId: superGrants.userId })
-				.from(superGrants)
+				.select({ userId: planGrants.userId })
+				.from(planGrants)
 				.where(
 					and(
 						inArray(
-							superGrants.userId,
+							planGrants.userId,
 							expiredProfiles.map((profile) => profile.userId)
 						),
-						lte(superGrants.startsAt, now),
-						gt(superGrants.expiresAt, now),
-						isNull(superGrants.revokedAt)
+						lte(planGrants.startsAt, now),
+						gt(planGrants.expiresAt, now),
+						isNull(planGrants.revokedAt)
 					)
 				)
 		: [];

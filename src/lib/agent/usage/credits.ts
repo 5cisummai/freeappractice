@@ -2,12 +2,9 @@ import type { LanguageModelUsage } from 'ai';
 
 /** Display/API: 25 credits per USD. */
 export const CREDITS_PER_USD = 25;
-export const SUPER_MONTHLY_USD = 8;
-export const SUPER_MONTHLY_CREDITS = SUPER_MONTHLY_USD * CREDITS_PER_USD;
 
 /** One credit = 1000 millicredits. */
 export const MILLICREDITS_PER_CREDIT = 1000;
-export const SUPER_MONTHLY_CREDITS_MILLI = SUPER_MONTHLY_CREDITS * MILLICREDITS_PER_CREDIT;
 
 /** `openai/gpt-6-luna` standard per-token rates from AI Gateway's model catalog. */
 const LUNA_PRICING = {
@@ -24,7 +21,7 @@ const TERRA_PRICING = {
 	output: 0.000_005
 } as const;
 
-export type CreditUsage = { month: string; used: number; limit: number };
+export type CreditUsage = { month: string; used: number; limit: number | null };
 
 export function formatCreditsFromMilli(millicredits: number): string {
 	const credits = millicredits / MILLICREDITS_PER_CREDIT;
@@ -52,4 +49,10 @@ export function usdFromLanguageModelUsage(
 
 export function millicreditsFromUsd(usd: number): number {
 	return Math.max(0, Math.round(usd * CREDITS_PER_USD * MILLICREDITS_PER_CREDIT));
+}
+
+/** Convert a plan credit limit to millicredits; null stays unlimited. */
+export function millicreditsFromCredits(credits: number | null): number | null {
+	if (credits === null) return null;
+	return credits * MILLICREDITS_PER_CREDIT;
 }
