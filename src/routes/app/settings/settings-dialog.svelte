@@ -9,6 +9,8 @@
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Label } from '#lib/components/ui/label/index.js';
 	import { Switch } from '#lib/components/ui/switch/index.js';
+	import { Progress } from '#lib/components/ui/progress/index.js';
+	import { formatCreditsFromMilli } from '#lib/agent/usage/credits.js';
 	import * as Select from '#lib/components/ui/select/index.js';
 	import { SettingsItem, SettingsSection } from '#lib/components/settings/index.js';
 
@@ -388,15 +390,11 @@
 									}}
 								>
 									<Select.Trigger aria-label="Default practice mode"
-										>{defaultMode === 'frq'
-											? 'Free response'
-											: 'Multiple choice'}</Select.Trigger
+										>{defaultMode === 'frq' ? 'Free response' : 'Multiple choice'}</Select.Trigger
 									>
 									<Select.Content align="end"
 										><Select.Group>
-											<Select.Item value="mcq" label="Multiple choice"
-												>Multiple choice</Select.Item
-											>
+											<Select.Item value="mcq" label="Multiple choice">Multiple choice</Select.Item>
 											<Select.Item value="frq" label="Free response">Free response</Select.Item>
 										</Select.Group></Select.Content
 									>
@@ -474,7 +472,10 @@
 									>
 										<div class="flex flex-col gap-5">
 											{#each onboardingCourseGroups as group (group.label)}
-												<section class="flex flex-col gap-2" aria-labelledby={courseId(group.label)}>
+												<section
+													class="flex flex-col gap-2"
+													aria-labelledby={courseId(group.label)}
+												>
 													<p
 														id={courseId(group.label)}
 														class="text-xs font-medium text-muted-foreground"
@@ -552,10 +553,7 @@
 						hidden={activeSection !== 'appearance'}
 					>
 						<SettingsSection>
-							<SettingsItem
-								title="Theme"
-								description="Light, dark, or match your system setting."
-							>
+							<SettingsItem title="Theme" description="Light, dark, or match your system setting.">
 								<Select.Root type="single" value={theme} onValueChange={onThemeChange}>
 									<Select.Trigger aria-label="Theme">{THEME_LABELS[theme]}</Select.Trigger>
 									<Select.Content align="end">
@@ -618,6 +616,27 @@
 							: 'Super unlocks Dickie’s teaching style and memory settings.'}
 						hidden={activeSection !== 'dickie'}
 					>
+						{#if data.credits}
+							<SettingsSection title="Usage">
+								<SettingsItem
+									title="Monthly credits"
+									description="Credits are based on AI usage and reset on the 1st of each month."
+								>
+									<div class="flex w-40 flex-col gap-1.5">
+										<span class="text-right text-sm tabular-nums">
+											{formatCreditsFromMilli(data.credits.used)} / {formatCreditsFromMilli(
+												data.credits.limit
+											)}
+										</span>
+										<Progress
+											value={Math.min(data.credits.used, data.credits.limit)}
+											max={data.credits.limit}
+											aria-label="Dickie credits used this month"
+										/>
+									</div>
+								</SettingsItem>
+							</SettingsSection>
+						{/if}
 						<SettingsSection
 							title="Guidance"
 							inert={!data.hasSuper}
@@ -649,10 +668,7 @@
 											<Select.Item value="concise" label={TEACHING_STYLE_LABELS.concise}>
 												{TEACHING_STYLE_LABELS.concise}
 											</Select.Item>
-											<Select.Item
-												value="step_by_step"
-												label={TEACHING_STYLE_LABELS.step_by_step}
-											>
+											<Select.Item value="step_by_step" label={TEACHING_STYLE_LABELS.step_by_step}>
 												{TEACHING_STYLE_LABELS.step_by_step}
 											</Select.Item>
 										</Select.Group>
@@ -824,10 +840,7 @@
 						hidden={activeSection !== 'about'}
 					>
 						<SettingsSection>
-							<SettingsItem
-								title="App version"
-								description="Current Free AP Practice release."
-							>
+							<SettingsItem title="App version" description="Current Free AP Practice release.">
 								<p class="text-sm font-medium text-foreground tabular-nums">{APP_VERSION}</p>
 							</SettingsItem>
 							<SettingsItem title="Privacy Policy" description="How we handle your data.">
@@ -840,10 +853,7 @@
 									>View</Button
 								>
 							</SettingsItem>
-							<SettingsItem
-								title="Changelog"
-								description="What changed in recent releases."
-							>
+							<SettingsItem title="Changelog" description="What changed in recent releases.">
 								<Button type="button" variant="outline" size="sm" href={resolve('changelog')}
 									>View</Button
 								>

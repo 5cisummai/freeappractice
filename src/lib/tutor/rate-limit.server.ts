@@ -7,7 +7,20 @@ import {
 } from '#lib/redis/server.js';
 
 /** The same standard Tutor limit applies to all signed-in users, regardless of plan. */
-export async function limitGenericTutor(request: Request, userId?: string) {
+export function limitGenericTutor(request: Request, userId?: string) {
+	return limitRequests(request, userId, { signedIn: 30, anonymous: 12, prefix: 'tutor' });
+}
+
+/** Dickie is Super-only, so it gets a much higher limit than the generic Tutor. */
+export function limitDickie(request: Request, userId: string) {
+	return limitRequests(request, userId, { signedIn: 200, anonymous: 12, prefix: 'dickie' });
+}
+
+async function limitRequests(
+	request: Request,
+	userId: string | undefined,
+	config: { signedIn: number; anonymous: number; prefix: string }
+) {
 	try {
 		const redis = getRedisClient();
 		if (!redis) throw new Error('Redis unavailable');
@@ -18,8 +31,8 @@ export async function limitGenericTutor(request: Request, userId?: string) {
 		const identifier = userId ? `user:${userId}` : `ip:${hashRedisIdentifier(ip)}`;
 		const limiter = new Ratelimit({
 			redis,
-			limiter: Ratelimit.slidingWindow(userId ? 30 : 12, '10 m'),
-			prefix: `${redisNamespace()}:rate:tutor`,
+			limiter: Ratelimit.slidingWindow(userId ? config.signedIn : config.anonymous, '10 m'),
+			prefix: `${redisNamespace()}:rate:${config.prefix}`,
 			analytics: false,
 			timeout: 500
 		});

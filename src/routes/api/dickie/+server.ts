@@ -1,12 +1,14 @@
 import { withAuthedHandler } from '#lib/auth/route-helpers.server.js';
 import { authorizeFeatureRequest } from '#lib/agent/access.server.js';
 import { readJsonBody } from '#lib/server/request-body.server.js';
-import { limitGenericTutor } from '#lib/tutor/rate-limit.server.js';
+import { limitDickie } from '#lib/tutor/rate-limit.server.js';
 import { z } from 'zod';
 import { applyProposal, memoryAllowed, proposalSchema } from '#lib/dickie/tools.server.js';
 import { clearConversation, readHistory, takeProposal } from '#lib/dickie/conversation.server.js';
 import { dickieRequest } from '#lib/dickie/context.server.js';
 import { respondToDickie } from '#lib/dickie/agent.server.js';
+import { getCreditUsage } from '#lib/agent/usage/credits.server.js';
+import { SUPER_MONTHLY_CREDITS } from '#lib/agent/usage/credits.js';
 
 const handler = withAuthedHandler(
 	async (event, userId) => {
@@ -50,13 +52,23 @@ const handler = withAuthedHandler(
 		}
 		const parsed = dickieRequest.safeParse(body);
 		if (!parsed.success) return Response.json({ error: 'Invalid Dickie message' }, { status: 400 });
-		const limit = await limitGenericTutor(request, userId);
-		if (limit.degraded || !limit.allowed)
+		// Signed-in users fail open when Redis is degraded (see limitRequests).
+		const limit = await limitDickie(request, userId);
+		if (!limit.allowed)
 			return Response.json(
-				{ error: 'Please try again later.' },
-				{ status: limit.degraded ? 503 : 429 }
+				{ error: 'You are sending messages too fast. Please try again in a few minutes.' },
+				{ status: 429 }
 			);
-		return respondToDickie(userId, access.profile, parsed.data, request.signal);
+		const credits = await getCreditUsage(userId);
+		if (credits.used >= credits.limit)
+			return Response.json(
+				{
+					error: `You've used all ${SUPER_MONTHLY_CREDITS} Dickie credits this month. They reset on the 1st.`,
+					code: 'credits_exhausted'
+				},
+				{ status: 429 }
+			);
+		return respondToDickie(userId, access.profile, parsed.data, request.signal, credits.month);
 	},
 	{ logLabel: 'Dickie request failed', errorMessage: 'Unable to load Dickie' }
 );

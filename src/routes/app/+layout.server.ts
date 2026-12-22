@@ -4,13 +4,17 @@ import { redirect } from '@sveltejs/kit';
 import type { LayoutServerLoad } from './$types';
 import { APP_LAYOUT_DEPENDENCY } from '#lib/client/invalidate-data.js';
 import { isAdminUser } from '#lib/auth/admin.server.js';
-import { getPlanAccessForRequest, getTutorProfileViewForRequest } from '#lib/agent/access.server.js';
+import {
+	getPlanAccessForRequest,
+	getTutorProfileViewForRequest
+} from '#lib/agent/access.server.js';
 import {
 	ONBOARDING_COOKIE_NAME,
 	ONBOARDING_PENDING_COOKIE_OPTIONS,
 	readOnboardingState
 } from '#lib/onboarding.js';
 import { getAssistantFeaturesEnabledForRequest } from '#lib/users/assistant-preferences.server.js';
+import { getCreditUsage } from '#lib/agent/usage/credits.server.js';
 
 export const load: LayoutServerLoad = async ({ cookies, depends, locals, url }) => {
 	depends(APP_LAYOUT_DEPENDENCY);
@@ -51,10 +55,12 @@ export const load: LayoutServerLoad = async ({ cookies, depends, locals, url }) 
 			getProfileSettings(userId),
 			getPlanAccessForRequest(locals, userId)
 		]);
+		const hasSuper = access.plan === 'super';
 		return {
 			...(await getUserSettings(userId, profile)),
 			publicProfile,
-			hasSuper: access.plan === 'super',
+			hasSuper,
+			credits: hasSuper ? await getCreditUsage(userId) : null,
 			defaultPracticeMode: cookies.get('practice_default_mode') === 'frq' ? 'frq' : 'mcq',
 			showQuizTimer: cookies.get('practice_hide_quiz_timer') !== '1',
 			defaultQuizCount: Math.max(1, Math.min(50, Number(cookies.get('practice_quiz_count')) || 10)),

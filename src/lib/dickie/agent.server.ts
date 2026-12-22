@@ -18,6 +18,8 @@ import type { TutorProfileView } from '#lib/agent/personalization/types.js';
 import { beginTurn } from './conversation.server.js';
 import { buildDickieContext, type dickieRequest } from './context.server.js';
 import { compactHistory, summarySchema } from './compaction.js';
+import { millicreditsFromUsd, usdFromLanguageModelUsage } from '#lib/agent/usage/credits.js';
+import { chargeCredits } from '#lib/agent/usage/credits.server.js';
 
 const model = 'openai/gpt-6-luna';
 const instructions = `You are Dickie, the student's ongoing AP study partner.
@@ -41,7 +43,8 @@ export async function respondToDickie(
 	userId: string,
 	profile: TutorProfileView,
 	input: z.infer<typeof dickieRequest>,
-	signal: AbortSignal
+	signal: AbortSignal,
+	creditMonth: string
 ) {
 	const turn = await beginTurn(userId, input.clientMessageId);
 	if (!turn)
@@ -54,6 +57,7 @@ export async function respondToDickie(
 	const stream = createUIMessageStream({
 		async execute({ writer }) {
 			let committed = false;
+			let usd = 0;
 			try {
 				const [history, context] = await Promise.all([
 					turn.load(),
@@ -76,6 +80,7 @@ export async function respondToDickie(
 								turns: older.map(({ role, content }) => ({ role, content }))
 							})
 						});
+						usd += usdFromLanguageModelUsage(result.usage);
 						return result.output;
 					}
 				);
@@ -100,6 +105,9 @@ export async function respondToDickie(
 					messages,
 					abortSignal,
 					maxOutputTokens: 2000,
+					onStepFinish: ({ usage }) => {
+						usd += usdFromLanguageModelUsage(usage);
+					},
 					prepareStep: ({ messages, stepNumber }) => ({
 						...(stepNumber >= 4 ? { toolChoice: 'none' as const } : {}),
 						messages: pruneMessages({
@@ -151,6 +159,9 @@ export async function respondToDickie(
 				writer.write({ type: 'finish', finishReason });
 			} finally {
 				if (!committed) await turn.release();
+				await chargeCredits(userId, creditMonth, millicreditsFromUsd(usd)).catch(() =>
+					logger.error('Dickie credit charge failed')
+				);
 			}
 		},
 		onError(error) {
