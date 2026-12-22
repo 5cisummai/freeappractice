@@ -4,6 +4,7 @@
 	import DickieAvatar from '#lib/components/app/dickie-avatar.svelte';
 	import { settingsHref } from '#lib/client/settings-link.js';
 	import { timestamp } from '#lib/dickie/timestamp.js';
+	import DickieLive from './live.svelte';
 	import MessageReactions from './message-reactions.svelte';
 	import type { Reaction } from '#lib/dickie/reactions.js';
 	import { SvelteDate, SvelteMap } from 'svelte/reactivity';
@@ -73,6 +74,7 @@
 	let viewport = $state<HTMLDivElement | null>(null);
 	let before = $state<number | null>(null);
 	let loading = $state(true);
+	let calling = $state(false);
 	let ready = $state(false);
 	let access = $state('');
 	const locked = $derived(!pageData.dickieIncluded || access === 'plan_required');
@@ -270,9 +272,17 @@
 		}
 	});
 	const busy = $derived(chat.status === 'submitted' || chat.status === 'streaming');
-	const canReply = $derived(ready && !busy && !waitingForReply && !loading && !deciding);
+	const canReply = $derived(
+		ready && !calling && !busy && !waitingForReply && !loading && !deciding
+	);
 	const canSend = $derived(
-		ready && !loading && !deciding && !queued && draft.trim().length > 0 && draft.length <= 8000
+		ready &&
+			!calling &&
+			!loading &&
+			!deciding &&
+			!queued &&
+			draft.trim().length > 0 &&
+			draft.length <= 8000
 	);
 
 	function handleComposerKeydown(event: KeyboardEvent & { currentTarget: HTMLTextAreaElement }) {
@@ -291,6 +301,7 @@
 	const timeline = $derived.by(() => {
 		let previous: Date | undefined;
 		return chat.messages.flatMap((message) => {
+			if (message.role === 'user' && message.metadata?.clientId?.startsWith('live:')) return [];
 			if (
 				!message.parts.some(
 					(part) =>
@@ -497,7 +508,7 @@
 	let confirmingNew = $state(false);
 	let clearing = $state(false);
 	async function startNew() {
-		if (clearing || busy || waitingForReply) return;
+		if (calling || clearing || busy || waitingForReply) return;
 		clearing = true;
 		try {
 			const res = await apiFetch(endpoint, { method: 'DELETE' });
@@ -564,7 +575,7 @@
 								<Button variant="ghost" size="sm" onclick={() => (confirmingNew = false)}
 									>Cancel</Button
 								>
-								<Button size="sm" disabled={clearing} onclick={startNew}
+								<Button size="sm" disabled={calling || clearing} onclick={startNew}
 									>{clearing ? 'Clearing…' : 'Start new'}</Button
 								>
 							</div>
@@ -840,60 +851,74 @@
 					</p>
 				{/if}
 				<form
-					class="flex w-full items-end gap-2 rounded-[26px] border border-border/70 bg-background p-2 shadow-[0_2px_12px_rgb(0_0_0/0.08)] transition-colors focus-within:border-foreground/25"
+					class={calling
+						? 'mx-auto w-full max-w-md'
+						: 'flex w-full items-end gap-2 rounded-[26px] border border-border/70 bg-background p-2 shadow-[0_2px_12px_rgb(0_0_0/0.08)] transition-colors focus-within:border-foreground/25'}
 					onsubmit={(event) => {
 						event.preventDefault();
 						submitDraft();
 					}}
 				>
-					<input
-						type="file"
-						hidden
-						accept=".txt,.md,.markdown"
-						bind:this={notesInput}
-						onchange={insertNotes}
-					/>
-					<Button
-						type="button"
-						variant="ghost"
-						size="icon"
-						class="size-9 shrink-0 rounded-full bg-muted hover:bg-muted/70"
-						aria-label="Insert text or Markdown notes"
-						title="Insert text or Markdown notes"
-						disabled={!ready}
-						onclick={() => notesInput?.click()}
-					>
-						<Plus class="size-5" />
-					</Button>
-					<textarea
-						bind:this={input}
-						bind:value={draft}
-						placeholder={waitingForReply ? 'Steer Dickie…' : 'Message Dickie'}
-						aria-label="Message"
-						rows={1}
-						onkeydown={handleComposerKeydown}
-						class="field-sizing-content max-h-[min(8rem,30dvh)] min-h-0 min-w-0 flex-1 resize-none bg-transparent px-1 py-1.5 text-base leading-6 outline-none placeholder:text-muted-foreground"
-					></textarea>
-					{#if busy && !canSend && !queued}
+					{#if !calling}
+						<input
+							type="file"
+							hidden
+							accept=".txt,.md,.markdown"
+							bind:this={notesInput}
+							onchange={insertNotes}
+						/>
 						<Button
 							type="button"
+							variant="ghost"
 							size="icon"
-							class="size-9 shrink-0 rounded-full"
-							aria-label="Stop reply"
-							onclick={() => chat.stop()}
+							class="size-9 shrink-0 rounded-full bg-muted hover:bg-muted/70"
+							aria-label="Insert text or Markdown notes"
+							title="Insert text or Markdown notes"
+							disabled={!ready}
+							onclick={() => notesInput?.click()}
 						>
-							<Square />
+							<Plus class="size-5" />
 						</Button>
-					{:else}
-						<Button
-							type="submit"
-							size="icon"
-							disabled={!canSend}
-							class="size-9 shrink-0 rounded-full disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100"
-							aria-label={waitingForReply ? 'Steer reply' : 'Send message'}
-						>
-							<ArrowUp />
-						</Button>
+						<textarea
+							bind:this={input}
+							bind:value={draft}
+							placeholder={waitingForReply ? 'Steer Dickie…' : 'Message Dickie'}
+							aria-label="Message"
+							rows={1}
+							onkeydown={handleComposerKeydown}
+							class="field-sizing-content max-h-[min(8rem,30dvh)] min-h-0 min-w-0 flex-1 resize-none bg-transparent px-1 py-1.5 text-base leading-6 outline-none placeholder:text-muted-foreground"
+						></textarea>
+					{/if}
+					{#if pageData.liveVoices.length}
+						<DickieLive
+							voices={pageData.liveVoices}
+							bind:calling
+							disabled={!canReply || clearing || !!pending}
+							saved={() => loadHistory()}
+						/>
+					{/if}
+					{#if !calling}
+						{#if busy && !canSend && !queued}
+							<Button
+								type="button"
+								size="icon"
+								class="size-9 shrink-0 rounded-full"
+								aria-label="Stop reply"
+								onclick={() => chat.stop()}
+							>
+								<Square />
+							</Button>
+						{:else}
+							<Button
+								type="submit"
+								size="icon"
+								disabled={!canSend}
+								class="size-9 shrink-0 rounded-full disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100"
+								aria-label={waitingForReply ? 'Steer reply' : 'Send message'}
+							>
+								<ArrowUp />
+							</Button>
+						{/if}
 					{/if}
 				</form>
 			</div>

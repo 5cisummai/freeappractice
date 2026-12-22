@@ -12,6 +12,7 @@
 	import HomeSectionDivider from '#lib/components/marketing/home-section-divider.svelte';
 	import UnlimitedSection from '#lib/components/marketing/unlimited-section.svelte';
 	import DickieSection from '#lib/components/marketing/dickie-section.svelte';
+	import LessonsSection from '#lib/components/marketing/lessons-section.svelte';
 	import PricingSection from '#lib/components/marketing/pricing-section.svelte';
 	import SubjectIconStack from '#lib/components/marketing/subject-icon-stack.svelte';
 	import PublicShell from '#lib/components/layout/public-shell.svelte';
@@ -363,6 +364,8 @@
 				<HomeSectionDivider />
 				<UnlimitedSection showTutor={data.assistantFeaturesEnabled} />
 			</div>
+			<HomeSectionDivider />
+			<LessonsSection />
 			{#if data.assistantFeaturesEnabled}
 				<div>
 					<HomeSectionDivider />

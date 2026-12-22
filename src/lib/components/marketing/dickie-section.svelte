@@ -88,21 +88,24 @@
 			class="relative isolate flex flex-col rounded-2xl bg-muted/50 p-5 sm:p-8 md:col-span-2"
 		>
 			<FeatureOverlay
-				title="One ongoing conversation"
-				description="Come back to the same chat after practice and work through a question together."
+				title="Make a lesson with Dickie"
+				description="Ask for a short lesson on a tricky topic. Come back to it later to check your understanding."
 			/>
 			<div class="my-auto space-y-4 rounded-xl border bg-card p-4 text-sm sm:p-5">
-				<div class="flex items-start gap-3">
-					<DickieIcon class="size-6 shrink-0 text-primary" />
-					<p>Back to photosynthesis. What do the light reactions supply to the Calvin cycle?</p>
-				</div>
 				<p class="ml-auto w-fit rounded-[1.25rem] bg-primary px-4 py-2 text-primary-foreground">
-					ATP and NADPH?
+					Make me a lesson on the Calvin cycle.
 				</p>
-				<div class="flex items-start gap-3">
+				<div class="flex items-center gap-2 font-semibold">
 					<DickieIcon class="size-6 shrink-0 text-primary" />
-					<p>Exactly. Which one supplies energy, and which one carries electrons?</p>
+					How plants turn carbon dioxide into sugar
 				</div>
+				<ol class="divide-y rounded-xl border px-4">
+					{#each ['Carbon fixation', 'The roles of ATP and NADPH', 'Check your understanding'] as topic, i (topic)}
+						<li class="flex items-center gap-3 py-2">
+							<span class="font-medium text-primary">{i + 1}</span>{topic}
+						</li>
+					{/each}
+				</ol>
 			</div>
 		</article>
 		<article

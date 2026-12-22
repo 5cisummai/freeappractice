@@ -1,8 +1,12 @@
+import { liveVoices } from '#lib/dickie/live.server.js';
 import { getPlanAccessForRequest } from '#lib/agent/access.server.js';
 import { planHasFeature } from '#lib/billing/plans.js';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals }) => {
 	const { plan } = await getPlanAccessForRequest(locals, locals.userId!);
-	return { dickieIncluded: planHasFeature(plan, 'dickie') };
+	return {
+		liveVoices: liveVoices().map(({ name }) => name),
+		dickieIncluded: planHasFeature(plan, 'dickie')
+	};
 };
