@@ -57,7 +57,7 @@ export function createSearchTools(userId: string, plan: Plan) {
 								const { used, limit } = await getCreditUsage(userId, plan);
 								if (limit !== null && limit - used < cost + searchCost) {
 									return {
-										error: 'Web search requires at least 0.25 Super credits remaining this month.'
+										error: 'Web search requires at least 0.25 Supporter credits remaining this month.'
 									};
 								}
 								cost += searchCost;

@@ -33,7 +33,7 @@
 				<p>
 					This Privacy Policy explains how Free AP Practice ("Service", "we", "us", or "our")
 					collects, uses, stores, and shares information when you use the website, account features,
-					practice tools, AI tutor, and Super features. Free AP Practice is a personal project
+					practice tools, AI tutor, and Supporter features. Free AP Practice is a personal project
 					maintained by Ajay Saravanan. This policy does not replace the privacy policies of the
 					third-party services described below.
 				</p>
@@ -68,7 +68,7 @@
 						you send to the standard tutor, Coach, or other AI features. Coach may also process your practice
 						data to generate recommendations and study plans. Images you attach to Coach are stored in
 						private Vercel Blob storage tied to that chat and sent to the AI provider when needed to answer
-						your questions. They remain until you delete the chat or your account, including if your Super
+						your questions. They remain until you delete the chat or your account, including if your Supporter
 						subscription ends. File deletion is queued and retried if storage is temporarily unavailable.
 					</li>
 					<li>
@@ -78,9 +78,9 @@
 						appears in your draft for you to edit or discard before sending.
 					</li>
 					<li>
-						<strong>Super conversations:</strong> Coach conversations, tool activity, and approved actions
-						are stored for continuity and personalization. Previously stored Super Tutor conversations
-						may remain until deleted. The standard free Tutor does not use this durable Super conversation
+						<strong>Supporter conversations:</strong> Coach conversations, tool activity, and approved actions
+						are stored for continuity and personalization. Previously stored Supporter Tutor conversations
+						may remain until deleted. The standard free Tutor does not use this durable Supporter conversation
 						system.
 					</li>
 					<li>
@@ -182,9 +182,9 @@
 			</section>
 
 			<section>
-				<h2>5. Super AI and Tutor Memory</h2>
+				<h2>5. Supporter AI and Tutor Memory</h2>
 				<p>
-					Super’s Coach and study plans use your selected AP classes, target dates, study
+					Supporter’s Coach and study plans use your selected AP classes, target dates, study
 					availability, teaching-style preference, and scored practice patterns. We do not use these
 					features to predict AP exam scores or make decisions about admission, employment, credit,
 					insurance, or other high-impact opportunities.
@@ -193,12 +193,12 @@
 					Tutor memory is optional and is limited to learning preferences, stable study constraints,
 					and recurring course misconceptions. It is not a transcript store. We use a pseudonymous
 					identifier rather than your account ID for this memory. You can pause memory reads and
-					writes, inspect saved facts, delete individual facts, or delete all facts in Super setup.
-					After Super access ends, tutor memory is retained for up to 90 days before scheduled
+					writes, inspect saved facts, delete individual facts, or delete all facts in Supporter setup.
+					After Supporter access ends, tutor memory is retained for up to 90 days before scheduled
 					deletion, unless you delete it sooner or delete your account.
 				</p>
 				<p class="mt-2">
-					Super Coach and question Tutor use separate durable conversation threads, while sharing
+					Supporter Coach and question Tutor use separate durable conversation threads, while sharing
 					the student learning model and approved long-term memory. Question references and attempt
 					identifiers are validated on the server; the browser does not provide canonical answers,
 					grades, or hidden grading context as trusted input.
@@ -211,7 +211,7 @@
 					We use HTTP-only session cookies to keep you signed in, plus first-party cookies for
 					onboarding, first-use hints, timezone, analytics consent, and sidebar state. Local storage
 					stores theme and settings preferences and opt-in analytics controls. Session storage can
-					hold temporary written-response drafts and Coach session state. Durable Super conversation
+					hold temporary written-response drafts and Coach session state. Durable Supporter conversation
 					messages remain server-side so a signed-in student can continue a Coach or question Tutor
 					thread after reload.
 				</p>
@@ -357,12 +357,12 @@
 					</li>
 					<li>Study-plan records expire after approximately 90 days.</li>
 					<li>
-						Durable Super conversation messages and Coach audit records are retained while needed
-						for Super continuity and are removed with the account.
+						Durable Supporter conversation messages and Coach audit records are retained while needed
+						for Supporter continuity and are removed with the account.
 					</li>
 
 					<li>
-						Tutor memory is scheduled for deletion after up to 90 days when Super access ends.
+						Tutor memory is scheduled for deletion after up to 90 days when Supporter access ends.
 					</li>
 
 					<li>

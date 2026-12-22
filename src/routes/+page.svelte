@@ -61,7 +61,7 @@
 			id: 'what-is-dickie',
 			question: 'What is Dickie?',
 			answer:
-				'Dickie is the AI study partner included with Super after you create an account and confirm you are 13 or older. It can help with study plans, personalized lessons, and remembering how you learn. AP practice and question tutoring stay free for everyone.'
+				'Dickie is the AI study partner included with Supporter after you create an account and confirm you are 13 or older. It can help with study plans, personalized lessons, and remembering how you learn. AP practice and question tutoring stay free for everyone.'
 		}
 	];
 	const homeFaqJsonLd = JSON.stringify({

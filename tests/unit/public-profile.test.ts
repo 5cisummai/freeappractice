@@ -62,10 +62,10 @@ it('requires both opt-in and current Supporter access for the public badge', asy
 	const billing = await import('#lib/billing/subscriptions.server.js');
 	const access = vi.spyOn(billing, 'readPlanAccess');
 	const optedIn = { ...profile, sharedFields: ['supporter'] };
-	access.mockResolvedValue({ plan: 'supporter', accessReason: 'subscription' });
+	access.mockResolvedValue({ plan: 'super', accessReason: 'subscription' });
 	expect(await buildProfile('id', profile, 'UTC', joined)).not.toHaveProperty('supporter');
 	expect(await buildProfile('id', optedIn, 'UTC', joined)).toHaveProperty('supporter', true);
-	access.mockResolvedValue({ plan: 'super', accessReason: 'subscription' });
+	access.mockResolvedValue({ plan: 'free', accessReason: null });
 	expect(await buildProfile('id', optedIn, 'UTC', joined)).not.toHaveProperty('supporter');
 	access.mockRestore();
 });

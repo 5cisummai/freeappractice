@@ -386,7 +386,7 @@
 										>
 											<Icon aria-hidden="true" />{label}
 											{#if id === 'dickie' && !data.features.dickie}
-												<span class="ml-auto text-xs text-muted-foreground">Super</span>
+												<span class="ml-auto text-xs text-muted-foreground">Supporter</span>
 											{/if}
 										</Sidebar.MenuButton>
 									</Sidebar.MenuItem>
@@ -663,7 +663,7 @@
 						title="Dickie"
 						description={data.features.dickie
 							? 'How Dickie teaches and what it remembers.'
-							: 'Super unlocks Dickie’s teaching style and memory settings.'}
+							: 'Supporter unlocks Dickie’s teaching style and memory settings.'}
 						hidden={activeSection !== 'dickie'}
 					>
 						{#if data.credits}
@@ -922,12 +922,10 @@
 									</Button>
 								</SettingsItem>
 							{:else if showUpgradeButtons}
-								{#each (['super', 'supporter'] as const) as plan (plan)}
+								{#each (['super'] as const) as plan (plan)}
 									<SettingsItem
 										title={PLAN_DEFINITIONS[plan].label}
-										description={plan === 'super'
-											? 'Get Dickie, personalized lessons, study plans and memory.'
-											: 'Get the same benefits as Super, plus a Supporter badge. Your extra support helps keep practice free.'}
+										description="Get Dickie, personalized lessons, study plans and memory, plus a Supporter badge. Your support helps keep practice free."
 									>
 										<div class="flex flex-wrap justify-end gap-2">
 											{#each (['monthly', 'yearly'] as const) as period (period)}

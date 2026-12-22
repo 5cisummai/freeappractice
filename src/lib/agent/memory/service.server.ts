@@ -60,7 +60,7 @@ export async function getMemoryDisclosureDenial(userId: string) {
 	const profile = await getTutorProfileView(userId);
 	if (!profile.ageConfirmedAt) {
 		return {
-			error: 'Confirm that you are at least 13 to use Super tutor memory.',
+			error: 'Confirm that you are at least 13 to use Supporter tutor memory.',
 			reason: 'age_unconfirmed'
 		} as const;
 	}

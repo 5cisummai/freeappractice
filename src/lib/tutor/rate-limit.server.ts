@@ -11,7 +11,7 @@ export function limitGenericTutor(request: Request, userId?: string) {
 	return limitRequests(request, userId, { signedIn: 30, anonymous: 12, prefix: 'tutor' });
 }
 
-/** Dickie is Super-only, so it gets a much higher limit than the generic Tutor. */
+/** Dickie is Supporter-only, so it gets a much higher limit than the generic Tutor. */
 export function limitDickie(request: Request, userId: string) {
 	return limitRequests(request, userId, { signedIn: 200, anonymous: 12, prefix: 'dickie' });
 }

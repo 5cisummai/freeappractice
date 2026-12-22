@@ -9,17 +9,11 @@ import { defineConfig, usd } from '@polar-sh/config';
  */
 export default defineConfig({
 	products: ({ product, fixed }) => ({
-		super_monthly: product('Super (Monthly)')
+		super_monthly: product('Supporter (Monthly)')
 			.prices(fixed().amount(usd(PRICES.super.monthly)))
 			.recurring('monthly'),
-		super_yearly: product('Super (Yearly)')
+		super_yearly: product('Supporter (Yearly)')
 			.prices(fixed().amount(usd(PRICES.super.yearly)))
-			.recurring('yearly'),
-		supporter_monthly: product('Supporter (Monthly)')
-			.prices(fixed().amount(usd(PRICES.supporter.monthly)))
-			.recurring('monthly'),
-		supporter_yearly: product('Supporter (Yearly)')
-			.prices(fixed().amount(usd(PRICES.supporter.yearly)))
 			.recurring('yearly')
 	})
 });

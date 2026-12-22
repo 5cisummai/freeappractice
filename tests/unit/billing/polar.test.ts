@@ -31,7 +31,7 @@ function baseSubscription(
 		},
 		product: {
 			id: 'prod_monthly',
-			name: 'Super (Monthly)',
+			name: 'Supporter (Monthly)',
 			external_id: 'super_monthly',
 			...product
 		},
@@ -55,7 +55,7 @@ describe.each([
 	{
 		name: 'yearly product maps to super',
 		input: baseSubscription({
-			product: { id: 'prod_yearly', name: 'Super (Yearly)', external_id: 'super_yearly' }
+			product: { id: 'prod_yearly', name: 'Supporter (Yearly)', external_id: 'super_yearly' }
 		}),
 		expected: {
 			userId: 'user_abc',
@@ -135,7 +135,7 @@ describe.each([
 	{
 		name: 'name fallback maps monthly product',
 		input: baseSubscription({
-			product: { id: 'prod_monthly', name: 'Super (Monthly)', external_id: null }
+			product: { id: 'prod_monthly', name: 'Supporter (Monthly)', external_id: null }
 		}),
 		expected: {
 			userId: 'user_abc',
@@ -177,7 +177,3 @@ it('mapped active subscription resolves to super via resolvePlanAccess', () => {
 	expect(access).toEqual({ plan: 'super', accessReason: 'subscription' });
 });
 
-it.each(['supporter_monthly', 'supporter_yearly'])('recognizes %s alongside a Super grant', (external_id) => {
-	const row = polarSubscriptionToRow(baseSubscription({ product: { id: 'prod', external_id } }), now);
-	expect(resolvePlanAccess([{ plan: 'super' }], [row!], now).plan).toBe('supporter');
-});

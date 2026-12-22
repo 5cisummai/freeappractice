@@ -1,3 +1,4 @@
+import { isPaidPlan } from '#lib/billing/plans.js';
 import { readPlanAccess } from '#lib/billing/subscriptions.server.js';
 import { and, eq, sql } from 'drizzle-orm';
 import { getNeonDatabase } from '#lib/server/neon/db.js';
@@ -103,7 +104,7 @@ export async function buildProfile(userId: string, p: Profile, zone: string, cre
 		avatar: p.avatar ?? avatars[0],
 		...(p.displayName && { displayName: p.displayName }),
 		...(p.bio && { bio: p.bio }),
-		...(access?.plan === 'supporter' && { supporter: true }),
+		...(access && isPaidPlan(access.plan) && { supporter: true }),
 		...(courses && { courses }),
 		...(streak !== undefined && { streak }),
 		...(show('questions') && { questions: counts?.total }),

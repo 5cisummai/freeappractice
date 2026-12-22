@@ -23,24 +23,24 @@
 	const previews = {
 		dickie: {
 			image: '/illustrations/lightbulb.png',
-			title: 'Dickie is part of Super',
+			title: 'Dickie is part of Supporter',
 			description:
 				'Ask Dickie to explain a tricky concept or help you decide what to practice next.'
 		},
 		plan: {
 			image: '/illustrations/notebook.png',
-			title: 'Study plans are part of Super',
+			title: 'Study plans are part of Supporter',
 			description:
 				'Get a weekly schedule of practice questions and review sessions for your AP courses.'
 		},
 		memory: {
 			image: '/illustrations/notebook.png',
-			title: 'Dickie memory is part of Super',
+			title: 'Dickie memory is part of Supporter',
 			description: 'Review the preferences and concepts Dickie remembers between study sessions.'
 		},
 		lessons: {
 			image: '/illustrations/books.png',
-			title: 'Lessons from Dickie are part of Super',
+			title: 'Lessons from Dickie are part of Supporter',
 			description:
 				'Ask Dickie for a short lesson on a topic you find tricky, then come back here to review it.'
 		}

@@ -2,6 +2,7 @@
 	import { resolve } from '$app/paths';
 	import Check from '@tabler/icons-svelte/icons/check';
 	import { planLimit, PRICES } from '#lib/billing/plans.js';
+	import SupporterBadge from '#lib/components/app/supporter-badge.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Card } from '#lib/components/ui/card/index.js';
 	import SectionIntro from './section-intro.svelte';
@@ -20,7 +21,7 @@
 			]
 		},
 		{
-			name: 'Super',
+			name: 'Supporter',
 			image: '/illustrations/lightbulb.png',
 			price: `$${PRICES.super.monthly}`,
 			period: 'per month',
@@ -28,19 +29,9 @@
 			features: [
 				'Everything in Free',
 				'Personalized study plans and lessons',
-				`Dickie with memory and ${planLimit('super', 'monthlyCredits')} credits per month`
-			]
-		},
-		{
-			name: 'Supporter',
-			image: '/illustrations/target.png',
-			price: `$${PRICES.supporter.monthly}`,
-			period: 'per month',
-			note: `Or $${PRICES.supporter.yearly} per year`,
-			features: [
-				'All Super features and the same credits',
+				`Dickie with memory and ${planLimit('super', 'monthlyCredits')} credits per month`,
 				'Supporter badge for your profile',
-				'Your extra contribution helps keep AP practice free'
+				'Your support helps keep AP practice free'
 			]
 		}
 	];
@@ -54,16 +45,16 @@
 	<SectionIntro id="pricing-heading">
 		{#snippet title()}Pricing{/snippet}
 		{#snippet description()}
-			Practice for free, or add Super for a study plan built around your AP classes.
+			Practice for free, or add Supporter for a study plan built around your AP classes.
 		{/snippet}
 	</SectionIntro>
-	<div class="mt-8 grid gap-4 lg:grid-cols-3 lg:gap-5">
+	<div class="mt-8 grid gap-4 lg:grid-cols-2 lg:gap-5">
 		{#each plans as plan (plan.name)}
 			{@const paid = plan.name !== 'Free'}
 			<Card
-				class="relative isolate rounded-2xl p-5 shadow-none sm:p-8 {plan.name === 'Super' ? 'ring-primary/40' : ''}"
+				class="relative isolate rounded-2xl p-5 shadow-none sm:p-8 {plan.name === 'Supporter' ? 'ring-primary/40' : ''}"
 			>
-				{#if plan.name === 'Super'}
+				{#if plan.name === 'Supporter'}
 					<div
 						aria-hidden="true"
 						class="absolute inset-0 -z-10 bg-[url('/hero-bg.webp')] bg-cover bg-bottom opacity-25 dark:bg-[url('/hero-bg-dark.webp')]"
@@ -76,7 +67,9 @@
 						loading="lazy"
 						class="float-right size-20 object-contain xl:size-24"
 					/>
-					<h3 class="text-xl font-semibold tracking-tight">{plan.name}</h3>
+					<h3 class="text-xl font-semibold tracking-tight">
+						{#if plan.name === 'Supporter'}<SupporterBadge />{:else}{plan.name}{/if}
+					</h3>
 					<p class="mt-3 flex flex-wrap items-baseline gap-2">
 						<span class="font-display text-4xl tracking-tight sm:text-5xl">{plan.price}</span>
 						<span class="text-muted-foreground">{plan.period}</span>
@@ -94,7 +87,7 @@
 				<Button
 					class="mt-auto w-full"
 					size="lg"
-					variant={plan.name === 'Super' ? 'default' : 'outline'}
+					variant={plan.name === 'Supporter' ? 'default' : 'outline'}
 					href={paid ? `${resolve('app')}?settings=plan` : '#practice'}
 				>
 					{paid ? `Sign in for ${plan.name}` : 'Practice for free'}

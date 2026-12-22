@@ -12,19 +12,15 @@ export const POLAR_PROVIDER = 'polar' as const;
 /** Product external IDs from polar.config.ts → app plan. */
 export const POLAR_PRODUCT_PLANS = {
 	super_monthly: 'super',
-	super_yearly: 'super',
-	supporter_monthly: 'supporter',
-	supporter_yearly: 'supporter'
+	super_yearly: 'super'
 } as const satisfies Record<string, Plan>;
 
 export type PolarProductExternalId = keyof typeof POLAR_PRODUCT_PLANS;
 
 /** Checkout slug → product external ID. */
 export const POLAR_CHECKOUT_PRODUCTS = [
-	{ externalId: 'super_monthly', slug: 'super-monthly', name: 'Super (Monthly)' },
-	{ externalId: 'super_yearly', slug: 'super-yearly', name: 'Super (Yearly)' },
-	{ externalId: 'supporter_monthly', slug: 'supporter-monthly', name: 'Supporter (Monthly)' },
-	{ externalId: 'supporter_yearly', slug: 'supporter-yearly', name: 'Supporter (Yearly)' }
+	{ externalId: 'super_monthly', slug: 'super-monthly', name: 'Supporter (Monthly)' },
+	{ externalId: 'super_yearly', slug: 'super-yearly', name: 'Supporter (Yearly)' }
 ] as const satisfies ReadonlyArray<{
 	externalId: PolarProductExternalId;
 	slug: string;
@@ -171,7 +167,6 @@ export async function resolvePolarCheckoutProducts(): Promise<
 				product.metadata?.external_id === externalId
 		);
 		if (!match) {
-			if (externalId.startsWith('supporter_')) return [];
 			throw new Error(`Polar product not found for ${externalId} (${slug})`);
 		}
 		return { productId: match.id, slug };
