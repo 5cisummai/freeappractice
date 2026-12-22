@@ -1,8 +1,10 @@
 import type { RequestEvent } from '@sveltejs/kit';
-import { getAssistantFeaturesEnabledForRequest } from '#lib/users/assistant-preferences.server.js';
 import { type TutorProfileView } from '#lib/agent/personalization/types.js';
+import { getPlanAccess } from '#lib/billing/subscriptions.server.js';
+import { planAllows, type Capability, type PlanAccess } from '#lib/billing/types.js';
+import { getAssistantFeaturesEnabledForRequest } from '#lib/users/assistant-preferences.server.js';
 
-export type SuperFeature = 'pip' | 'studyPlans' | 'memory';
+export type { Capability };
 
 export type AuthorizedFeatureContext = {
 	userId: string;
@@ -14,7 +16,7 @@ export type FeatureAccessDecision =
 	| {
 			allowed: false;
 			status: 403 | 503;
-			code: 'assistant_disabled' | 'age_required';
+			code: 'assistant_disabled' | 'age_required' | 'plan_required';
 			message: string;
 	  };
 
@@ -50,11 +52,20 @@ export function getAgeConfirmedAtForRequest(
 	));
 }
 
-/** Resolve request-path access in preferences and age order. */
+/** Request-local plan lookup shared by feature access and product pages. */
+export function getPlanAccessForRequest(
+	locals: Pick<App.Locals, 'planAccess'>,
+	userId: string
+): Promise<PlanAccess> {
+	if (locals.planAccess) return locals.planAccess;
+	return (locals.planAccess = getPlanAccess(userId));
+}
+
+/** Resolve request-path access in preferences, age, and plan order. */
 export async function authorizeFeatureRequest(
 	event: Pick<RequestEvent, 'locals'>,
 	userId: string,
-	feature: SuperFeature
+	feature: Capability
 ): Promise<FeatureAccessDecision> {
 	if (
 		feature !== 'memory' &&
@@ -74,6 +85,16 @@ export async function authorizeFeatureRequest(
 			status: 403,
 			code: 'age_required',
 			message: 'You must be at least 13 to use personalized features.'
+		};
+	}
+
+	const access = await getPlanAccessForRequest(event.locals, userId);
+	if (!planAllows(access.plan, feature)) {
+		return {
+			allowed: false,
+			status: 403,
+			code: 'plan_required',
+			message: 'This feature requires a plan upgrade.'
 		};
 	}
 

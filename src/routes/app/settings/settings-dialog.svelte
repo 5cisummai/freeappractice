@@ -242,7 +242,7 @@
 		teachingStyle?: TutorTeachingStyle;
 		memoryEnabled?: boolean;
 	}) {
-		const response = await apiFetch('/api/super/profile', {
+		const response = await apiFetch('/api/me/tutor-profile', {
 			method: 'PATCH',
 			body: JSON.stringify(patch)
 		});
@@ -275,7 +275,7 @@
 		pipProfileBusy = true;
 		try {
 			if (enabled && !data.profile.memoryDisclosureSeenAt) {
-				const ackResponse = await apiFetch('/api/super/memory', { method: 'POST' });
+				const ackResponse = await apiFetch('/api/me/tutor-memories', { method: 'POST' });
 				const ackResult = await readJsonOrNull<{ error?: string }>(ackResponse);
 				if (!ackResponse.ok) {
 					throw new Error(getResponseMessage(ackResult, 'Could not enable Pip memory.'));

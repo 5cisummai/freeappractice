@@ -74,7 +74,9 @@
 				<Card.Title>
 					{data.accessCode === 'age_required'
 						? 'Confirm your age'
-						: 'Study plans are unavailable'}
+						: data.accessCode === 'plan_required'
+							? 'Study plans are part of Super'
+							: 'Study plans are unavailable'}
 				</Card.Title>
 				<Card.Description>{data.accessMessage}</Card.Description>
 			</Card.Header>

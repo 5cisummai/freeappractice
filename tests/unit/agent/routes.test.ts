@@ -43,18 +43,18 @@ vi.mock('#lib/agent/access.server.js', () => ({
 	getTutorProfileViewForRequest: mocks.getTutorProfileViewForRequest
 }));
 
-import { POST as confirmAgePost } from '../../../src/routes/api/super/confirm-age/+server';
+import { POST as confirmAgePost } from '../../../src/routes/api/me/confirm-age/+server';
 import { InvalidBirthDateError, UnderAgeError } from '#lib/auth/age.js';
 import {
 	POST as memoryPost,
 	GET as memoryGet,
 	DELETE as memoryDelete
-} from '../../../src/routes/api/super/memory/+server';
-import { DELETE as memoryIdDelete } from '../../../src/routes/api/super/memory/[memoryId]/+server';
+} from '../../../src/routes/api/me/tutor-memories/+server';
+import { DELETE as memoryIdDelete } from '../../../src/routes/api/me/tutor-memories/[memoryId]/+server';
 import {
 	GET as profileGet,
 	PATCH as profilePatch
-} from '../../../src/routes/api/super/profile/+server';
+} from '../../../src/routes/api/me/tutor-profile/+server';
 
 const profile = {
 	ageConfirmedAt: null,
@@ -70,7 +70,7 @@ type TestEvent = Parameters<typeof profileGet>[0];
 
 function event(body?: unknown, params: Record<string, string> = {}): TestEvent {
 	return {
-		request: new Request('http://localhost/api/super', {
+		request: new Request('http://localhost/api/me', {
 			method: body === undefined ? 'GET' : 'POST',
 			...(body === undefined ? {} : { body: JSON.stringify(body) }),
 			headers: { 'content-type': 'application/json' }
@@ -80,7 +80,7 @@ function event(body?: unknown, params: Record<string, string> = {}): TestEvent {
 	} as TestEvent;
 }
 
-describe('Super API routes', () => {
+describe('Tutor profile and memory API routes', () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
 		mocks.getTutorProfileView.mockResolvedValue(profile);

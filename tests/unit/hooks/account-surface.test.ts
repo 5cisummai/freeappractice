@@ -6,7 +6,8 @@ describe('account surface routing', () => {
 		expect(isAccountSurface('/app')).toBe(true);
 		expect(isAccountSurface('/app/settings')).toBe(true);
 		expect(isAccountSurface('/api/me/history')).toBe(true);
-		expect(isAccountSurface('/api/super/profile')).toBe(true);
+		expect(isAccountSurface('/api/pip')).toBe(true);
+		expect(isAccountSurface('/api/me/tutor-profile')).toBe(true);
 		expect(isAccountSurface('/api/question/frq')).toBe(true);
 		expect(isAccountSurface('/api/question/feedback')).toBe(true);
 		expect(isAccountSurface('/api/shared-practice-sets')).toBe(true);
@@ -19,7 +20,7 @@ describe('account surface routing', () => {
 
 	it('keeps age confirmation and auth routes exempt', () => {
 		expect(isAgeGateExempt('/api/auth/get-session')).toBe(true);
-		expect(isAgeGateExempt('/api/super/confirm-age')).toBe(true);
+		expect(isAgeGateExempt('/api/me/confirm-age')).toBe(true);
 		expect(isAgeGateExempt('/app/confirm-age')).toBe(true);
 		expect(isAgeGateExempt('/app/confirm-age/details')).toBe(true);
 		expect(isAgeGateExempt('/app/settings')).toBe(false);

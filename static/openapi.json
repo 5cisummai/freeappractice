@@ -3,7 +3,7 @@
 	"info": {
 		"title": "Free AP Practice API",
 		"version": "1.10.4",
-		"description": "Public and authenticated APIs for AP practice (MCQ and FRQ), quizzes, progress tracking, the AI tutor, Super, and shared practice sets. Admin, cron, and webhook routes are not documented here.",
+		"description": "Public and authenticated APIs for AP practice (MCQ and FRQ), quizzes, progress tracking, the AI tutor, Pip, study plans, memory, and shared practice sets. Admin, cron, and webhook routes are not documented here.",
 		"contact": {
 			"name": "Free AP Practice Support",
 			"email": "support@freeappractice.org",
@@ -21,7 +21,7 @@
 		{ "name": "frq", "description": "Written-response (FRQ) practice and grading" },
 		{ "name": "user", "description": "Authenticated user data" },
 		{ "name": "tutor", "description": "AI tutor chat" },
-		{ "name": "super", "description": "Super plan, profile, conversations, and memory" },
+		{ "name": "super", "description": "Plan-gated features: Pip, tutor profile, and memory" },
 		{ "name": "practice", "description": "Shared practice sets" },
 		{ "name": "feedback", "description": "App and question feedback" },
 		{ "name": "auth", "description": "Better Auth session endpoints" }
@@ -417,8 +417,7 @@
 		"/api/me/tutor-profile": {
 			"get": {
 				"tags": ["super"],
-				"summary": "Get Super tutor profile",
-				"description": "Alias of GET /api/super/profile.",
+				"summary": "Get tutor profile",
 				"security": [{ "sessionCookie": [] }],
 				"responses": {
 					"200": { "description": "Tutor profile and memory flags" },
@@ -427,9 +426,41 @@
 			},
 			"patch": {
 				"tags": ["super"],
-				"summary": "Update Super tutor profile",
-				"description": "Alias of PATCH /api/super/profile.",
+				"summary": "Update tutor profile",
 				"security": [{ "sessionCookie": [] }],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"selectedApClasses": {
+										"type": "array",
+										"items": { "type": "string" },
+										"maxItems": 20
+									},
+									"targetDates": {
+										"type": "array",
+										"maxItems": 20,
+										"items": {
+											"type": "object",
+											"properties": {
+												"course": { "type": "string" },
+												"targetDate": { "type": "string", "format": "date" }
+											}
+										}
+									},
+									"studyAvailability": { "type": "string", "maxLength": 500 },
+									"teachingStyle": {
+										"type": "string",
+										"enum": ["socratic", "concise", "step_by_step"]
+									},
+									"memoryEnabled": { "type": "boolean" }
+								}
+							}
+						}
+					}
+				},
 				"responses": {
 					"200": { "description": "Updated profile" },
 					"400": { "description": "Invalid profile update" },
@@ -440,20 +471,18 @@
 		"/api/me/tutor-memories": {
 			"get": {
 				"tags": ["super"],
-				"summary": "List Super tutor memories",
-				"description": "Alias of GET /api/super/memory.",
+				"summary": "List tutor memories",
 				"security": [{ "sessionCookie": [] }],
 				"responses": {
 					"200": { "description": "Memory list" },
 					"401": { "description": "Not authenticated" },
-					"403": { "description": "Age not confirmed or feature unavailable" },
+					"403": { "description": "Age not confirmed, plan required, or feature unavailable" },
 					"503": { "description": "Memory temporarily unavailable" }
 				}
 			},
 			"post": {
 				"tags": ["super"],
-				"summary": "Acknowledge Super tutor memory disclosure",
-				"description": "Alias of POST /api/super/memory.",
+				"summary": "Acknowledge tutor memory disclosure",
 				"security": [{ "sessionCookie": [] }],
 				"responses": {
 					"200": { "description": "Disclosure acknowledged" },
@@ -463,8 +492,8 @@
 			},
 			"delete": {
 				"tags": ["super"],
-				"summary": "Delete all Super tutor memories",
-				"description": "Alias of DELETE /api/super/memory.",
+				"summary": "Delete all tutor memories",
+				"description": "Available without a paid plan so students can always remove their data.",
 				"security": [{ "sessionCookie": [] }],
 				"responses": {
 					"200": { "description": "Memories deleted" },
@@ -476,14 +505,75 @@
 		"/api/me/tutor-memories/{memoryId}": {
 			"delete": {
 				"tags": ["super"],
-				"summary": "Delete one Super tutor memory",
-				"description": "Alias of DELETE /api/super/memory/{memoryId}.",
+				"summary": "Delete one tutor memory",
+				"description": "Available without a paid plan so students can always remove their data.",
 				"security": [{ "sessionCookie": [] }],
 				"parameters": [{ "$ref": "#/components/parameters/memoryId" }],
 				"responses": {
 					"200": { "description": "Memory deleted" },
 					"401": { "description": "Not authenticated" },
 					"404": { "description": "Memory not found" }
+				}
+			}
+		},
+		"/api/me/confirm-age": {
+			"post": {
+				"tags": ["super"],
+				"summary": "Confirm age for personalized features",
+				"security": [{ "sessionCookie": [] }],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"birthDate": { "type": "string", "format": "date" }
+								}
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": { "description": "Age confirmed" },
+					"400": { "description": "Invalid birth date" },
+					"401": { "description": "Not authenticated" },
+					"403": { "description": "Under age" },
+					"413": { "description": "Request body too large" }
+				}
+			}
+		},
+		"/api/pip": {
+			"get": {
+				"tags": ["super"],
+				"summary": "Read Pip conversation history",
+				"security": [{ "sessionCookie": [] }],
+				"responses": {
+					"200": { "description": "Conversation history" },
+					"401": { "description": "Not authenticated" },
+					"403": { "description": "Age not confirmed, assistant disabled, or plan required" }
+				}
+			},
+			"post": {
+				"tags": ["super"],
+				"summary": "Send a Pip message",
+				"security": [{ "sessionCookie": [] }],
+				"responses": {
+					"200": { "description": "Pip response stream" },
+					"401": { "description": "Not authenticated" },
+					"403": { "description": "Age not confirmed, assistant disabled, or plan required" },
+					"429": { "description": "Rate limited" }
+				}
+			},
+			"patch": {
+				"tags": ["super"],
+				"summary": "Approve or reject a Pip proposal",
+				"security": [{ "sessionCookie": [] }],
+				"responses": {
+					"200": { "description": "Proposal applied or discarded" },
+					"401": { "description": "Not authenticated" },
+					"403": { "description": "Age not confirmed, assistant disabled, or plan required" },
+					"409": { "description": "Proposal unavailable or expired" }
 				}
 			}
 		},
@@ -542,133 +632,6 @@
 					"403": { "description": "FRQ practice or assistant features unavailable" },
 					"413": { "description": "Request body too large" },
 					"429": { "description": "Rate limited" }
-				}
-			}
-		},
-		"/api/super/profile": {
-			"get": {
-				"tags": ["super"],
-				"summary": "Get Super tutor profile",
-				"security": [{ "sessionCookie": [] }],
-				"responses": {
-					"200": { "description": "Tutor profile and memory flags" },
-					"401": { "description": "Not authenticated" }
-				}
-			},
-			"patch": {
-				"tags": ["super"],
-				"summary": "Update Super tutor profile",
-				"security": [{ "sessionCookie": [] }],
-				"requestBody": {
-					"content": {
-						"application/json": {
-							"schema": {
-								"type": "object",
-								"properties": {
-									"selectedApClasses": {
-										"type": "array",
-										"items": { "type": "string" },
-										"maxItems": 20
-									},
-									"targetDates": {
-										"type": "array",
-										"maxItems": 20,
-										"items": {
-											"type": "object",
-											"properties": {
-												"course": { "type": "string" },
-												"targetDate": { "type": "string", "format": "date" }
-											}
-										}
-									},
-									"studyAvailability": { "type": "string", "maxLength": 500 },
-									"teachingStyle": {
-										"type": "string",
-										"enum": ["socratic", "concise", "step_by_step"]
-									},
-									"memoryEnabled": { "type": "boolean" }
-								}
-							}
-						}
-					}
-				},
-				"responses": {
-					"200": { "description": "Updated profile" },
-					"400": { "description": "Invalid profile update" },
-					"401": { "description": "Not authenticated" }
-				}
-			}
-		},
-		"/api/super/memory": {
-			"get": {
-				"tags": ["super"],
-				"summary": "List Super tutor memories",
-				"security": [{ "sessionCookie": [] }],
-				"responses": {
-					"200": { "description": "Memory list" },
-					"401": { "description": "Not authenticated" },
-					"403": { "description": "Age not confirmed or feature unavailable" },
-					"503": { "description": "Memory temporarily unavailable" }
-				}
-			},
-			"post": {
-				"tags": ["super"],
-				"summary": "Acknowledge Super tutor memory disclosure",
-				"security": [{ "sessionCookie": [] }],
-				"responses": {
-					"200": { "description": "Disclosure acknowledged" },
-					"401": { "description": "Not authenticated" },
-					"403": { "description": "Age not confirmed" }
-				}
-			},
-			"delete": {
-				"tags": ["super"],
-				"summary": "Delete all Super tutor memories",
-				"security": [{ "sessionCookie": [] }],
-				"responses": {
-					"200": { "description": "Memories deleted" },
-					"401": { "description": "Not authenticated" },
-					"503": { "description": "Memory not configured" }
-				}
-			}
-		},
-		"/api/super/memory/{memoryId}": {
-			"delete": {
-				"tags": ["super"],
-				"summary": "Delete one Super tutor memory",
-				"security": [{ "sessionCookie": [] }],
-				"parameters": [{ "$ref": "#/components/parameters/memoryId" }],
-				"responses": {
-					"200": { "description": "Memory deleted" },
-					"401": { "description": "Not authenticated" },
-					"404": { "description": "Memory not found" }
-				}
-			}
-		},
-		"/api/super/confirm-age": {
-			"post": {
-				"tags": ["super"],
-				"summary": "Confirm age for Super tutor memory",
-				"security": [{ "sessionCookie": [] }],
-				"requestBody": {
-					"required": true,
-					"content": {
-						"application/json": {
-							"schema": {
-								"type": "object",
-								"properties": {
-									"birthDate": { "type": "string", "format": "date" }
-								}
-							}
-						}
-					}
-				},
-				"responses": {
-					"200": { "description": "Age confirmed" },
-					"400": { "description": "Invalid birth date" },
-					"401": { "description": "Not authenticated" },
-					"403": { "description": "Under age" },
-					"413": { "description": "Request body too large" }
 				}
 			}
 		},

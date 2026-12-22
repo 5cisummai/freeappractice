@@ -6,7 +6,7 @@ export {
 
 const ACCOUNT_API_PREFIXES = [
 	'/api/me',
-	'/api/super',
+	'/api/pip',
 	'/api/tutor',
 	'/api/question/frq',
 	'/api/question/feedback',
@@ -30,7 +30,7 @@ export function isAgeGateExempt(pathname: string): boolean {
 	return (
 		pathname.startsWith('/api/auth/') ||
 		pathname === '/api/me/courses' ||
-		pathname === '/api/super/confirm-age' ||
+		pathname === '/api/me/confirm-age' ||
 		matchesPath(pathname, '/app/onboarding') ||
 		matchesPath(pathname, '/app/confirm-age')
 	);

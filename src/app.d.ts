@@ -1,5 +1,6 @@
 import type { Session, User } from 'better-auth/db';
 import type { TutorProfileView } from '#lib/agent/personalization/types.js';
+import type { PlanAccess } from '#lib/billing/types.js';
 
 // See https://svelte.dev/docs/kit/types#app.d.ts
 // for information about these interfaces
@@ -23,6 +24,7 @@ declare global {
 			ageConfirmedAt?: Promise<Date | null>;
 			tutorProfileView?: Promise<TutorProfileView>;
 			assistantFeaturesEnabled?: Promise<boolean>;
+			planAccess?: Promise<PlanAccess>;
 		}
 		// interface PageData {}
 		// interface PageState {}

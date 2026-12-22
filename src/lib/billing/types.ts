@@ -1,6 +1,19 @@
 export const SUPER_PAST_DUE_GRACE_MS = 7 * 24 * 60 * 60 * 1000;
 
-export type Plan = 'free' | 'super';
+export const PLANS = ['free', 'super'] as const;
+export type Plan = (typeof PLANS)[number];
+
+export type Capability = 'pip' | 'studyPlans' | 'memory';
+
+export const PLAN_CAPABILITIES = {
+	free: { pip: false, studyPlans: false, memory: false },
+	super: { pip: true, studyPlans: true, memory: true }
+} as const satisfies Record<Plan, Record<Capability, boolean>>;
+
+/** Return whether a capability is available under the given plan. */
+export function planAllows(plan: Plan, capability: Capability): boolean {
+	return PLAN_CAPABILITIES[plan][capability];
+}
 
 export const SUPER_BILLING_STATUSES = [
 	'active',
@@ -22,28 +35,12 @@ export function isSuperBillingStatus(value: string): value is SuperBillingStatus
 export type SuperBillingIssue =
 	'payment_failed' | 'payment_action_required' | 'invoice_finalization_failed';
 
-export type SuperAccessReason =
-	'subscription' | 'past_due_grace' | 'admin_grant' | 'free_beta' | null;
-
-export const PAID_PLAN_PERMISSIONS = {
-	super: {
-		pip: true,
-		studyPlans: true,
-		memory: true
-	}
-} as const;
-
-export type PaidCapability = keyof (typeof PAID_PLAN_PERMISSIONS)['super'];
+export type SuperAccessReason = 'subscription' | 'past_due_grace' | 'admin_grant' | null;
 
 export type PlanAccess = {
 	plan: Plan;
 	accessReason: SuperAccessReason;
 };
-
-/** Return whether a paid capability is available under the resolved plan. */
-export function hasPaidCapability(access: PlanAccess, capability: PaidCapability): boolean {
-	return access.plan === 'super' && PAID_PLAN_PERMISSIONS.super[capability];
-}
 
 export const FREE_PLAN_ACCESS: PlanAccess = {
 	plan: 'free',

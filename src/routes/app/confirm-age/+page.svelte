@@ -16,7 +16,7 @@
 		if (saving) return;
 		saving = true;
 		try {
-			const response = await apiFetch('/api/super/confirm-age', { method: 'POST' });
+			const response = await apiFetch('/api/me/confirm-age', { method: 'POST' });
 			const result = await readJsonOrNull<{ error?: string }>(response);
 			if (!response.ok)
 				throw new Error(getResponseMessage(result, 'Could not record confirmation.'));

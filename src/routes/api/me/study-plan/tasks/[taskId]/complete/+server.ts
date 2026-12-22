@@ -21,7 +21,7 @@ const bodySchema = z
  * Mark a study-plan task complete.
  *
  * Error codes:
- * - `age_required` / `assistant_disabled` / `feature_disabled`
+ * - `age_required` / `assistant_disabled` / `plan_required` / `feature_disabled`
  * - `task_not_found`
  * - `plan_conflict` when the plan changed concurrently
  */

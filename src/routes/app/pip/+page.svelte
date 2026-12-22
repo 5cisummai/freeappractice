@@ -30,7 +30,7 @@
 		}[];
 		nextBefore: number | null;
 	};
-	const endpoint = '/api/super/pip';
+	const endpoint = '/api/pip';
 	let draft = $state('');
 	let input = $state<HTMLTextAreaElement | null>(null);
 	let viewport = $state<HTMLDivElement | null>(null);
@@ -512,6 +512,8 @@
 					<a class="block underline" data-sveltekit-reset="false" href={settingsHref()}
 						>Open settings</a
 					>
+				{:else if access === 'plan_required'}
+					<span class="mt-1 block">Pip is part of Super.</span>
 				{:else}<button class="mx-auto block underline" onclick={() => loadHistory()}>Retry</button
 					>{/if}
 			{/if}
