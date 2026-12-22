@@ -42,18 +42,12 @@
 					<NavigationMenu.Item value="resources">
 						<NavigationMenu.Trigger>Resources</NavigationMenu.Trigger>
 						<NavigationMenu.Content>
-							<ul class="grid w-72 gap-1 p-1">
+							<ul class="grid w-48 gap-1 p-1">
 								{#each topbarResourceItems as item (item.href)}
 									<li>
-										<NavigationMenu.Link
-											href={resolve(item.href)}
-											class="flex-col items-start gap-1.5 p-3"
-										>
+										<NavigationMenu.Link href={resolve(item.href)} class="px-3 py-2">
 											<span class="text-sm font-medium text-foreground">
 												{item.label}
-											</span>
-											<span class="text-xs leading-5 text-muted-foreground">
-												{item.description}
 											</span>
 										</NavigationMenu.Link>
 									</li>

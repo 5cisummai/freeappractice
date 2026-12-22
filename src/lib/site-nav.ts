@@ -23,23 +23,12 @@ type SiteNavGroup = {
 /** Primary links shown in the desktop and mobile topbar. */
 export const topbarNavItems: SiteNavItem[] = [{ href: 'subjects', label: 'Subjects' }];
 
-export const topbarResourceItems = [
-	{
-		href: 'about',
-		label: 'About',
-		description: 'Learn more about Free AP Practice.'
-	},
-	{
-		href: 'blog',
-		label: 'Blog',
-		description: 'Study tips, guides, and AP resources.'
-	},
-	{
-		href: 'stats',
-		label: 'Stats',
-		description: 'See practice activity and progress.'
-	}
-] satisfies Array<SiteNavItem & { description: string }>;
+export const topbarResourceItems: SiteNavItem[] = [
+	{ href: 'about', label: 'About' },
+	{ href: 'blog', label: 'Blog' },
+	{ href: 'stats', label: 'Stats' },
+	{ href: 'changelog', label: 'Changelog' }
+];
 
 export const topbarAuthItems: SiteNavItem[] = [
 	{ href: 'login', label: 'Sign in' },
