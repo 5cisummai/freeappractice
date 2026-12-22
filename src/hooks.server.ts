@@ -79,6 +79,10 @@ function postProcessResponse(
 		}
 	}
 
+	if (event.url.pathname === '/dickie-sandbox' && response.status === 200) {
+		response.headers.set('X-Frame-Options', 'SAMEORIGIN');
+	}
+
 	if (event.url.pathname.startsWith('/desmos-sandbox')) {
 		const csp = response.headers.get('Content-Security-Policy');
 		if (csp) {

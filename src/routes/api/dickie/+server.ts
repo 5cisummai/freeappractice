@@ -1,10 +1,18 @@
+import { reactions } from '#lib/dickie/reactions.js';
 import { withAuthedHandler } from '#lib/auth/route-helpers.server.js';
 import { authorizeFeatureRequest } from '#lib/agent/access.server.js';
 import { readJsonBody } from '#lib/server/request-body.server.js';
 import { limitDickie } from '#lib/tutor/rate-limit.server.js';
 import { z } from 'zod';
 import { applyProposal, memoryAllowed, proposalSchema } from '#lib/dickie/tools.server.js';
-import { clearConversation, readHistory, takeProposal } from '#lib/dickie/conversation.server.js';
+import {
+	clearConversation,
+	readHistory,
+	recordAction,
+	setReaction,
+	steerTurn,
+	takeProposal
+} from '#lib/dickie/conversation.server.js';
 import { dickieRequest } from '#lib/dickie/context.server.js';
 import { respondToDickie } from '#lib/dickie/agent.server.js';
 import { getCreditUsage } from '#lib/agent/usage/credits.server.js';
@@ -37,6 +45,24 @@ const handler = withAuthedHandler(
 			return new Response(null, { status: 415 });
 		const body = await readJsonBody(request, 36000).catch(() => null);
 		if (request.method === 'PATCH') {
+			const reaction = z
+				.strictObject({
+					id: z.string().min(1).max(128),
+					role: z.enum(['user', 'assistant']),
+					emoji: z.enum(reactions),
+					active: z.boolean()
+				})
+				.safeParse(body);
+			if (reaction.success) {
+				const { id, role, emoji, active } = reaction.data;
+				const saved = await setReaction(userId, id, role, emoji, active);
+				return new Response(null, { status: saved ? 204 : 404 });
+			}
+			const steering = z.strictObject({ steer: z.uuid() }).safeParse(body);
+			if (steering.success) {
+				await steerTurn(userId, steering.data.steer);
+				return new Response(null, { status: 204 });
+			}
 			const decision = z.strictObject({ id: z.uuid(), approve: z.boolean() }).safeParse(body);
 			if (!decision.success) return Response.json({ error: 'Invalid decision' }, { status: 400 });
 			const { id, approve } = decision.data;
@@ -47,6 +73,10 @@ const handler = withAuthedHandler(
 				if (proposal.data.kind === 'memory' && !memoryAllowed(access.profile))
 					return Response.json({ error: 'Memory disabled' }, { status: 403 });
 				await applyProposal(userId, id, proposal.data);
+				return Response.json({
+					applied: true,
+					part: await recordAction(userId, id, proposal.data)
+				});
 			}
 			return Response.json({ applied: approve });
 		}

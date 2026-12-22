@@ -125,3 +125,19 @@ it('proposes lessons without persisting until approval', async () => {
 		course: lessonCourse
 	}));
 });
+
+it('offers only one inline question per reply', async () => {
+	const ask = dickieTools('u', profile).tools.askStudent.execute!;
+	const question = { prompt: 'Which topic?', options: ['Limits', 'Derivatives'] };
+	expect(await ask(question, options)).toEqual({ widget: { kind: 'question', ...question } });
+	expect(await ask(question, options)).toHaveProperty('error');
+});
+
+it('keeps a single Dickie reaction scoped to the current turn', async () => {
+	const turn = dickieTools('u', profile);
+	const react = turn.tools.reactToMessage.execute!;
+	await react({ emoji: '👍' }, options);
+	await react({ emoji: '🎉' }, options);
+	expect(turn.reaction).toBe('🎉');
+	expect(dickieTools('u', profile).reaction).toBeUndefined();
+});

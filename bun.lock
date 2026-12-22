@@ -47,6 +47,7 @@
         "motion-sv": "^0.1.13",
         "open-bot-avatar": "0.5.2",
         "opentype.js": "^2.0.0",
+        "parallel-web": "^1.3.7",
         "posthog-js": "^1.466.2",
         "posthog-node": "^6.10.3",
         "resend": "^6.37.0",
@@ -1373,6 +1374,8 @@
     "packet-reader": ["packet-reader@1.0.0", "", {}, "sha512-HAKu/fG3HpHFO0AA8WE8q2g+gBJaZ9MG7fcKk+IJPLTGAD6Psw4443l+9DGRbOIh3/aXr7Phy0TjilYivJo5XQ=="],
 
     "paneforge": ["paneforge@1.0.2", "", { "dependencies": { "runed": "^0.23.4", "svelte-toolbelt": "^0.9.2" }, "peerDependencies": { "svelte": "^5.29.0" } }, "sha512-KzmIXQH1wCfwZ4RsMohD/IUtEjVhteR+c+ulb/CHYJHX8SuDXoJmChtsc/Xs5Wl8NHS4L5Q7cxL8MG40gSU1bA=="],
+
+    "parallel-web": ["parallel-web@1.10.0", "", {}, "sha512-wVG+efcqsS1CnznIHabso8mX0k+pJr+eTtpF2Inot5qaafmK+Xn7W5WGvyz2z4yuXGMMex2tmLceWuL70til4A=="],
 
     "parent-module": ["parent-module@1.0.1", "", { "dependencies": { "callsites": "^3.0.0" } }, "sha512-GQ2EWRpQV8/o+Aw8YqtfZZPfNRWZYkbidE9k5rpl/hC3vtHHBfGm2Ifi6qWV+coDGkrUKZAxE3Lot5kcsRlh+g=="],
 

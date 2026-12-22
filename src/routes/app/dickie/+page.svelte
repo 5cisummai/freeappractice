@@ -3,10 +3,13 @@
 	import SuperRequired from '#lib/components/app/super-required.svelte';
 	import DickieAvatar from '#lib/components/app/dickie-avatar.svelte';
 	import { settingsHref } from '#lib/client/settings-link.js';
-	import { SvelteDate } from 'svelte/reactivity';
+	import { timestamp } from '#lib/dickie/timestamp.js';
+	import MessageReactions from './message-reactions.svelte';
+	import type { Reaction } from '#lib/dickie/reactions.js';
+	import { SvelteDate, SvelteMap } from 'svelte/reactivity';
 	import { tick, untrack } from 'svelte';
 	import { prefersReducedMotion } from 'svelte/motion';
-	import { fly } from 'svelte/transition';
+	import { fade, fly } from 'svelte/transition';
 	import { resolve } from '$app/paths';
 	import { Chat } from '@ai-sdk/svelte';
 	import { DefaultChatTransport, type UIMessage } from 'ai';
@@ -14,6 +17,13 @@
 	import * as Conversation from '#lib/components/ai-elements/conversation/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Confirmation from '#lib/components/ai-elements/confirmation/index.js';
+	import MessageActivity from './message-context.svelte';
+	import ChatWidget from './chat-widget.svelte';
+	import type {
+		ChatWidget as Widget,
+		MessagePart,
+		MessageContext
+	} from '#lib/dickie/message-context.js';
 	import RichText from '#lib/components/content/rich-text.svelte';
 	import type { Proposal } from '#lib/dickie/tools.server.js';
 	import Plus from '@tabler/icons-svelte/icons/plus';
@@ -31,13 +41,25 @@
 	let { data: pageData }: PageProps = $props();
 
 	type Pending = { id: string; proposal: Proposal };
-	type Turn = UIMessage<unknown, { proposal: Pending }>;
+	type Activity = [emoji: string, label: string] | null;
+	type Turn = UIMessage<
+		{ createdAt: string; clientId?: string | null },
+		{
+			proposal: Pending;
+			context: MessageContext;
+			activity: Activity;
+			widget: Widget;
+			reaction: Reaction;
+		}
+	>;
 	type HistoryPage = {
 		messages: {
 			id: string;
 			role: 'assistant' | 'user';
 			content: string;
+			createdAt: string;
 			pending: Pending | null;
+			parts: MessagePart[];
 			clientMessageId: string | null;
 		}[];
 		nextBefore: number | null;
@@ -57,8 +79,37 @@
 	let notice = $state('');
 	let deciding = $state(false);
 	let decision = $state('');
+	let activity = $state<Activity>(null);
 	let interrupted = false;
 	let waitingForReply = $state(false);
+	let queued = $state('');
+	const reactions = new SvelteMap<string, Reaction[]>();
+	let streamReady = false;
+	let disposed = false;
+
+	async function interruptForFollowUp() {
+		const id = replyTo;
+		try {
+			const res = await apiFetch(endpoint, {
+				method: 'PATCH',
+				body: JSON.stringify({ steer: id })
+			});
+			if (!res.ok) throw new Error();
+		} catch {
+			if (replyTo === id && queued) notice = 'Your message will send when this reply finishes.';
+		}
+	}
+
+	function submitDraft() {
+		if (!canSend) return;
+		if (!waitingForReply) {
+			void send();
+			return;
+		}
+		queued = draft.trim();
+		draft = '';
+		if (streamReady) void interruptForFollowUp();
+	}
 	let notesInput = $state<HTMLInputElement>();
 
 	async function insertNotes(event: Event & { currentTarget: HTMLInputElement }) {
@@ -71,7 +122,6 @@
 		}
 		try {
 			const notes = (await file.text()).trim();
-			if (waitingForReply) return;
 			const combined = draft ? draft + '\n\n' + notes : notes;
 			if (!notes || combined.length > 8000) {
 				notice = notes
@@ -196,6 +246,8 @@
 					throw new Error(
 						(await readJsonOrNull<{ error: string }>(res))?.error || 'Could not reach Dickie.'
 					);
+				streamReady = true;
+				if (queued) void interruptForFollowUp();
 				return res;
 			},
 			prepareSendMessagesRequest: ({ messages }) => {
@@ -209,19 +261,18 @@
 				};
 			}
 		}),
+		onData: (part) => {
+			if (part.type === 'data-reaction' && replyTo) reactions.set(replyTo, [part.data]);
+			if (part.type === 'data-activity') activity = part.data;
+		},
 		onFinish: ({ isAbort, isError, isDisconnect, finishReason }) => {
 			interrupted = isAbort || isError || isDisconnect || !finishReason;
 		}
 	});
 	const busy = $derived(chat.status === 'submitted' || chat.status === 'streaming');
+	const canReply = $derived(ready && !busy && !waitingForReply && !loading && !deciding);
 	const canSend = $derived(
-		ready &&
-			!busy &&
-			!waitingForReply &&
-			!loading &&
-			!deciding &&
-			draft.trim().length > 0 &&
-			draft.length <= 8000
+		ready && !loading && !deciding && !queued && draft.trim().length > 0 && draft.length <= 8000
 	);
 
 	function handleComposerKeydown(event: KeyboardEvent & { currentTarget: HTMLTextAreaElement }) {
@@ -230,12 +281,40 @@
 		if (canSend) event.currentTarget.form?.requestSubmit();
 	}
 
+	const today = new SvelteDate();
+	$effect(() => {
+		const midnight = new SvelteDate(today.getTime());
+		midnight.setHours(24, 0, 0, 0);
+		const timer = setTimeout(() => today.setTime(Date.now()), midnight.getTime() - Date.now());
+		return () => clearTimeout(timer);
+	});
+	const timeline = $derived.by(() => {
+		let previous: Date | undefined;
+		return chat.messages.flatMap((message) => {
+			if (
+				!message.parts.some(
+					(part) =>
+						part.type === 'data-widget' ||
+						(part.type === 'text' &&
+							part.text &&
+							!(message.role === 'user' && part.text === INTRO_PROMPT))
+				)
+			)
+				return [];
+			const at = new SvelteDate(message.metadata?.createdAt ?? '');
+			const stamp = timestamp(at, previous, today);
+			previous = at;
+			return [{ message, stamp }];
+		});
+	});
 	const lastMessage = $derived(chat.messages.at(-1));
 	const streamingReply = $derived(
 		waitingForReply &&
 			lastMessage?.role === 'assistant' &&
 			chat.messages.at(-2)?.id === replyTo &&
-			lastMessage.parts.some((part) => part.type === 'text' && part.text)
+			lastMessage.parts.some(
+				(part) => part.type === 'data-widget' || (part.type === 'text' && part.text)
+			)
 			? lastMessage
 			: undefined
 	);
@@ -263,14 +342,27 @@
 				return;
 			}
 			const data: HistoryPage = await res.json();
-			const entries = data.messages.map(({ id, role, content, pending }): Turn => ({
-				id,
-				role,
-				parts: [
-					{ type: 'text', text: content },
-					...(pending ? [{ type: 'data-proposal' as const, data: pending }] : [])
-				]
-			}));
+			if (!cursor) reactions.clear();
+			for (const message of data.messages) {
+				const emojis = message.parts.flatMap((part) =>
+					part.type === 'data-reaction' ? [part.data] : []
+				);
+				if (emojis.length) reactions.set(message.id, emojis);
+			}
+			const entries = data.messages.map(
+				({ id, role, content, createdAt, clientMessageId, pending, parts }): Turn => ({
+					id,
+					role,
+					metadata: { createdAt, clientId: clientMessageId },
+					parts: [
+						...(parts.some((part) => part.type === 'data-widget')
+							? []
+							: [{ type: 'text' as const, text: content }]),
+						...parts,
+						...(pending ? [{ type: 'data-proposal' as const, data: pending }] : [])
+					]
+				})
+			);
 			const height = viewport?.scrollHeight ?? 0;
 			chat.messages = cursor ? [...entries, ...chat.messages] : entries;
 			before = data.nextBefore;
@@ -287,6 +379,7 @@
 	}
 	$effect(() => {
 		if (!pageData.dickieIncluded) return;
+		disposed = false;
 		access = '';
 		untrack(
 			() =>
@@ -298,27 +391,41 @@
 				})
 		);
 		return () => {
+			disposed = true;
 			sendAnimation?.cancel();
 			void chat.stop();
 		};
 	});
 
-	async function send(intro = false) {
-		if (intro ? busy || waitingForReply || deciding : !canSend) return;
-		const submittedDraft = draft;
-		const text = intro ? INTRO_PROMPT : draft.trim();
+	async function send(intro = false, choice?: string, followUp = false) {
+		if (intro ? busy || waitingForReply || deciding : choice ? !canReply : !canSend) return;
+		let failed = false;
+		function restoreDraft() {
+			failed = true;
+			const unsent = [!intro && (!choice || followUp) ? text : '', queued, draft];
+			draft = unsent.filter(Boolean).join('\n\n');
+			queued = '';
+		}
+		const text = intro ? INTRO_PROMPT : (choice ?? draft.trim());
 		const id = crypto.randomUUID();
-		const composerBounds = intro ? undefined : input?.closest('form')?.getBoundingClientRect();
-		const textBounds = intro ? undefined : input?.getBoundingClientRect();
+		const composerBounds =
+			intro || choice ? undefined : input?.closest('form')?.getBoundingClientRect();
+		const textBounds = intro || choice ? undefined : input?.getBoundingClientRect();
 		const previous = chat.messages.slice();
+		streamReady = false;
 		waitingForReply = true;
 		replyTo = id;
-		if (!intro) draft = '';
+		if (!intro && !choice) draft = '';
 		notice = '';
 		decision = '';
 		interrupted = false;
 		try {
-			const result = chat.sendMessage({ id, role: 'user', parts: [{ type: 'text', text }] });
+			const result = chat.sendMessage({
+				id,
+				role: 'user',
+				metadata: { createdAt: new SvelteDate().toISOString() },
+				parts: [{ type: 'text', text }]
+			});
 			await tick();
 			viewport?.scrollTo({
 				top: viewport.scrollHeight,
@@ -332,37 +439,53 @@
 				chat.clearError();
 				const fresh = await loadHistory();
 				if (!fresh?.messages.some((m) => m.clientMessageId === id)) {
-					if (!intro) draft = submittedDraft;
+					restoreDraft();
 					notice = reason || 'Reply stopped. You can resend your message.';
 				}
 			}
 		} catch (error) {
 			chat.messages = previous;
 			chat.clearError();
-			if (!intro) draft = submittedDraft;
+			restoreDraft();
 			notice = error instanceof Error ? error.message : 'Could not send your message. Try again.';
 		} finally {
+			activity = null;
 			waitingForReply = false;
+			streamReady = false;
+			if (!failed && queued && !disposed) {
+				const next = queued;
+				queued = '';
+				void send(false, next, true);
+			}
 			await tick();
 			if (document.activeElement === document.body) input?.focus();
 		}
 	}
 	async function decide(approve: boolean) {
 		if (!pending || deciding || busy) return;
+		const id = pending.id;
 		deciding = true;
 		try {
 			const res = await apiFetch(endpoint, {
 				method: 'PATCH',
-				body: JSON.stringify({ id: pending.id, approve })
+				body: JSON.stringify({ id, approve })
 			});
 			if (!res.ok) throw new Error();
-			decision = approve
-				? pending.proposal.kind === 'plan'
-					? 'Added to your plan.'
-					: pending.proposal.kind === 'lesson'
-						? 'Lesson saved.'
-						: 'Memory updated.'
-				: 'Skipped.';
+			if (approve) {
+				const { part } = await res.json();
+				chat.messages = chat.messages.map((message) =>
+					message.id === id
+						? {
+								...message,
+								parts: message.parts.map((old) => (old.type === 'data-proposal' ? part : old))
+							}
+						: message
+				);
+				await tick();
+				viewport?.scrollTo({ top: viewport.scrollHeight });
+			} else {
+				decision = 'Skipped.';
+			}
 		} catch {
 			decision =
 				'Could not confirm the change. Check your settings or plan before asking Dickie again.';
@@ -384,6 +507,7 @@
 						'Could not start a new conversation.'
 				);
 			chat.messages = [];
+			reactions.clear();
 			before = null;
 			notice = '';
 			decision = '';
@@ -491,20 +615,33 @@
 							{loading ? 'Loading…' : 'Earlier messages'}
 						</Button>
 					{/if}
-					{#each chat.messages as message, index (message.id)}
+					{#each timeline as { message, stamp }, index (message.id)}
 						{@const outgoing = message.role === 'user'}
-						{@const hidden =
-							outgoing &&
-							message.parts.some((part) => part.type === 'text' && part.text === INTRO_PROMPT)}
-						{@const followsSameRole = chat.messages[index - 1]?.role === message.role}
-						{@const precedesSameRole = chat.messages[index + 1]?.role === message.role}
-						{#if !hidden && message.parts.some((part) => part.type === 'text' && part.text)}
+						{@const followsSameRole = !stamp && timeline[index - 1]?.message.role === message.role}
+						{@const precedesSameRole =
+							!timeline[index + 1]?.stamp && timeline[index + 1]?.message.role === message.role}
+						{#if stamp}
+							<time
+								datetime={message.metadata?.createdAt}
+								class="mt-4 mb-1 self-center [font-family:system-ui] text-xs font-normal text-neutral-600 dark:text-neutral-400"
+								>{stamp}</time
+							>
+						{/if}
+						<MessageReactions
+							id={outgoing ? (message.metadata?.clientId ?? message.id) : message.id}
+							{outgoing}
+							disabled={waitingForReply &&
+								(message.id === replyTo || message.id === streamingReply?.id)}
+							selected={reactions.get(message.id) ?? []}
+							change={(next) => reactions.set(message.id, next)}
+							failed={() => (notice = 'Could not save the reaction. Try again.')}
+						>
 							<div
 								aria-label={outgoing ? 'You' : 'Dickie'}
 								role="group"
 								data-message-id={message.id}
 								class={[
-									'w-fit max-w-[88%] rounded-[1.25rem] px-3.5 py-2 text-base [overflow-wrap:anywhere]',
+									'rounded-[1.25rem] px-3.5 py-2 text-base [overflow-wrap:anywhere]',
 									index > 0 && !followsSameRole && 'mt-2',
 									outgoing
 										? [
@@ -523,25 +660,57 @@
 								{#each message.parts as part, i (i)}
 									{#if part.type === 'text' && part.text}
 										{#if outgoing}{part.text}{:else}<RichText text={part.text} blocks />{/if}
+									{:else if part.type === 'data-widget'}
+										<ChatWidget
+											widget={part.data}
+											active={message.id === lastMessage?.id}
+											disabled={!canReply}
+											answer={(choice) => void send(false, choice)}
+											compose={() => input?.focus()}
+										/>
 									{/if}
 								{/each}
 							</div>
-						{/if}
+						</MessageReactions>
+						{#each message.parts as part, i (i)}
+							{#if part.type === 'data-context'}
+								<MessageActivity context={part.data} />
+							{/if}
+						{/each}
 					{/each}
 					{#if waitingForReply && !streamingReply}
 						<span
 							role="status"
 							in:fly={{ y: 10, duration: prefersReducedMotion.current ? 0 : 240 }}
-							class="mt-2 flex w-fit items-center gap-1.5 rounded-[1.25rem] bg-muted px-4 py-3"
-							aria-label="Dickie is typing"
+							class="mt-2 flex w-fit items-center rounded-[1.25rem] bg-muted px-4 py-3"
+							aria-label={activity?.[1] ?? 'Dickie is typing'}
 						>
-							{#each [0, 1, 2] as dot (dot)}
-								<span
-									aria-hidden="true"
-									class="size-1.5 rounded-full bg-muted-foreground motion-safe:animate-[dickie-typing_1.2s_ease-in-out_infinite]"
-									style:animation-delay={`${dot * 160}ms`}
-								></span>
-							{/each}
+							<span
+								aria-hidden="true"
+								class={[
+									'grid h-4 overflow-hidden motion-safe:transition-[width] motion-safe:duration-300 motion-safe:ease-out',
+									activity ? 'w-6' : 'w-0'
+								]}
+							>
+								{#if activity}
+									{#key activity[0]}
+										<span
+											class="col-start-1 row-start-1 text-sm leading-4"
+											transition:fade={{ duration: prefersReducedMotion.current ? 0 : 180 }}
+											>{activity[0]}</span
+										>
+									{/key}
+								{/if}
+							</span>
+							<span class="flex items-center gap-1.5">
+								{#each [0, 1, 2] as dot (dot)}
+									<span
+										aria-hidden="true"
+										class="size-1.5 rounded-full bg-muted-foreground motion-safe:animate-[dickie-typing_1.2s_ease-in-out_infinite]"
+										style:animation-delay={`${dot * 160}ms`}
+									></span>
+								{/each}
+							</span>
 						</span>
 					{/if}
 					{#if pending && !busy}
@@ -662,11 +831,19 @@
 						Shorten your message to 8,000 characters.
 					</p>
 				{/if}
+				{#if queued}
+					<p
+						role="status"
+						class="mb-2 truncate rounded-xl bg-muted px-3 py-2 text-sm text-muted-foreground"
+					>
+						Sending next · {queued}
+					</p>
+				{/if}
 				<form
 					class="flex w-full items-end gap-2 rounded-[26px] border border-border/70 bg-background p-2 shadow-[0_2px_12px_rgb(0_0_0/0.08)] transition-colors focus-within:border-foreground/25"
 					onsubmit={(event) => {
 						event.preventDefault();
-						void send();
+						submitDraft();
 					}}
 				>
 					<input
@@ -683,7 +860,7 @@
 						class="size-9 shrink-0 rounded-full bg-muted hover:bg-muted/70"
 						aria-label="Insert text or Markdown notes"
 						title="Insert text or Markdown notes"
-						disabled={!ready || waitingForReply}
+						disabled={!ready}
 						onclick={() => notesInput?.click()}
 					>
 						<Plus class="size-5" />
@@ -691,14 +868,13 @@
 					<textarea
 						bind:this={input}
 						bind:value={draft}
-						readonly={waitingForReply}
-						placeholder="Message Dickie"
+						placeholder={waitingForReply ? 'Steer Dickie…' : 'Message Dickie'}
 						aria-label="Message"
 						rows={1}
 						onkeydown={handleComposerKeydown}
 						class="field-sizing-content max-h-[min(8rem,30dvh)] min-h-0 min-w-0 flex-1 resize-none bg-transparent px-1 py-1.5 text-base leading-6 outline-none placeholder:text-muted-foreground"
 					></textarea>
-					{#if busy}
+					{#if busy && !canSend && !queued}
 						<Button
 							type="button"
 							size="icon"
@@ -714,7 +890,7 @@
 							size="icon"
 							disabled={!canSend}
 							class="size-9 shrink-0 rounded-full disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100"
-							aria-label="Send message"
+							aria-label={waitingForReply ? 'Steer reply' : 'Send message'}
 						>
 							<ArrowUp />
 						</Button>

@@ -17,6 +17,13 @@ const LUNA_PRICING = {
 	output: 0.000_000_5
 } as const;
 
+const TERRA_PRICING = {
+	input: 0.000_001,
+	cacheRead: 0.000_000_05,
+	cacheWrite: 0.000_001_25,
+	output: 0.000_005
+} as const;
+
 export type CreditUsage = { month: string; used: number; limit: number };
 
 export function formatCreditsFromMilli(millicredits: number): string {
@@ -25,17 +32,21 @@ export function formatCreditsFromMilli(millicredits: number): string {
 	return credits.toFixed(2).replace(/\.?0+$/, '');
 }
 
-export function usdFromLanguageModelUsage(usage: LanguageModelUsage): number {
+export function usdFromLanguageModelUsage(
+	usage: LanguageModelUsage,
+	model: 'openai/gpt-6-luna' | 'openai/gpt-6.1-terra' = 'openai/gpt-6-luna'
+): number {
+	const pricing = model === 'openai/gpt-6.1-terra' ? TERRA_PRICING : LUNA_PRICING;
 	const inputTokens = usage.inputTokens ?? 0;
 	const details = usage.inputTokenDetails;
 	const cacheRead = details?.cacheReadTokens ?? 0;
 	const cacheWrite = details?.cacheWriteTokens ?? 0;
 	const noCache = details?.noCacheTokens ?? Math.max(0, inputTokens - cacheRead - cacheWrite);
 	return (
-		noCache * LUNA_PRICING.input +
-		cacheRead * LUNA_PRICING.cacheRead +
-		cacheWrite * LUNA_PRICING.cacheWrite +
-		(usage.outputTokens ?? 0) * LUNA_PRICING.output
+		noCache * pricing.input +
+		cacheRead * pricing.cacheRead +
+		cacheWrite * pricing.cacheWrite +
+		(usage.outputTokens ?? 0) * pricing.output
 	);
 }
 

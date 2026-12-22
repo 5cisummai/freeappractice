@@ -25,6 +25,7 @@ export const variables = defineEnvVars({
 	KV_REST_API_TOKEN: { schema: optional },
 	VERCEL_ENV: { schema: optional },
 	REDIS_IDENTIFIER_SECRET: { schema: optional },
+	PARALLEL_API_KEY: { schema: optional },
 	AI_GATEWAY_BASE_URL: { schema: optional },
 	BETTER_AUTH_ADMIN_USER_IDS: { schema: optional },
 	PUBLIC_GOOGLE_CLIENT_ID: { public: true, static: true },

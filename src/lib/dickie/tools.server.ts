@@ -1,3 +1,4 @@
+import { reactions, type Reaction } from './reactions.js';
 import { tool } from 'ai';
 import { z } from 'zod';
 import { getUnitsForCourse, isMcqPracticeCourse } from '#lib/catalog/courses.js';
@@ -87,7 +88,31 @@ export function dickieTools(userId: string, profile: TutorProfileView) {
 		return { pendingApproval: true, proposal };
 	};
 	const seen = new Map<string, string>();
+	let asked = false;
+	let reaction: Reaction | undefined;
 	const tools = {
+		reactToMessage: tool({
+			description:
+				'React to the latest student message with one emoji when explicitly requested or to celebrate a milestone. Use sparingly. Do not describe the reaction in your reply.',
+			inputSchema: z.object({ emoji: z.enum(reactions) }),
+			execute: async ({ emoji }) => {
+				reaction = emoji;
+				return { reacted: true };
+			}
+		}),
+		askStudent: tool({
+			description:
+				'Ask one clarification question when essential information is missing. The widget displays the question and optional choices. Do not use for approvals or practice.',
+			inputSchema: z.object({
+				prompt: z.string().trim().min(1).max(500),
+				options: z.array(z.string().trim().min(1).max(120)).min(2).max(5).optional()
+			}),
+			execute: async ({ prompt, options }) => {
+				if (asked) return { error: 'Wait for the student to answer.' };
+				asked = true;
+				return { widget: { kind: 'question' as const, prompt, options: options ?? [] } };
+			}
+		}),
 		getProgress: tool({
 			description: 'Inspect mastery and attempts by unit, optionally for one course.',
 			inputSchema: z.object({ course: course.optional() }),
@@ -106,7 +131,7 @@ export function dickieTools(userId: string, profile: TutorProfileView) {
 		}),
 		givePracticeQuestion: tool({
 			description:
-				'Get a real standalone MCQ. Use exact catalog course, optionally unit. Present the prompt and choices verbatim, wait for an answer.',
+				'Get a real standalone MCQ. Use exact catalog course, optionally unit. The widget displays the prompt and choices. Wait for an answer.',
 			inputSchema: z.object({ course, unit: z.string().optional() }),
 			execute: async ({ course, unit }) => {
 				const units = getUnitsForCourse(course);
@@ -119,14 +144,19 @@ export function dickieTools(userId: string, profile: TutorProfileView) {
 				});
 				const q = rows.find((q) => !q.hasDiagram && !q.diagramSpec && !q.stimulus && !q.stimulusId);
 				if (!q) return { error: 'No standalone question available.' };
+				if (asked) return { error: 'Wait for the student to answer.' };
+				asked = true;
 				practice = {
 					questionId: q.questionId,
 					correctAnswer: q.correctAnswer,
 					explanation: q.explanation.slice(0, 2000)
 				};
 				return {
-					prompt: q.question,
-					options: [q.optionA, q.optionB, q.optionC, q.optionD]
+					widget: {
+						kind: 'practice' as const,
+						prompt: q.question,
+						options: [q.optionA, q.optionB, q.optionC, q.optionD]
+					}
 				};
 			}
 		}),
@@ -197,6 +227,9 @@ export function dickieTools(userId: string, profile: TutorProfileView) {
 	};
 	return {
 		tools,
+		get reaction() {
+			return reaction;
+		},
 		get practice() {
 			return practice;
 		},
