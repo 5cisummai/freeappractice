@@ -103,8 +103,8 @@
 					</li>
 					<li>
 						<strong>Billing data:</strong> subscription and billing status, plan, billing period, and
-						payment-processor customer and subscription identifiers. Our payment processor handles
-						payment-card details.
+						Polar payment-processor customer and subscription identifiers. Polar, our payment processor
+						and merchant of record for subscriptions and payments, handles payment-card details.
 					</li>
 				</ul>
 				<h3 class="mt-4 text-lg font-medium">2.2 Automatically Collected Data</h3>
@@ -317,8 +317,9 @@
 					</li>
 
 					<li>
-						<strong>Payment processor:</strong>
-						payment processing, tax calculation, and subscription management
+						<strong>Polar:</strong>
+						payment processor and merchant of record for subscriptions and payments, including payment
+						processing, tax calculation, and subscription management
 					</li>
 
 					<li>
@@ -382,9 +383,9 @@
 					study-plan, feedback, audit, and shared-practice records where they are tied to your
 					account; authentication records are handled by Better Auth, active subscriptions are
 					canceled when a payment processor is configured, and Mem0, PostHog person, and related
-					cleanup jobs are queued and retried when
-					configured. Information held by third parties, backups, logs, email providers, billing
-					systems, or support records may persist under their own practices or legal obligations.
+					cleanup jobs are queued and retried when configured. Information held by third parties,
+					backups, logs, email providers, billing systems, or support records may persist under
+					their own practices or legal obligations.
 				</p>
 			</section>
 

@@ -1,0 +1,268 @@
+import { and, desc, eq } from 'drizzle-orm';
+import { randomUUID } from 'node:crypto';
+import { createPolarCore } from '@polar-sh/sdk/2026-10';
+import { listProducts } from '@polar-sh/sdk/2026-10/services/products';
+
+import { isPlan, type Plan } from '#lib/billing/plans.js';
+import { getNeonDatabase } from '#lib/server/neon/db.js';
+import { planSubscriptions } from '#lib/server/neon/schema.js';
+
+export const POLAR_PROVIDER = 'polar' as const;
+
+/** Product external IDs from polar.config.ts → app plan. */
+export const POLAR_PRODUCT_PLANS = {
+	super_monthly: 'super',
+	super_yearly: 'super',
+	supporter_monthly: 'supporter',
+	supporter_yearly: 'supporter'
+} as const satisfies Record<string, Plan>;
+
+export type PolarProductExternalId = keyof typeof POLAR_PRODUCT_PLANS;
+
+/** Checkout slug → product external ID. */
+export const POLAR_CHECKOUT_PRODUCTS = [
+	{ externalId: 'super_monthly', slug: 'super-monthly', name: 'Super (Monthly)' },
+	{ externalId: 'super_yearly', slug: 'super-yearly', name: 'Super (Yearly)' },
+	{ externalId: 'supporter_monthly', slug: 'supporter-monthly', name: 'Supporter (Monthly)' },
+	{ externalId: 'supporter_yearly', slug: 'supporter-yearly', name: 'Supporter (Yearly)' }
+] as const satisfies ReadonlyArray<{
+	externalId: PolarProductExternalId;
+	slug: string;
+	name: string;
+}>;
+
+export type PolarSubscriptionInput = {
+	id: string;
+	status: string;
+	current_period_start: string | null;
+	current_period_end: string | null;
+	cancel_at_period_end: boolean;
+	ended_at: string | null;
+	past_due_at?: string | null;
+	customer: {
+		id: string;
+		external_id?: string | null;
+	};
+	product: {
+		id: string;
+		name?: string | null;
+		external_id?: string | null;
+		metadata?: Record<string, string | number | boolean> | null;
+	};
+};
+
+export type PolarSubscriptionRow = {
+	userId: string;
+	provider: typeof POLAR_PROVIDER;
+	providerCustomerId: string;
+	providerSubscriptionId: string;
+	plan: Plan;
+	status: string;
+	periodStart: Date | null;
+	periodEnd: Date | null;
+	cancelAtPeriodEnd: boolean;
+	endedAt: Date | null;
+	pastDueSince: Date | null;
+};
+
+function parseDate(value: string | null | undefined): Date | null {
+	if (!value) return null;
+	const date = new Date(value);
+	return Number.isNaN(date.getTime()) ? null : date;
+}
+
+function resolveProductExternalId(product: PolarSubscriptionInput['product']): string | null {
+	if (typeof product.external_id === 'string' && product.external_id.length > 0) {
+		return product.external_id;
+	}
+	const meta = product.metadata?.external_id;
+	if (typeof meta === 'string' && meta.length > 0) return meta;
+	const byName = POLAR_CHECKOUT_PRODUCTS.find((entry) => entry.name === product.name);
+	return byName?.externalId ?? null;
+}
+
+function mapPolarStatus(status: string): string {
+	switch (status) {
+		case 'active':
+		case 'trialing':
+			return 'active';
+		case 'past_due':
+		case 'unpaid':
+			return 'past_due';
+		default:
+			return status;
+	}
+}
+
+/** Pure mapping from a Polar subscription payload to a plan_subscriptions row. */
+export function polarSubscriptionToRow(
+	subscription: PolarSubscriptionInput,
+	now = new Date()
+): PolarSubscriptionRow | null {
+	const userId = subscription.customer.external_id?.trim();
+	if (!userId) return null;
+
+	const externalId = resolveProductExternalId(subscription.product);
+	if (!externalId || !(externalId in POLAR_PRODUCT_PLANS)) return null;
+
+	const plan = POLAR_PRODUCT_PLANS[externalId as PolarProductExternalId];
+	if (!isPlan(plan)) return null;
+
+	const status = mapPolarStatus(subscription.status);
+	const pastDueSince = status === 'past_due' ? (parseDate(subscription.past_due_at) ?? now) : null;
+
+	return {
+		userId,
+		provider: POLAR_PROVIDER,
+		providerCustomerId: subscription.customer.id,
+		providerSubscriptionId: subscription.id,
+		plan,
+		status,
+		periodStart: parseDate(subscription.current_period_start),
+		periodEnd: parseDate(subscription.current_period_end),
+		cancelAtPeriodEnd: Boolean(subscription.cancel_at_period_end),
+		endedAt: parseDate(subscription.ended_at),
+		pastDueSince
+	};
+}
+
+type PolarClient = ReturnType<typeof createPolarCore>;
+
+let polarClient: PolarClient | null = null;
+
+export function createAppPolarClient(accessToken: string, environment: 'sandbox' | 'production') {
+	return createPolarCore({
+		accessToken,
+		environment
+	});
+}
+
+export function setPolarClient(client: PolarClient | null) {
+	polarClient = client;
+}
+
+export function getPolarClient(): PolarClient {
+	if (!polarClient) {
+		throw new Error('Polar client is not configured');
+	}
+	return polarClient;
+}
+
+type ProductWithExternalId = {
+	id: string;
+	name: string;
+	external_id?: string | null;
+	metadata?: Record<string, string | number | boolean>;
+};
+
+/** Resolve checkout slug → Polar product UUID via external ID / name. */
+export async function resolvePolarCheckoutProducts(): Promise<
+	Array<{ productId: string; slug: string }>
+> {
+	const client = getPolarClient();
+	const listed = await listProducts(client)({ is_archived: false, limit: 100 });
+	const items = (listed.items ?? []) as ProductWithExternalId[];
+
+	return POLAR_CHECKOUT_PRODUCTS.flatMap(({ externalId, slug, name }) => {
+		const match = items.find(
+			(product) =>
+				product.external_id === externalId ||
+				product.name === name ||
+				product.metadata?.external_id === externalId
+		);
+		if (!match) {
+			if (externalId.startsWith('supporter_')) return [];
+			throw new Error(`Polar product not found for ${externalId} (${slug})`);
+		}
+		return { productId: match.id, slug };
+	});
+}
+
+/** Upsert a Polar subscription into plan_subscriptions. */
+export async function syncPolarSubscription(
+	subscription: PolarSubscriptionInput,
+	now = new Date()
+): Promise<void> {
+	const mapped = polarSubscriptionToRow(subscription, now);
+	if (!mapped) return;
+
+	const db = getNeonDatabase();
+	const [existing] = await db
+		.select({
+			id: planSubscriptions.id,
+			pastDueSince: planSubscriptions.pastDueSince,
+			status: planSubscriptions.status
+		})
+		.from(planSubscriptions)
+		.where(
+			and(
+				eq(planSubscriptions.provider, POLAR_PROVIDER),
+				eq(planSubscriptions.providerSubscriptionId, mapped.providerSubscriptionId)
+			)
+		)
+		.limit(1);
+
+	const pastDueSince =
+		mapped.status === 'past_due' ? (existing?.pastDueSince ?? mapped.pastDueSince ?? now) : null;
+
+	const values = {
+		userId: mapped.userId,
+		provider: mapped.provider,
+		providerCustomerId: mapped.providerCustomerId,
+		providerSubscriptionId: mapped.providerSubscriptionId,
+		plan: mapped.plan,
+		status: mapped.status,
+		periodStart: mapped.periodStart,
+		periodEnd: mapped.periodEnd,
+		cancelAtPeriodEnd: mapped.cancelAtPeriodEnd,
+		endedAt: mapped.endedAt,
+		pastDueSince,
+		updatedAt: now
+	};
+
+	if (existing) {
+		await db.update(planSubscriptions).set(values).where(eq(planSubscriptions.id, existing.id));
+		return;
+	}
+
+	await db.insert(planSubscriptions).values({
+		id: randomUUID(),
+		...values,
+		createdAt: now
+	});
+}
+
+export type PolarBillingSummary = {
+	accessReason: 'grant' | 'subscription' | 'past_due_grace' | null;
+	hasPolarSubscription: boolean;
+	cancelAtPeriodEnd: boolean;
+	periodEnd: string | null;
+};
+
+/** Latest Polar subscription row for settings / billing UI. */
+export async function getPolarBillingSummary(
+	userId: string,
+	accessReason: PolarBillingSummary['accessReason']
+): Promise<PolarBillingSummary> {
+	const db = getNeonDatabase();
+	const [row] = await db
+		.select({
+			cancelAtPeriodEnd: planSubscriptions.cancelAtPeriodEnd,
+			periodEnd: planSubscriptions.periodEnd,
+			endedAt: planSubscriptions.endedAt,
+			status: planSubscriptions.status
+		})
+		.from(planSubscriptions)
+		.where(
+			and(eq(planSubscriptions.userId, userId), eq(planSubscriptions.provider, POLAR_PROVIDER))
+		)
+		.orderBy(desc(planSubscriptions.updatedAt))
+		.limit(1);
+
+	return {
+		accessReason,
+		hasPolarSubscription: Boolean(row),
+		cancelAtPeriodEnd: row?.cancelAtPeriodEnd ?? false,
+		periodEnd: row?.periodEnd ? new Date(row.periodEnd).toISOString() : null
+	};
+}

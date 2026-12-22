@@ -1,3 +1,4 @@
+import { readPlanAccess } from '#lib/billing/subscriptions.server.js';
 import { and, eq, sql } from 'drizzle-orm';
 import { getNeonDatabase } from '#lib/server/neon/db.js';
 import { authUsers, userProfiles, mcqAttempts, frqAttempts } from '#lib/server/neon/schema.js';
@@ -89,18 +90,20 @@ type Profile = {
 export async function buildProfile(userId: string, p: Profile, zone: string, createdAt: Date) {
 	const show = (field: ProfileSettings['sharedFields'][number]) => p.sharedFields.includes(field);
 	const lifetime = show('questions') || show('badges');
-	const [counts, courses, streak] = await Promise.all([
+	const [counts, courses, streak, access] = await Promise.all([
 		lifetime || show('activity')
 			? practiceCounts(userId, zone, lifetime, show('activity'))
 			: undefined,
 		show('courses') ? getUserCourses(userId) : undefined,
-		show('streak') ? getCurrentStreak(userId, zone, true) : undefined
+		show('streak') ? getCurrentStreak(userId, zone, true) : undefined,
+		show('supporter') ? readPlanAccess(userId) : undefined
 	]);
 	return {
 		username: p.username,
 		avatar: p.avatar ?? avatars[0],
 		...(p.displayName && { displayName: p.displayName }),
 		...(p.bio && { bio: p.bio }),
+		...(access?.plan === 'supporter' && { supporter: true }),
 		...(courses && { courses }),
 		...(streak !== undefined && { streak }),
 		...(show('questions') && { questions: counts?.total }),

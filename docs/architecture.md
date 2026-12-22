@@ -23,14 +23,14 @@ flowchart TD
 | Location                | Responsibility                                                                                      |
 | ----------------------- | --------------------------------------------------------------------------------------------------- |
 | `src/routes`            | Marketing pages, authenticated product pages, loaders, actions, APIs, and cron/webhook entry points |
-| `src/lib/auth`          | Better Auth and session helpers                                            |
-| `src/lib/catalog`       | Course data, source provenance, and practice pages                            |
+| `src/lib/auth`          | Better Auth and session helpers                                                                     |
+| `src/lib/catalog`       | Course data, source provenance, and practice pages                                                  |
 | `src/lib/question-bank` | MCQ/FRQ inventory, serving, generation, refill, and human quality labels                            |
 | `src/lib/grading/frq`   | FRQ submissions and grading                                                                         |
 | `src/lib/users`         | Profiles, attempts, practice sessions, progress, history, and practice context                      |
-| `src/lib/agent`         | Conversation persistence, attachment cleanup, study plans, and memory controls                   |
+| `src/lib/agent`         | Conversation persistence, attachment cleanup, study plans, and memory controls                      |
 | `src/lib/tutor`         | Question-specific tutoring                                                                          |
-| `src/lib/billing`       | Super access, subscriptions, grants, and billing maintenance                                        |
+| `src/lib/billing`       | Plan registry, Polar subscription sync, grants, and access resolution                               |
 | `src/lib/server/neon`   | Database adapter and Drizzle schemas                                                                |
 
 Domain functions enforce business rules and resource permissions and access Drizzle directly. Route wrappers resolve identity, parse inputs, map outcomes to HTTP/form responses, and handle cookies, streaming, and request analytics. Keep ordinary domain functions independent of a SvelteKit request event where practical.
@@ -69,11 +69,9 @@ Super access is evaluated per user and capability.
 
 Tutor provides question-specific help. Dickie is offline. Its conversation store, audit records, and attachment metadata remain available for reconnection. Existing study plans still support task completion.
 
-
 AI calls use the shared [gateway credential helper](../src/lib/server/gateway-credentials.server.ts), with model selection owned by the relevant domain modules. Access checks combine feature flags, account preferences, age confirmation, plan capabilities, and usage controls.
 
 Opt-in long-term learning memory uses Mem0 OSS with Neon PGVector through the [Neon HTTP adapter](../src/lib/agent/memory/neon-http-pgvector.server.ts). Memory tables are separated into development, preview, and production, and filtered by a per-user pseudonymous ID. Upstash Redis supports transient rate/usage controls; it is not the memory vector store.
-
 
 ## Persistence and integrations
 
@@ -87,7 +85,7 @@ Opt-in long-term learning memory uses Mem0 OSS with Neon PGVector through the [N
 | Neon `feedback_analytics` | Restricted views exported for feedback reporting                                                 |
 | Vercel Blob               | Private Coach images; public AP Art History reference images use a separate store                |
 | Upstash Redis             | Short-lived API, tutor, and agent controls                                                       |
-| AI Gateway                | Question generation, grading, Tutor responses, and memory model calls                      |
+| AI Gateway                | Question generation, grading, Tutor responses, and memory model calls                            |
 | Plans / Resend            | Plan grants, subscription mirror, and transactional email                                        |
 | PostHog / Sentry          | Product analytics, operational metrics, and error monitoring                                     |
 

@@ -64,7 +64,7 @@ export function resolvePlanAccess(
 }
 
 /** Resolve the user's plan from admin grants and the subscription mirror. */
-export async function getPlanAccess(userId: string, now = new Date()): Promise<PlanAccess> {
+export async function readPlanAccess(userId: string, now = new Date()): Promise<PlanAccess> {
 	const db = getNeonDatabase();
 	const [subscriptions, grants] = await Promise.all([
 		db
@@ -84,7 +84,11 @@ export async function getPlanAccess(userId: string, now = new Date()): Promise<P
 				)
 			)
 	]);
-	const access = resolvePlanAccess(grants, subscriptions, now);
+	return resolvePlanAccess(grants, subscriptions, now);
+}
+
+export async function getPlanAccess(userId: string, now = new Date()): Promise<PlanAccess> {
+	const access = await readPlanAccess(userId, now);
 	if (isPaidPlan(access.plan)) await markSuperAccessStarted(userId, now);
 	return access;
 }

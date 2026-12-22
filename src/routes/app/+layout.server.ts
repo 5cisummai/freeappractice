@@ -16,6 +16,7 @@ import {
 import { getAssistantFeaturesEnabledForRequest } from '#lib/users/assistant-preferences.server.js';
 import { getCreditUsage } from '#lib/agent/usage/credits.server.js';
 import { PLAN_DEFINITIONS, planLimit } from '#lib/billing/plans.js';
+import { getPolarBillingSummary } from '#lib/billing/polar.server.js';
 
 export const load: LayoutServerLoad = async ({ cookies, depends, locals, url }) => {
 	depends(APP_LAYOUT_DEPENDENCY);
@@ -57,11 +58,13 @@ export const load: LayoutServerLoad = async ({ cookies, depends, locals, url }) 
 			getPlanAccessForRequest(locals, userId)
 		]);
 		const features = PLAN_DEFINITIONS[access.plan].features;
+		const billing = await getPolarBillingSummary(userId, access.accessReason);
 		return {
 			...(await getUserSettings(userId, profile)),
 			publicProfile,
 			features,
 			planLabel: PLAN_DEFINITIONS[access.plan].label,
+			billing,
 			credits:
 				planLimit(access.plan, 'monthlyCredits') !== 0
 					? await getCreditUsage(userId, access.plan)

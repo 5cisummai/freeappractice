@@ -16,8 +16,19 @@ import {
 	BETTER_AUTH_SECRET,
 	BETTER_AUTH_URL,
 	GOOGLE_CLIENT_ID,
-	GOOGLE_CLIENT_SECRET
+	GOOGLE_CLIENT_SECRET,
+	POLAR_ACCESS_TOKEN,
+	POLAR_SERVER,
+	POLAR_WEBHOOK_SECRET
 } from '$app/env/private';
+import { polar, checkout, portal, webhooks } from '@polar-sh/better-auth';
+import {
+	createAppPolarClient,
+	resolvePolarCheckoutProducts,
+	setPolarClient,
+	syncPolarSubscription,
+	type PolarSubscriptionInput
+} from '#lib/billing/polar.server.js';
 
 import bcrypt from 'bcryptjs';
 import { getNeonDatabase } from '#lib/server/neon/db.js';
@@ -62,6 +73,21 @@ const authSecret =
 	BETTER_AUTH_SECRET ?? (building ? 'build-time-placeholder-secret-min-32-chars' : undefined);
 
 const authBaseUrl = BETTER_AUTH_URL;
+
+const polarAccessToken = POLAR_ACCESS_TOKEN?.trim() || undefined;
+const polarWebhookSecret = POLAR_WEBHOOK_SECRET?.trim() || undefined;
+const polarEnvironment = POLAR_SERVER?.trim() === 'production' ? 'production' : 'sandbox';
+const polarConfigured = Boolean(polarAccessToken && polarWebhookSecret);
+
+const polarApiClient =
+	!building && polarConfigured && polarAccessToken
+		? createAppPolarClient(polarAccessToken, polarEnvironment)
+		: null;
+if (polarApiClient) setPolarClient(polarApiClient);
+
+async function syncPolarSubscriptionWebhook(payload: { data: PolarSubscriptionInput }) {
+	await syncPolarSubscription(payload.data);
+}
 
 export const auth = betterAuth({
 	appName: 'Free AP Practice',
@@ -272,6 +298,33 @@ export const auth = betterAuth({
 				]
 			: []),
 		...(GOOGLE_CLIENT_ID && GOOGLE_CLIENT_SECRET ? [oneTap()] : []),
+		...(polarApiClient && polarWebhookSecret
+			? [
+					polar({
+						client: polarApiClient,
+						createCustomerOnSignUp: true,
+						use: [
+							checkout({
+								products: resolvePolarCheckoutProducts,
+								successUrl: '/app?checkout_id={CHECKOUT_ID}',
+								authenticatedUsersOnly: true
+							}),
+							portal(),
+							webhooks({
+								secret: polarWebhookSecret,
+								onSubscriptionCreated: syncPolarSubscriptionWebhook,
+								onSubscriptionUpdated: syncPolarSubscriptionWebhook,
+								onSubscriptionActive: syncPolarSubscriptionWebhook,
+								onSubscriptionCanceled: syncPolarSubscriptionWebhook,
+								onSubscriptionUncanceled: syncPolarSubscriptionWebhook,
+								onSubscriptionRevoked: syncPolarSubscriptionWebhook,
+								onSubscriptionPastDue: syncPolarSubscriptionWebhook,
+								onSubscriptionCycled: syncPolarSubscriptionWebhook
+							})
+						]
+					})
+				]
+			: []),
 		admin({ adminUserIds: getAdminUserIds() }),
 		sveltekitCookies(getRequestEvent)
 	]

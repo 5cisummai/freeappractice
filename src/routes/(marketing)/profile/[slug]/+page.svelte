@@ -1,4 +1,5 @@
 <script lang="ts">
+	import SupporterBadge from '#lib/components/app/supporter-badge.svelte';
 	import { page } from '$app/state';
 	import { toast } from 'svelte-sonner';
 	import LinkIcon from '@tabler/icons-svelte/icons/link';
@@ -63,6 +64,7 @@
 						<h1 class="text-xl font-semibold tracking-tight wrap-anywhere sm:text-2xl">
 							{profile.displayName || '@' + profile.username}
 						</h1>
+						{#if profile.supporter}<SupporterBadge />{/if}
 					</div>
 					{#if profile.displayName}<p class="wrap-anywhere text-muted-foreground">
 							@{profile.username}

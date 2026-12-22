@@ -1,4 +1,5 @@
 <script lang="ts">
+	import SupporterBadge from '#lib/components/app/supporter-badge.svelte';
 	import { resolve } from '$app/paths';
 	import { refreshAll } from '$app/navigation';
 	import { enhance } from '$app/forms';
@@ -170,6 +171,7 @@
 					<p class="font-semibold">
 						{preview.avatar}
 						{preview.displayName ?? ''} @{preview.username || 'username'}
+						{#if preview.supporter}<SupporterBadge />{/if}
 					</p>
 					{#if preview.bio}<p class="whitespace-pre-line">{preview.bio}</p>{/if}
 					{#if preview.courses}<p>{preview.courses.join(' · ') || 'No courses yet'}</p>{/if}

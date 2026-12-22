@@ -7,6 +7,7 @@ export const profileFields = {
 	streak: 'Current study streak',
 	activity: 'Daily practice counts (last 90 days)',
 	badges: 'Question milestones',
+	supporter: 'Supporter badge (active Supporters only)',
 	memberSince: 'Member since'
 };
 export const usernameSchema = z

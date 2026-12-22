@@ -13,6 +13,8 @@ export const variables = defineEnvVars({
 		description:
 			'Origin of the Free AP Notes frontend (sister product). After successful sign-in/up on this app, browsers may be redirected to this origin (validated against it in the auth forms and trusted for Better Auth callbacks/CORS). Locally http://localhost:5174; in production, the Notes domain.'
 	},
+	OPENAI_API_KEY: { schema: optional },
+	DICKIE_VOICE_IDS: { schema: optional },
 	AI_GATEWAY_API_KEY: { schema: optional },
 	VERCEL_OIDC_TOKEN: { schema: optional },
 	POSTHOG_PERSONAL_API_KEY: { schema: optional },
@@ -42,6 +44,12 @@ export const variables = defineEnvVars({
 	BETTER_AUTH_URL: { schema: optional },
 	GOOGLE_CLIENT_ID: { schema: optional },
 	GOOGLE_CLIENT_SECRET: { schema: optional },
+	POLAR_ACCESS_TOKEN: { schema: optional },
+	POLAR_WEBHOOK_SECRET: { schema: optional },
+	POLAR_SERVER: {
+		schema: optional,
+		description: "Polar environment: 'sandbox' (default) or 'production'."
+	},
 	APP_BASE_URL: { schema: optional },
 	WEBSITE_URL: { schema: optional },
 	VERCEL_URL: { schema: optional },

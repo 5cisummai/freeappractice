@@ -1,8 +1,25 @@
 <script lang="ts">
 	import Lock from '@tabler/icons-svelte/icons/lock';
+	import { resolve } from '$app/paths';
+	import { toast } from 'svelte-sonner';
+	import { authClient } from '#lib/auth/client.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 
 	let { feature }: { feature: 'dickie' | 'plan' | 'lessons' | 'memory' } = $props();
+
+	let checkoutBusy = $state(false);
+
+	async function handleCheckout() {
+		if (checkoutBusy) return;
+		checkoutBusy = true;
+		try {
+			await authClient.checkout({ slug: 'super-monthly' });
+		} catch (error) {
+			toast.error(error instanceof Error ? error.message : 'Could not start checkout.');
+		} finally {
+			checkoutBusy = false;
+		}
+	}
 	const previews = {
 		dickie: {
 			image: '/illustrations/lightbulb.png',
@@ -89,6 +106,11 @@
 		<p class="mt-1 text-sm text-muted-foreground">
 			{previews[feature].description}
 		</p>
-		<Button class="mt-5" href="/app/practice">Practice for free</Button>
+		<div class="mt-5 flex flex-wrap items-center justify-center gap-2">
+			<Button type="button" disabled={checkoutBusy} onclick={() => void handleCheckout()}>
+				Upgrade
+			</Button>
+			<Button variant="outline" href={resolve('app/practice')}>Practice for free</Button>
+		</div>
 	</div>
 </div>

@@ -2,7 +2,7 @@
 export const PAST_DUE_GRACE_MS = 7 * 24 * 60 * 60 * 1000;
 
 /** Array order is tier rank, lowest first. */
-export const PLANS = ['free', 'super'] as const;
+export const PLANS = ['free', 'super', 'supporter'] as const;
 export type Plan = (typeof PLANS)[number];
 
 export type Feature = 'dickie' | 'studyPlans' | 'memory';
@@ -15,17 +15,24 @@ type PlanDefinition = {
 	limits: Record<Limit, number | null>;
 };
 
+export const PRICES = {
+	super: { monthly: 9, yearly: 79 },
+	supporter: { monthly: 12, yearly: 99 }
+} as const;
+
+const superBenefits = {
+	features: { dickie: true, studyPlans: true, memory: true },
+	limits: { monthlyCredits: 200 }
+} as const;
+
 export const PLAN_DEFINITIONS = {
 	free: {
 		label: 'Free',
 		features: { dickie: false, studyPlans: false, memory: false },
 		limits: { monthlyCredits: 0 }
 	},
-	super: {
-		label: 'Super',
-		features: { dickie: true, studyPlans: true, memory: true },
-		limits: { monthlyCredits: 200 }
-	}
+	super: { label: 'Super', ...superBenefits },
+	supporter: { label: 'Supporter', ...superBenefits }
 } as const satisfies Record<Plan, PlanDefinition>;
 
 /** Return whether a feature is available under the given plan. */

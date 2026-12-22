@@ -12,6 +12,7 @@
 	import HomeSectionDivider from '#lib/components/marketing/home-section-divider.svelte';
 	import UnlimitedSection from '#lib/components/marketing/unlimited-section.svelte';
 	import DickieSection from '#lib/components/marketing/dickie-section.svelte';
+	import PricingSection from '#lib/components/marketing/pricing-section.svelte';
 	import SubjectIconStack from '#lib/components/marketing/subject-icon-stack.svelte';
 	import PublicShell from '#lib/components/layout/public-shell.svelte';
 
@@ -60,7 +61,7 @@
 			id: 'what-is-dickie',
 			question: 'What is Dickie?',
 			answer:
-				'Dickie is your free study partner after you create an account and confirm you are 13 or older. It can help with study plans, personalized lessons, and remembering how you learn. AP practice and question tutoring stay free for everyone.'
+				'Dickie is the AI study partner included with Super after you create an account and confirm you are 13 or older. It can help with study plans, personalized lessons, and remembering how you learn. AP practice and question tutoring stay free for everyone.'
 		}
 	];
 	const homeFaqJsonLd = JSON.stringify({
@@ -376,6 +377,11 @@
 					<AspiringStudentsSection />
 				</div>
 			</div>
+
+			{#if data.assistantFeaturesEnabled}
+				<HomeSectionDivider />
+				<PricingSection />
+			{/if}
 
 			<div>
 				<HomeSectionDivider />

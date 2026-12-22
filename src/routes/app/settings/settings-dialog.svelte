@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { PRICES, PLAN_DEFINITIONS } from '#lib/billing/plans.js';
+	import SupporterBadge from '#lib/components/app/supporter-badge.svelte';
 	import ProfileSettings from './profile-settings.svelte';
 	import { resolve } from '$app/paths';
 	import { invalidateAuthenticatedShell } from '#lib/client/invalidate-data.js';
@@ -32,6 +34,7 @@
 	import UserIcon from '@tabler/icons-svelte/icons/user';
 	import AdjustmentsIcon from '@tabler/icons-svelte/icons/adjustments';
 	import InfoIcon from '@tabler/icons-svelte/icons/info-circle';
+	import CreditCardIcon from '@tabler/icons-svelte/icons/credit-card';
 
 	import HintCard from '#lib/components/onboarding/hint-card.svelte';
 	import { authClient } from '#lib/auth/client.js';
@@ -63,6 +66,13 @@
 			label: 'Account',
 			icon: UserIcon,
 			keywords: 'name email sign out delete'
+		},
+		{
+			id: 'plan',
+			group: 'Account',
+			label: 'Plan',
+			icon: CreditCardIcon,
+			keywords: 'plan billing upgrade super subscription polar'
 		},
 		{
 			id: 'profile',
@@ -152,6 +162,22 @@
 	let signOutPending = $state(false);
 	let teachingStyle = $state(untrack(() => data.profile.teachingStyle));
 	let dickieProfileBusy = $state(false);
+	let billingBusy = $state(false);
+
+	const billingPeriodLabel = $derived(
+		data.billing.periodEnd
+			? `${data.billing.cancelAtPeriodEnd ? 'Cancels on' : 'Renews on'} ${new Date(data.billing.periodEnd).toLocaleDateString()}`
+			: null
+	);
+	const showGrantOnlyMessage = $derived(
+		!data.billing.hasPolarSubscription && data.billing.accessReason === 'grant'
+	);
+	const showUpgradeButtons = $derived(
+		!data.billing.hasPolarSubscription &&
+			data.billing.accessReason !== 'grant' &&
+			(data.planLabel === 'Free' || data.billing.accessReason === null)
+	);
+	const showManageBilling = $derived(data.billing.hasPolarSubscription);
 
 	const TEACHING_STYLE_LABELS: Record<TutorTeachingStyle, string> = {
 		socratic: 'Ask questions first',
@@ -269,6 +295,30 @@
 			toast.error(error instanceof Error ? error.message : 'Could not update teaching style.');
 		} finally {
 			dickieProfileBusy = false;
+		}
+	}
+
+	async function handleCheckout(slug: `${keyof typeof PRICES}-${'monthly' | 'yearly'}`) {
+		if (billingBusy) return;
+		billingBusy = true;
+		try {
+			await authClient.checkout({ slug });
+		} catch (error) {
+			toast.error(error instanceof Error ? error.message : 'Could not start checkout.');
+		} finally {
+			billingBusy = false;
+		}
+	}
+
+	async function handleManageBilling() {
+		if (billingBusy) return;
+		billingBusy = true;
+		try {
+			await authClient.customer.portal();
+		} catch (error) {
+			toast.error(error instanceof Error ? error.message : 'Could not open billing portal.');
+		} finally {
+			billingBusy = false;
 		}
 	}
 
@@ -830,6 +880,71 @@
 									onclick={() => (deleteAccountOpen = true)}>Delete</Button
 								>
 							</SettingsItem>
+						</SettingsSection>
+					</SettingsSection>
+
+					<SettingsSection
+						level="page"
+						id="plan"
+						headingId="settings-plan"
+						title="Plan"
+						description="Your current plan and billing controls."
+						hidden={activeSection !== 'plan'}
+					>
+						<SettingsSection>
+							<SettingsItem
+								title="Current plan"
+								description={billingPeriodLabel ?? 'Your active plan on Free AP Practice.'}
+							>
+								{#if data.planLabel === 'Supporter'}
+									<SupporterBadge />
+								{:else}
+									<p class="text-sm font-medium text-foreground">{data.planLabel}</p>
+								{/if}
+							</SettingsItem>
+							{#if showGrantOnlyMessage}
+								<SettingsItem title="Access" description="Granted by Free AP Practice" />
+							{:else if showManageBilling}
+								<SettingsItem
+									title="Billing"
+									description="Update your payment method, view invoices, or cancel your subscription."
+								>
+									<Button
+										type="button"
+										variant="outline"
+										size="sm"
+										disabled={billingBusy}
+										onclick={() => {
+											void handleManageBilling();
+										}}
+									>
+										{billingBusy ? 'Opening...' : 'Manage billing'}
+									</Button>
+								</SettingsItem>
+							{:else if showUpgradeButtons}
+								{#each (['super', 'supporter'] as const) as plan (plan)}
+									<SettingsItem
+										title={PLAN_DEFINITIONS[plan].label}
+										description={plan === 'super'
+											? 'Get Dickie, personalized lessons, study plans and memory.'
+											: 'Get the same benefits as Super, plus a Supporter badge. Your extra support helps keep practice free.'}
+									>
+										<div class="flex flex-wrap justify-end gap-2">
+											{#each (['monthly', 'yearly'] as const) as period (period)}
+												<Button
+													type="button"
+													variant={period === 'monthly' ? 'outline' : 'default'}
+													size="sm"
+													disabled={billingBusy}
+													onclick={() => void handleCheckout(`${plan}-${period}`)}
+												>
+													${PRICES[plan][period]} {period}
+												</Button>
+											{/each}
+										</div>
+									</SettingsItem>
+								{/each}
+							{/if}
 						</SettingsSection>
 					</SettingsSection>
 
