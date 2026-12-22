@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { MediaQuery } from 'svelte/reactivity';
 	import SectionIntro from '#lib/components/marketing/section-intro.svelte';
 
 	const stories = [
@@ -62,6 +63,33 @@
 			avatarClass: 'bg-violet-200 text-violet-900 dark:bg-violet-900 dark:text-violet-100'
 		}
 	];
+
+	const PAGE_SIZE = 6;
+	const pages = Array.from({ length: Math.ceil(stories.length / PAGE_SIZE) }, (_, index) =>
+		stories.slice(index * PAGE_SIZE, (index + 1) * PAGE_SIZE)
+	);
+	// The first page is repeated at the end so the loop always slides forward.
+	const slides = pages.length > 1 ? [...pages, pages[0]] : pages;
+
+	const reducedMotion = new MediaQuery('(prefers-reduced-motion: reduce)');
+	let current = $state(0);
+	let animate = $state(true);
+	let paused = $state(false);
+
+	$effect(() => {
+		if (pages.length < 2 || paused || reducedMotion.current) return;
+		const interval = setInterval(() => {
+			animate = true;
+			current += 1;
+		}, 7000);
+		return () => clearInterval(interval);
+	});
+
+	function resetAfterLoop(event: TransitionEvent) {
+		if (event.target !== event.currentTarget || current < pages.length) return;
+		animate = false;
+		current = 0;
+	}
 </script>
 
 <section class="mx-auto w-full max-w-7xl space-y-6" aria-labelledby="aspiring-students-heading">
@@ -73,26 +101,50 @@
 		{/snippet}
 	</SectionIntro>
 
-	<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
-		{#each stories as story (story.name)}
-			<figure class="flex flex-col gap-5 rounded-2xl bg-muted/60 p-6 lg:p-8">
-				<h3 class="font-display text-xl font-semibold tracking-tight">{story.course}</h3>
-				<blockquote class="flex-1 leading-6 text-muted-foreground">
-					“{story.quote}”
-				</blockquote>
-				<figcaption class="flex items-center gap-3">
-					<span
-						aria-hidden="true"
-						class="grid size-11 shrink-0 place-items-center rounded-full text-sm font-semibold {story.avatarClass}"
-					>
-						{story.initials}
-					</span>
-					<div>
-						<p class="font-medium">{story.name}</p>
-						<p class="text-sm text-muted-foreground">{story.year} · AP score {story.score}</p>
-					</div>
-				</figcaption>
-			</figure>
-		{/each}
+	<div
+		class="overflow-hidden"
+		role="group"
+		aria-roledescription="carousel"
+		onmouseenter={() => (paused = true)}
+		onmouseleave={() => (paused = false)}
+		onfocusin={() => (paused = true)}
+		onfocusout={() => (paused = false)}
+	>
+		<div
+			class="flex items-start {animate ? 'transition-transform duration-1000 ease-in-out' : ''}"
+			style:transform="translateX(-{current * 100}%)"
+			ontransitionend={resetAfterLoop}
+		>
+			{#each slides as page, index (index)}
+				<div
+					class="grid w-full shrink-0 gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6"
+					inert={index !== current}
+					aria-hidden={index !== current}
+				>
+					{#each page as story (story.name)}
+						<figure class="flex flex-col gap-5 rounded-2xl bg-muted/60 p-6 lg:p-8">
+							<h3 class="font-display text-xl font-semibold tracking-tight">{story.course}</h3>
+							<blockquote class="flex-1 leading-6 text-muted-foreground">
+								“{story.quote}”
+							</blockquote>
+							<figcaption class="flex items-center gap-3">
+								<span
+									aria-hidden="true"
+									class="grid size-11 shrink-0 place-items-center rounded-full text-sm font-semibold {story.avatarClass}"
+								>
+									{story.initials}
+								</span>
+								<div>
+									<p class="font-medium">{story.name}</p>
+									<p class="text-sm text-muted-foreground">
+										{story.year} · AP score {story.score}
+									</p>
+								</div>
+							</figcaption>
+						</figure>
+					{/each}
+				</div>
+			{/each}
+		</div>
 	</div>
 </section>

@@ -1,51 +1,50 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
-	import ArrowLeftIcon from '@tabler/icons-svelte/icons/arrow-left';
 	import ArrowRightIcon from '@tabler/icons-svelte/icons/arrow-right';
-	import CompassIcon from '@tabler/icons-svelte/icons/compass-filled';
-	import HomeIcon from '@tabler/icons-svelte/icons/home-filled';
-	import RefreshCwIcon from '@tabler/icons-svelte/icons/refresh';
+	import RefreshIcon from '@tabler/icons-svelte/icons/refresh';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import Topbar from '#lib/components/layout/topbar.svelte';
 
-	let status = $derived(typeof page.status === 'number' ? page.status : 500);
-	let isUnauthorized = $derived(status === 401);
-	let isForbidden = $derived(status === 403);
-	let isNotFound = $derived(status === 404);
-	let isServerError = $derived(status >= 500);
-
-	let title = $derived(
-		isUnauthorized
-			? 'Let’s get you signed in'
-			: isForbidden
-				? 'This page is off limits'
-				: isNotFound
-					? 'This page took a wrong turn'
-					: isServerError
-						? 'We hit a snag'
-						: 'We couldn’t load that page'
-	);
-
-	let description = $derived(
-		isUnauthorized
-			? 'This page is for signed-in students. Sign in to continue, or head back to practice.'
-			: isForbidden
-				? 'You don’t have permission to view this page. If you think that’s a mistake, try a different account.'
-				: isNotFound
-					? 'We couldn’t find the page you’re looking for. It may have moved, or the link may be out of date.'
-					: isServerError
-						? 'Something went wrong on our end. Your work is safe. Try again in a moment, or head back to practice.'
-						: 'Something about that request didn’t work. Try again, or head back to practice.'
-	);
-
-	function retry() {
-		window.location.reload();
-	}
+	let status = $derived(page.status);
+	let message = $derived.by(() => {
+		switch (status) {
+			case 401:
+				return {
+					title: 'Sign in to continue',
+					description: 'Sign in to your Free AP Practice account to open this page.'
+				};
+			case 403:
+				return {
+					title: 'You don’t have access',
+					description: 'Your account doesn’t have permission to view this page.'
+				};
+			case 404:
+				return {
+					title: 'Page not found',
+					description: 'We couldn’t find this page. It may have moved, or the link may be out of date.'
+				};
+			case 503:
+				return {
+					title: 'Temporarily unavailable',
+					description: 'We can’t load this page right now. Please try again in a few minutes.'
+				};
+			default:
+				return status >= 500
+					? {
+							title: 'Something went wrong',
+							description: 'We had trouble loading this page on our end. Please try again in a moment.'
+						}
+					: {
+							title: 'We couldn’t open this page',
+							description: 'Check the link or browse subjects to get back to practice.'
+						};
+		}
+	});
 </script>
 
 <svelte:head>
-	<title>{title} | Free AP Practice</title>
+	<title>{message.title} | Free AP Practice</title>
 	<meta name="robots" content="noindex, nofollow" />
 </svelte:head>
 
@@ -53,65 +52,83 @@
 
 <main
 	id="main-content"
-	class="relative isolate flex min-h-[calc(100svh_-_3.5rem)] items-center overflow-hidden bg-background px-5 py-12 text-center sm:px-8"
+	class="flex min-h-[calc(100svh-3.5rem)] flex-col items-center justify-center bg-background px-5 pt-8 pb-20 text-center text-foreground"
 >
-	<div class="pointer-events-none absolute inset-0 -z-10 overflow-hidden" aria-hidden="true">
-		<div
-			class="absolute bottom-0 left-1/2 h-96 w-[min(80vw,48rem)] -translate-x-1/2 rounded-full bg-primary/8 blur-3xl"
-		></div>
-	</div>
-
-	<button
-		type="button"
-		onclick={() => history.back()}
-		class="absolute top-5 left-5 inline-flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none sm:top-8 sm:left-8"
-	>
-		<ArrowLeftIcon class="size-4" aria-hidden="true" /> Back
-	</button>
-
-	<div class="mx-auto flex w-full max-w-xl flex-col items-center">
-		<h1
-			class="max-w-xl font-display text-4xl leading-[1.05] tracking-[-0.04em] text-foreground sm:text-5xl lg:text-6xl"
+	{#if status === 404}
+		<svg
+			aria-hidden="true"
+			viewBox="0 0 300 160"
+			class="mb-5 w-60 max-w-full sm:w-72"
+			fill="none"
+			stroke-linecap="round"
+			stroke-linejoin="round"
 		>
-			{title}
-		</h1>
-
-		<p class="mt-5 max-w-md text-base leading-7 text-muted-foreground sm:text-lg">{description}</p>
-
-		<div class="mt-8 flex flex-col gap-3 sm:flex-row">
-			{#if isUnauthorized}
-				<Button href={resolve('login')} size="lg" class="min-w-36">
-					Sign in
-					<ArrowRightIcon class="size-4" aria-hidden="true" />
-				</Button>
-			{:else if isServerError}
-				<Button type="button" size="lg" class="min-w-36" onclick={retry}>
-					<RefreshCwIcon class="size-4" aria-hidden="true" /> Try again
-				</Button>
-			{:else if isForbidden}
-				<Button href={resolve('app')} size="lg" class="min-w-36">
-					Go to dashboard
-					<ArrowRightIcon class="size-4" aria-hidden="true" />
-				</Button>
+			<path
+				d="M16 107c32 32 96 28 100-10 3-32-44-23-30 7 13 29 57 25 98-20"
+				class="stroke-primary/70"
+				stroke-width="2"
+				stroke-dasharray="5 7"
+			/>
+			<g class="stroke-muted-foreground" stroke-width="1.6">
+				<path d="M146 51 268 17 214 108 195 77Z" class="fill-muted" />
+				<path d="m195 77-10 21 2-31 81-50Z" class="fill-primary/20" />
+				<path d="m185 98 18-8-8-13Z" class="fill-primary/40" />
+				<path d="M146 51 268 17 187 67Z" class="fill-background" />
+				<path d="m195 77 73-60-54 91Z" class="fill-background" />
+				<path d="m220 88 23-37m-26 34 12-19" class="stroke-muted-foreground/25" />
+			</g>
+			<path
+				d="M126 30v12m-6-6h12m126 62v16m-8-8h16M54 68v8m-4-4h8"
+				class="stroke-primary/60"
+				stroke-width="2"
+			/>
+		</svg>
+	{:else}
+		<div aria-hidden="true" class="-my-4 size-56 sm:size-64">
+			{#if status === 401 || status === 403}
+				<img src="/illustrations/notebook.png" alt="" class="size-full dark:invert" />
 			{:else}
-				<Button href={resolve('subjects')} size="lg" class="min-w-36">
-					<CompassIcon class="size-4" aria-hidden="true" />
-					Browse subjects
-				</Button>
+				<img
+					src={status === 503 ? '/illustrations/books.png' : '/illustrations/lightbulb.png'}
+					alt=""
+					class="size-full dark:invert"
+				/>
 			{/if}
-			<Button href={resolve('/')} variant="outline" size="lg" class="min-w-36">
-				<HomeIcon class="size-4" aria-hidden="true" /> Go home
-			</Button>
 		</div>
+	{/if}
 
-		{#if isServerError}
-			<p class="mt-7 max-w-sm text-sm leading-6 text-muted-foreground">
-				Still stuck? <a
-					href="mailto:support@freeappractice.org"
-					class="font-medium text-foreground underline underline-offset-4 hover:text-primary"
-					>Let us know</a
-				>.
-			</p>
+	<h1 class="font-display text-3xl font-medium tracking-tight text-balance sm:text-4xl">
+		{message.title}
+	</h1>
+	<p class="mt-3 max-w-sm leading-6 text-pretty text-muted-foreground">{message.description}</p>
+
+	<div class="mt-7 flex flex-wrap items-center justify-center gap-2">
+		{#if status >= 500}
+			<Button type="button" size="lg" onclick={() => window.location.reload()}>
+				<RefreshIcon aria-hidden="true" /> Try again
+			</Button>
+		{:else if status === 401}
+			<Button href={resolve('login')} size="lg">
+				Sign in <ArrowRightIcon aria-hidden="true" />
+			</Button>
+		{:else if status === 403}
+			<Button href={resolve('app')} size="lg">
+				Go to dashboard <ArrowRightIcon aria-hidden="true" />
+			</Button>
+		{:else}
+			<Button href={resolve('subjects')} size="lg">
+				Browse subjects <ArrowRightIcon aria-hidden="true" />
+			</Button>
 		{/if}
+		<Button href={resolve('/')} variant="ghost" size="lg">Go home</Button>
 	</div>
+
+	{#if status >= 500}
+		<p class="mt-6 text-sm text-muted-foreground">
+			Still stuck?
+			<a href="mailto:support@freeappractice.org" class="underline underline-offset-4 hover:text-primary">
+				Contact support
+			</a>
+		</p>
+	{/if}
 </main>

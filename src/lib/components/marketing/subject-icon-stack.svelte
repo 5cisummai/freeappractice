@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import ExternalLinkIcon from '@tabler/icons-svelte/icons/external-link';
 	import { Popover } from 'bits-ui';
 	import { onDestroy } from 'svelte';
 	import { getSubjectsBrowsePracticePages } from '#lib/catalog/practice-pages.js';
@@ -85,6 +86,8 @@
 					<li>
 						<a
 							href={resolve(`practice/${subject.slug}`)}
+							target="_blank"
+							rel="noopener"
 							class="flex items-center gap-2.5 rounded-md px-2 py-1.5 hover:bg-muted focus-visible:bg-muted focus-visible:outline-hidden"
 						>
 							<span
@@ -93,7 +96,9 @@
 							>
 								<CourseIcon class="size-3.5" />
 							</span>
-							{subject.course}
+							<span class="flex-1">{subject.course}</span>
+							<ExternalLinkIcon aria-hidden="true" class="size-4 shrink-0 text-muted-foreground" />
+							<span class="sr-only">(opens in a new tab)</span>
 						</a>
 					</li>
 				{/each}
