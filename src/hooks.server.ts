@@ -11,7 +11,8 @@ import { createHandle } from 'flags/sveltekit';
 import {
 	stimulusQuestionsEnabled,
 	frqPracticeEnabled,
-	fullLengthExamsEnabled
+	fullLengthExamsEnabled,
+	superFreeBetaEnabled
 } from '#lib/flags.js';
 import { isIgnoredSentryError } from '#lib/sentry-ignore.js';
 import { isAccountSurface, isAgeGateExempt } from '#lib/auth/account-surface.server.js';
@@ -265,7 +266,8 @@ export const handle = sequence(
 					flags: {
 						frqPracticeEnabled,
 						fullLengthExamsEnabled,
-						stimulusQuestionsEnabled
+						stimulusQuestionsEnabled,
+						superFreeBetaEnabled
 					}
 				}) as Handle
 			]
