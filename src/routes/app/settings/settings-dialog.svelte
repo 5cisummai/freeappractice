@@ -921,7 +921,9 @@
 										{billingBusy ? 'Opening...' : 'Manage billing'}
 									</Button>
 								</SettingsItem>
-							{:else if showUpgradeButtons}
+							{:else if showUpgradeButtons && data.superOffer === 'free_beta'}
+								<SettingsItem title="Free Super beta" description="Claiming opens soon." />
+							{:else if showUpgradeButtons && data.superOffer === 'checkout'}
 								{#each (['super'] as const) as plan (plan)}
 									<SettingsItem
 										title={PLAN_DEFINITIONS[plan].label}

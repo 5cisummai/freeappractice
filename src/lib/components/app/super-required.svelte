@@ -1,12 +1,14 @@
 <script lang="ts">
 	import Lock from '@tabler/icons-svelte/icons/lock';
 	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
 	import { toast } from 'svelte-sonner';
 	import { authClient } from '#lib/auth/client.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 
 	let { feature }: { feature: 'dickie' | 'plan' | 'lessons' | 'memory' } = $props();
 
+	const superOffer = $derived(page.data.superOffer);
 	let checkoutBusy = $state(false);
 
 	async function handleCheckout() {
@@ -107,9 +109,13 @@
 			{previews[feature].description}
 		</p>
 		<div class="mt-5 flex flex-wrap items-center justify-center gap-2">
-			<Button type="button" disabled={checkoutBusy} onclick={() => void handleCheckout()}>
-				Upgrade
-			</Button>
+			{#if superOffer === 'checkout'}
+				<Button type="button" disabled={checkoutBusy} onclick={() => void handleCheckout()}>
+					Upgrade
+				</Button>
+			{:else if superOffer === 'free_beta'}
+				<Button type="button" disabled>Free beta coming soon</Button>
+			{/if}
 			<Button variant="outline" href={resolve('app/practice')}>Practice for free</Button>
 		</div>
 	</div>

@@ -77,7 +77,7 @@ const authBaseUrl = BETTER_AUTH_URL;
 const polarAccessToken = POLAR_ACCESS_TOKEN?.trim() || undefined;
 const polarWebhookSecret = POLAR_WEBHOOK_SECRET?.trim() || undefined;
 const polarEnvironment = POLAR_SERVER?.trim() === 'production' ? 'production' : 'sandbox';
-const polarConfigured = Boolean(polarAccessToken && polarWebhookSecret);
+export const polarConfigured = Boolean(polarAccessToken && polarWebhookSecret);
 
 const polarApiClient =
 	!building && polarConfigured && polarAccessToken

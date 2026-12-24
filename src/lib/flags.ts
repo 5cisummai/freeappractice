@@ -98,3 +98,21 @@ export async function isStimulusQuestionsEnabled(): Promise<boolean> {
 		return false;
 	}
 }
+
+/**
+ * Free Super beta. Claiming is not available yet; while on, Polar checkout is hidden.
+ * Managed in the Vercel Flags dashboard (`super-free-beta`).
+ */
+export const superFreeBetaEnabled = vercelFlag(
+	'super-free-beta',
+	'Replace Super checkout with the free Super beta offer',
+	false
+);
+
+export async function isSuperFreeBetaEnabled(): Promise<boolean> {
+	try {
+		return Boolean(await superFreeBetaEnabled());
+	} catch {
+		return false;
+	}
+}

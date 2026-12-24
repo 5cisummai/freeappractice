@@ -17,6 +17,8 @@ import { getAssistantFeaturesEnabledForRequest } from '#lib/users/assistant-pref
 import { getCreditUsage } from '#lib/agent/usage/credits.server.js';
 import { PLAN_DEFINITIONS, planLimit } from '#lib/billing/plans.js';
 import { getPolarBillingSummary } from '#lib/billing/polar.server.js';
+import { polarConfigured } from '#lib/auth/server.js';
+import { isSuperFreeBetaEnabled } from '#lib/flags.js';
 
 export const load: LayoutServerLoad = async ({ cookies, depends, locals, url }) => {
 	depends(APP_LAYOUT_DEPENDENCY);
@@ -42,13 +44,22 @@ export const load: LayoutServerLoad = async ({ cookies, depends, locals, url }) 
 	}
 
 	const userId = locals.userId!;
-	const assistantFeaturesEnabled = await getAssistantFeaturesEnabledForRequest(locals, userId);
+	const [assistantFeaturesEnabled, superFreeBeta] = await Promise.all([
+		getAssistantFeaturesEnabledForRequest(locals, userId),
+		isSuperFreeBetaEnabled()
+	]);
+	const superOffer: 'checkout' | 'free_beta' | null = superFreeBeta
+		? 'free_beta'
+		: polarConfigured
+			? 'checkout'
+			: null;
 
 	return {
 		settings: url.searchParams.has('settings') ? await loadSettings() : null,
 		user: locals.user!,
 		isAdmin: isAdminUser(locals.user),
-		assistantFeaturesEnabled
+		assistantFeaturesEnabled,
+		superOffer
 	};
 
 	async function loadSettings() {
@@ -65,6 +76,7 @@ export const load: LayoutServerLoad = async ({ cookies, depends, locals, url }) 
 			features,
 			planLabel: PLAN_DEFINITIONS[access.plan].label,
 			billing,
+			superOffer,
 			credits:
 				planLimit(access.plan, 'monthlyCredits') !== 0
 					? await getCreditUsage(userId, access.plan)
