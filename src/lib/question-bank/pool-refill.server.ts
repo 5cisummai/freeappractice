@@ -711,6 +711,8 @@ export async function processRefillJob(
 		});
 		await releaseLeaseFailure(lease, error, env);
 		return finish({ generated, skippedDuplicates, budgetUsed, failed: true, budgetHit: false });
+	} finally {
+		if (initialReservedSlots) await releaseDailyGenerationBudget(initialReservedSlots);
 	}
 }
 
@@ -734,7 +736,12 @@ async function loadServingCountsForJobs(jobs: PoolRefillStateRow[]): Promise<Map
 }
 
 async function releaseLeasesGenerated(
-	jobs: Array<{ doc: PoolRefillStateRow; observedCount: number; generatedDelta: number }>
+	jobs: Array<{
+		doc: PoolRefillStateRow;
+		observedCount: number;
+		generatedDelta: number;
+		keepLease?: boolean;
+	}>
 ): Promise<void> {
 	if (!jobs.length) return;
 	const now = new Date();
@@ -742,19 +749,31 @@ async function releaseLeasesGenerated(
 		UPDATE ${poolRefillStates} AS target
 		SET
 			status = CASE
+				WHEN incoming."keepLease" THEN 'running'
 				WHEN incoming."observedCount" >= target.target THEN 'idle'
 				ELSE 'pending'
 			END,
 			observed_count = incoming."observedCount",
-			lease_owner = NULL,
-			lease_expires_at = NULL,
-			last_error = NULL,
+			lease_owner = CASE
+				WHEN incoming."keepLease" THEN target.lease_owner
+				ELSE NULL
+			END,
+			lease_expires_at = CASE
+				WHEN incoming."keepLease" THEN target.lease_expires_at
+				ELSE NULL
+			END,
+			last_error = CASE
+				WHEN incoming."keepLease" THEN target.last_error
+				ELSE NULL
+			END,
 			last_success_at = ${now},
 			next_attempt_at = CASE
+				WHEN incoming."keepLease" THEN target.next_attempt_at
 				WHEN incoming."observedCount" >= target.target THEN NULL
 				ELSE ${now}::timestamptz
 			END,
 			requested_at = CASE
+				WHEN incoming."keepLease" THEN target.requested_at
 				WHEN incoming."observedCount" >= target.target THEN incoming."requestedAt"
 				ELSE ${now}::timestamptz
 			END,
@@ -763,19 +782,21 @@ async function releaseLeasesGenerated(
 		FROM (
 			SELECT *
 			FROM jsonb_to_recordset(${JSON.stringify(
-				jobs.map(({ doc, observedCount, generatedDelta }) => ({
+				jobs.map(({ doc, observedCount, generatedDelta, keepLease = false }) => ({
 					id: doc.id,
 					leaseOwner: doc.leaseOwner,
 					observedCount,
 					generatedDelta,
-					requestedAt: doc.requestedAt.toISOString()
+					requestedAt: doc.requestedAt.toISOString(),
+					keepLease
 				}))
 			)}::jsonb) AS row(
 				"id" text,
 				"leaseOwner" text,
 				"observedCount" integer,
 				"generatedDelta" integer,
-				"requestedAt" timestamptz
+				"requestedAt" timestamptz,
+				"keepLease" boolean
 			)
 		) AS incoming
 		WHERE target.id = incoming.id
@@ -910,8 +931,17 @@ export async function runQuestionPoolRefillWorker(
 		}
 		if (atTarget.length) await releaseLeasesGenerated(atTarget);
 
-		const generatedDeltaById = new Map<string, number>();
 		while (due.length && budgetRemaining > 0 && Date.now() < deadlineMs) {
+			const remainingMs = deadlineMs - Date.now();
+			if (
+				due.some(
+					({ job }) =>
+						remainingMs < getPoolKindAdapter(job.questionType).minimumGenerationHeadroomMs
+				)
+			) {
+				stoppedReason = 'time_budget';
+				break;
+			}
 			const prepared = await prepareDueRefillJobs(due, env, budgetRemaining);
 			if (!prepared.length) {
 				due = [];
@@ -941,11 +971,10 @@ export async function runQuestionPoolRefillWorker(
 				})
 			);
 
-			const succeeded: PoolRefillStateRow[] = [];
+			const succeeded: Array<{ lease: PoolRefillStateRow; generated: number }> = [];
 			for (const [index, result] of results.entries()) {
 				const preparedJob = prepared[index];
 				if (!preparedJob) continue;
-				const job = preparedJob.job;
 				if (result.status === 'rejected') {
 					failed += 1;
 					logger.error('[pool-refill] parallel job failed outside worker boundary', {
@@ -959,11 +988,7 @@ export async function runQuestionPoolRefillWorker(
 					if (result.value.failed) failed += 1;
 					continue;
 				}
-				succeeded.push(result.value.lease);
-				generatedDeltaById.set(
-					job.id,
-					(generatedDeltaById.get(job.id) ?? 0) + result.value.generated
-				);
+				succeeded.push({ lease: result.value.lease, generated: result.value.generated });
 			}
 
 			if (!succeeded.length) {
@@ -971,27 +996,26 @@ export async function runQuestionPoolRefillWorker(
 				break;
 			}
 
-			const latestCounts = await loadServingCountsForJobs(succeeded);
-			const finished: Array<{
+			const latestCounts = await loadServingCountsForJobs(succeeded.map(({ lease }) => lease));
+			const waveUpdates: Array<{
 				doc: PoolRefillStateRow;
 				observedCount: number;
 				generatedDelta: number;
+				keepLease: boolean;
 			}> = [];
 			const stillDue: Array<{ job: PoolRefillStateRow; observedCount: number }> = [];
-			for (const job of succeeded) {
+			for (const { lease: job, generated: waveGenerated } of succeeded) {
 				const observedCount = latestCounts.get(jobServingKey(job)) ?? 0;
-				if (observedCount >= job.target) {
-					finished.push({
-						doc: job,
-						observedCount,
-						generatedDelta: generatedDeltaById.get(job.id) ?? 0
-					});
-					generatedDeltaById.delete(job.id);
-				} else {
-					stillDue.push({ job, observedCount });
-				}
+				const done = observedCount >= job.target;
+				waveUpdates.push({
+					doc: job,
+					observedCount,
+					generatedDelta: waveGenerated,
+					keepLease: !done
+				});
+				if (!done) stillDue.push({ job, observedCount });
 			}
-			if (finished.length) await releaseLeasesGenerated(finished);
+			await releaseLeasesGenerated(waveUpdates);
 			due = stillDue;
 
 			budgetRemaining = await getDailyBudgetRemaining(env);
@@ -1001,14 +1025,16 @@ export async function runQuestionPoolRefillWorker(
 		}
 
 		if (due.length) {
+			// Wave deltas were already persisted under the lease; only free the lease.
 			await releaseLeasesGenerated(
 				due.map(({ job, observedCount }) => ({
 					doc: job,
 					observedCount,
-					generatedDelta: generatedDeltaById.get(job.id) ?? 0
+					generatedDelta: 0
 				}))
 			);
 		}
+		if (stoppedReason === 'time_budget') break;
 	}
 
 	if (budgetRemaining <= 0) stoppedReason = 'daily_budget';

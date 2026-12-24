@@ -4,6 +4,9 @@ import { mcp } from '@better-auth/mcp';
 import { jwt } from 'better-auth/plugins/jwt';
 import { MCP_PROGRESS_SCOPE, mcpResource } from './mcp-config.server';
 import { betterAuth } from 'better-auth/minimal';
+import { authBeforeHooks } from './before-hooks.server';
+import { denyOAuthClientManagement } from './oauth-client-privileges.server';
+import { deletePolarCustomerForAccount } from './polar-customer.server';
 import { drizzleAdapter } from '@better-auth/drizzle-adapter';
 import { oneTap } from 'better-auth/plugins';
 import { admin } from 'better-auth/plugins/admin';
@@ -91,6 +94,7 @@ async function syncPolarSubscriptionWebhook(payload: { data: PolarSubscriptionIn
 
 export const auth = betterAuth({
 	appName: 'Free AP Practice',
+	hooks: { before: authBeforeHooks },
 	...(authSecret ? { secret: authSecret } : {}),
 	...(authBaseUrl ? { baseURL: authBaseUrl } : {}),
 	database: drizzleAdapter(db, {
@@ -168,6 +172,11 @@ export const auth = betterAuth({
 			enabled: true,
 			beforeDelete: async (user) => {
 				await prepareAccountDeletion(user.id);
+				// Polar plugin only deletes when createCustomerOnSignUp is true, and swallows
+				// failures. Delete here so a Polar outage aborts account removal.
+				if (polarApiClient) {
+					await deletePolarCustomerForAccount(polarApiClient, user.id);
+				}
 			},
 			sendDeleteAccountVerification: async ({ user, url }, request) => {
 				await sendDeleteAccountEmail(
@@ -188,7 +197,7 @@ export const auth = betterAuth({
 		accountLinking: {
 			enabled: true,
 			trustedProviders: ['google'],
-			requireLocalEmailVerified: false
+			requireLocalEmailVerified: true
 		}
 	},
 	session: {
@@ -281,7 +290,9 @@ export const auth = betterAuth({
 						resource: mcpResource,
 						scopes: [MCP_PROGRESS_SCOPE, 'offline_access'],
 						grantTypes: ['authorization_code', 'refresh_token'],
-						refreshTokenReuseInterval: 0
+						refreshTokenReuseInterval: 0,
+						// Default allows any signed-in user to register OAuth clients.
+						clientPrivileges: denyOAuthClientManagement
 					}),
 					cimd({
 						fetchClientMetadataResource,
@@ -302,7 +313,8 @@ export const auth = betterAuth({
 			? [
 					polar({
 						client: polarApiClient,
-						createCustomerOnSignUp: true,
+						// Checkout creates the customer lazily; avoid Polar at free signup / age gate.
+						createCustomerOnSignUp: false,
 						use: [
 							checkout({
 								products: resolvePolarCheckoutProducts,

@@ -2,6 +2,8 @@ import { matchesPublicMarketingPath } from '#lib/routes/public-marketing.js';
 import { isEmailDeliveryId } from '#lib/auth/email-delivery.js';
 
 const RESEND_WEBHOOK_PATH = '/api/webhooks/resend';
+/** Exact Better Auth Polar webhook endpoint (`@polar-sh/better-auth` → `/polar/webhooks`). */
+const POLAR_WEBHOOK_PATH = '/api/auth/polar/webhooks';
 const EMAIL_DELIVERY_STATUS_PREFIX = '/api/email-delivery/';
 
 /** Hot anonymous MCQ pool fetches — skip session lookup and global Redis rate limiting. */
@@ -12,6 +14,14 @@ export function isAnonymousMcqFetch(method: string, pathname: string): boolean {
 /** Resend cannot provide an app session, and webhook retries must not be rate limited. */
 export function isResendWebhook(method: string, pathname: string): boolean {
 	return method === 'POST' && pathname === RESEND_WEBHOOK_PATH;
+}
+
+/**
+ * Polar cannot provide an app session; retries must not hit the anonymous API throttle.
+ * Signature verification remains in the Polar Better Auth webhook handler.
+ */
+export function isPolarWebhook(method: string, pathname: string): boolean {
+	return method === 'POST' && pathname === POLAR_WEBHOOK_PATH;
 }
 
 export function isEmailDeliveryStatus(method: string, pathname: string): boolean {
@@ -26,6 +36,7 @@ export function shouldSkipSessionLookup(method: string, pathname: string): boole
 	if (
 		isAnonymousMcqFetch(method, pathname) ||
 		isResendWebhook(method, pathname) ||
+		isPolarWebhook(method, pathname) ||
 		isEmailDeliveryStatus(method, pathname)
 	)
 		return true;
@@ -33,5 +44,9 @@ export function shouldSkipSessionLookup(method: string, pathname: string): boole
 }
 
 export function shouldSkipGlobalApiRateLimit(method: string, pathname: string): boolean {
-	return isAnonymousMcqFetch(method, pathname) || isResendWebhook(method, pathname);
+	return (
+		isAnonymousMcqFetch(method, pathname) ||
+		isResendWebhook(method, pathname) ||
+		isPolarWebhook(method, pathname)
+	);
 }

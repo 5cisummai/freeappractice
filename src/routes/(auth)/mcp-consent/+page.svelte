@@ -20,7 +20,7 @@
 				window.location.assign(result.data.url);
 				return;
 			}
-			message = 'Could not complete account linking. Start again from ChatGPT.';
+			message = 'Could not complete account linking. Start again from your AI client.';
 		} catch {
 			message = 'Could not reach Free AP Practice. Try again.';
 		} finally {
@@ -30,19 +30,19 @@
 </script>
 
 <svelte:head>
-	<title>Connect ChatGPT | Free AP Practice</title>
+	<title>Connect {data.clientName} | Free AP Practice</title>
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
 <section class="mx-auto w-full max-w-md space-y-5 p-6">
-	<h1 class="text-2xl font-semibold">Connect ChatGPT to Free AP Practice</h1>
+	<h1 class="text-2xl font-semibold">Connect {data.clientName} to Free AP Practice</h1>
 	<p class="text-muted-foreground">Signed in as {data.email}</p>
-	<p>ChatGPT can read your multiple-choice practice totals by course and unit.</p>
+	<p>{data.clientName} can read your multiple-choice practice totals by course and unit.</p>
 	{#if data.persistent}
 		<p class="text-muted-foreground">This connection can stay active when you close this page.</p>
 	{/if}
 	{#if !data.eligible}
-		<p>Verify your email and finish onboarding before connecting. Then restart from ChatGPT.</p>
+		<p>Verify your email and finish onboarding before connecting. Then restart from your AI client.</p>
 		<Button href={resolve('/app')}>Open Free AP Practice</Button>
 	{/if}
 	<div class="flex gap-2">

@@ -126,6 +126,52 @@ it('proposes lessons without persisting until approval', async () => {
 	}));
 });
 
+it('normalizes diagram SVG before proposing a lesson', async () => {
+	const dickie = dickieTools('u', profile);
+	const run = dickie.tools.proposeLesson.execute!;
+	const validSvg =
+		'<svg xmlns="http://www.w3.org/2000/svg" width="100" height="80" viewBox="0 0 100 80"><rect x="10" y="10" width="40" height="30" fill="none" stroke="black"/></svg>';
+	const withDiagram = {
+		...sampleLesson,
+		blocks: [
+			{
+				id: 'd1',
+				type: 'diagram' as const,
+				svg: validSvg,
+				alt: 'A rectangle',
+				widget: 'custom_graph'
+			},
+			sampleLesson.blocks[1]!,
+			sampleLesson.blocks[2]!
+		]
+	};
+
+	const bad = await run(
+		{
+			...withDiagram,
+			blocks: [
+				{
+					id: 'd1',
+					type: 'diagram' as const,
+					svg: '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>',
+					alt: 'bad'
+				},
+				sampleLesson.blocks[1]!,
+				sampleLesson.blocks[2]!
+			]
+		},
+		options
+	);
+	expect(bad).toHaveProperty('error');
+	expect(dickie.proposal).toBeUndefined();
+
+	await run(withDiagram, options);
+	const diagram = dickie.proposal?.kind === 'lesson' ? dickie.proposal.lesson.blocks[0] : null;
+	expect(diagram).toMatchObject({ type: 'diagram', alt: 'A rectangle' });
+	expect(diagram).not.toHaveProperty('widget');
+	expect((diagram as { svg: string }).svg).toContain('<svg');
+});
+
 it('offers only one inline question per reply', async () => {
 	const ask = dickieTools('u', profile).tools.askStudent.execute!;
 	const question = { prompt: 'Which topic?', options: ['Limits', 'Derivatives'] };

@@ -61,7 +61,8 @@ function postProcessResponse(
 
 	if (
 		event.url.pathname === '/mcp-consent' ||
-		(event.url.pathname === '/login' && event.url.searchParams.has('sig'))
+		// Prerender has no query string; reading searchParams throws during `building`.
+		(!building && event.url.pathname === '/login' && event.url.searchParams.has('sig'))
 	) {
 		response.headers.set('Referrer-Policy', 'no-referrer');
 		response.headers.set('Cache-Control', 'no-store');

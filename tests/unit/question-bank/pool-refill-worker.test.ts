@@ -154,20 +154,30 @@ function executeQueries() {
 	return mocks.db.execute.mock.calls.map(([query]) => new PgDialect().sqlToQuery(query));
 }
 
+type GeneratedReleaseRow = {
+	id: string;
+	leaseOwner: string;
+	observedCount: number;
+	generatedDelta: number;
+	keepLease?: boolean;
+};
+
+function generatedReleaseQueries() {
+	return executeQueries()
+		.filter((query) => query.sql.includes('"generatedDelta"') && query.sql.includes('"leaseOwner"'))
+		.map((query) => {
+			const payload = query.params.find(
+				(param) => typeof param === 'string' && param.includes('generatedDelta')
+			);
+			return {
+				sql: query.sql,
+				rows: JSON.parse(typeof payload === 'string' ? payload : '[]') as GeneratedReleaseRow[]
+			};
+		});
+}
+
 function generatedReleaseRows() {
-	const releaseQuery = executeQueries().find((query) => query.sql.includes('"generatedDelta"'));
-	const payload = releaseQuery?.params.find(
-		(param) => typeof param === 'string' && param.includes('generatedDelta')
-	);
-	return {
-		sql: releaseQuery?.sql,
-		rows: JSON.parse(typeof payload === 'string' ? payload : '[]') as Array<{
-			id: string;
-			leaseOwner: string;
-			observedCount: number;
-			generatedDelta: number;
-		}>
-	};
+	return generatedReleaseQueries()[0] ?? { sql: undefined, rows: [] as GeneratedReleaseRow[] };
 }
 
 function asRunningLease(candidate: PoolRefillState): PoolRefillState {
@@ -251,6 +261,27 @@ describe('question pool refill worker concurrency', () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
 		vi.mocked(isValidPoolBucket).mockImplementation(() => true);
+		vi.mocked(countActivePoolRowsForServingByBucket).mockImplementation(async () => {
+			const counts = new Map<string, number>();
+			for (const key of mocks.state.completedBuckets) counts.set(key, 1);
+			return counts;
+		});
+		vi.mocked(estimatePoolGenerationSlotsForJobs).mockImplementation(
+			async (jobs: Array<{ id: string }>) => new Map(jobs.map((job) => [job.id, 1]))
+		);
+		vi.mocked(generatePoolQuestion).mockImplementation(
+			async (_type: string, course: string, unit: string) => {
+				mocks.state.activeGenerations += 1;
+				mocks.state.maxConcurrentGenerations = Math.max(
+					mocks.state.maxConcurrentGenerations,
+					mocks.state.activeGenerations
+				);
+				await new Promise((resolve) => setTimeout(resolve, 20));
+				mocks.state.activeGenerations -= 1;
+				mocks.state.completedBuckets.add(`${course}\u0000${unit}`);
+				return { skippedDuplicate: false, generatedCount: 1 };
+			}
+		);
 		configureDatabase();
 	});
 
@@ -347,11 +378,86 @@ describe('question pool refill worker concurrency', () => {
 
 		expect(summary.generated).toBe(8);
 		expect(summary.budgetRemaining).toBe(0);
-		const release = generatedReleaseRows();
-		expect(release.sql).toContain('WHEN incoming."observedCount" >= target.target THEN \'idle\'');
-		expect(release.rows).toHaveLength(8);
-		expect(release.rows.every((row) => row.generatedDelta === 1)).toBe(true);
-		expect(release.rows.every((row) => row.observedCount === 0)).toBe(true);
+		const releases = generatedReleaseQueries();
+		expect(releases).toHaveLength(2);
+		expect(releases[0]?.sql).toContain('WHEN incoming."keepLease" THEN');
+		expect(releases[0]?.rows).toHaveLength(8);
+		expect(releases[0]?.rows.every((row) => row.keepLease === true)).toBe(true);
+		expect(releases[0]?.rows.every((row) => row.generatedDelta === 1)).toBe(true);
+		expect(releases[1]?.rows).toHaveLength(8);
+		expect(releases[1]?.rows.every((row) => row.keepLease !== true)).toBe(true);
+		expect(releases[1]?.rows.every((row) => row.generatedDelta === 0)).toBe(true);
+		expect(releases[1]?.rows.every((row) => row.observedCount === 0)).toBe(true);
+	});
+
+	it('refunds the full reservation when the deadline passes before generation', async () => {
+		mocks.state.generationBudgetUsed = 3;
+		await processRefillJob(asRunningLease(makeJob(1)), env, {
+			maxGenerations: 3,
+			deadlineMs: Date.now() - 1,
+			initialReservedSlots: 3,
+			deferLeaseRelease: true
+		});
+
+		expect(generatePoolQuestion).not.toHaveBeenCalled();
+		expect(mocks.state.generationBudgetUsed).toBe(0);
+	});
+
+	it('persists each successful wave under the held lease before a later failure', async () => {
+		mocks.state.candidates = [makeJob(1)].map((job) => ({ ...job, target: 2 }));
+		vi.mocked(generatePoolQuestion)
+			.mockImplementationOnce(async (_type, course, unit) => {
+				mocks.state.completedBuckets.add(`${course}\u0000${unit}`);
+				return { skippedDuplicate: false, generatedCount: 1 };
+			})
+			.mockRejectedValueOnce(new Error('generation failed'));
+
+		const summary = await runQuestionPoolRefillWorker(
+			{ ...env, dailyLlmGenerationBudget: 2 },
+			{ owner: 'worker-test', startedAt: Date.now() }
+		);
+
+		expect(summary.generated).toBe(1);
+		expect(summary.failed).toBe(1);
+		const releases = generatedReleaseQueries();
+		expect(releases[0]?.sql).toContain('target.lease_owner IS NOT DISTINCT FROM incoming."leaseOwner"');
+		expect(releases[0]?.rows).toHaveLength(1);
+		expect(releases[0]?.rows[0]).toMatchObject({
+			id: 'job-1',
+			leaseOwner: 'worker-test',
+			observedCount: 1,
+			generatedDelta: 1,
+			keepLease: true
+		});
+	});
+
+	it('persists each successful wave under the held lease before later budget exhaustion', async () => {
+		mocks.state.candidates = [makeJob(1)].map((job) => ({ ...job, target: 2 }));
+		vi.mocked(generatePoolQuestion).mockImplementationOnce(async (_type, course, unit) => {
+			mocks.state.completedBuckets.add(`${course}\u0000${unit}`);
+			return { skippedDuplicate: false, generatedCount: 1 };
+		});
+		// Wave 1 fits in the remaining budget; wave 2 asks for more slots than remain.
+		vi.mocked(estimatePoolGenerationSlotsForJobs)
+			.mockResolvedValueOnce(new Map([['job-1', 1]]))
+			.mockResolvedValueOnce(new Map([['job-1', 2]]));
+
+		const summary = await runQuestionPoolRefillWorker(
+			{ ...env, dailyLlmGenerationBudget: 2 },
+			{ owner: 'worker-test', startedAt: Date.now() }
+		);
+
+		expect(summary.generated).toBe(1);
+		const releases = generatedReleaseQueries();
+		expect(releases[0]?.sql).toContain('target.lease_owner IS NOT DISTINCT FROM incoming."leaseOwner"');
+		expect(releases[0]?.rows).toHaveLength(1);
+		expect(releases[0]?.rows[0]).toMatchObject({
+			id: 'job-1',
+			leaseOwner: 'worker-test',
+			observedCount: 1,
+			generatedDelta: 1,
+			keepLease: true
+		});
 	});
 
 	it('defers a duplicate stimulus retry to the next batched wave', async () => {

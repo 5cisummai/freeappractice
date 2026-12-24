@@ -1,8 +1,6 @@
 <script lang="ts">
 	import EditorialPage from '#lib/components/marketing/editorial-page.svelte';
 	import { resolve } from '$app/paths';
-
-	let { data } = $props();
 </script>
 
 <svelte:head>
@@ -73,11 +71,14 @@
 			</section>
 
 			<section>
-				<h2>5. Personalized Features</h2>
+				<h2>5. Supporter Membership</h2>
 				<p>
-					Authenticated students aged 13 or older can use Dickie, tutor memory, and saved study plans
-					at no additional charge. AP practice and question tutoring remain available without a
-					paid membership. We may change, limit, or discontinue personalized features at any time.
+					Supporter is an optional subscription for students aged 13 or older at $9 per month or $79
+					per year, plus applicable tax. It renews automatically until you cancel in the billing
+					portal. Payments and the billing portal are provided by Polar. Supporter includes Dickie,
+					tutor memory, saved study plans, and up to 200 Dickie credits per month. AP practice and
+					question tutoring remain available without a paid membership. Dickie Live audio draws from
+					your monthly credit balance based on call duration. Web search uses 0.25 credits per search.
 				</p>
 			</section>
 
@@ -138,15 +139,15 @@
 			<section>
 				<h2>9. Third-Party Services</h2>
 				<p>
-					The Service depends on third-party providers, including OpenAI for AI operations, Google
-					for sign-in and Google One Tap, Neon-hosted PostgreSQL for database storage, Resend for
-					transactional emails, PostHog for optional product analytics, Vercel for hosting,
-					infrastructure, AI Gateway, and private Blob storage, SpaceXAI for Coach dictation
-					transcription, Cloudflare for optional Web Analytics and asset delivery, Sentry for error
-					and performance monitoring, Mem0 for optional tutor memory, and Upstash for short-lived
-					service controls and vector memory storage. Those providers may process data according to
-					their own terms and privacy policies. We are not responsible for third-party services that
-					we do not control.
+					The Service depends on third-party providers, including OpenAI for AI operations and Dickie
+					Live audio, Google for sign-in and Google One Tap, Neon-hosted PostgreSQL for database
+					storage, Resend for transactional emails, PostHog for optional product analytics, Vercel for
+					hosting, infrastructure, AI Gateway, and private Blob storage, Polar for payments and taxes,
+					Parallel for optional web search, Cloudflare for optional Web Analytics and asset delivery,
+					Sentry for error and performance monitoring, Mem0 for optional tutor memory, and Upstash for
+					short-lived service controls and vector memory storage. Those providers may process data
+					according to their own terms and privacy policies. We are not responsible for third-party
+					services that we do not control.
 				</p>
 			</section>
 

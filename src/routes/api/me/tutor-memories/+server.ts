@@ -42,7 +42,9 @@ export const GET = withAuthedHandler(
 );
 
 export const POST = withAuthedHandler(
-	async (_event, userId) => {
+	async (event, userId) => {
+		const planDenial = await requireMemoryAccess(event, userId);
+		if (planDenial) return planDenial;
 		const denial = await getMemoryDisclosureDenial(userId);
 		if (denial) return Response.json({ error: denial.error }, { status: 403 });
 		await markMemoryDisclosureSeen(userId);

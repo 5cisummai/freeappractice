@@ -19,6 +19,7 @@ import { getMem0UserId, getTutorProfileView } from '#lib/agent/personalization/p
 import { installNeonHttpPGVector } from '#lib/agent/memory/neon-http-pgvector.server.js';
 
 let memoryClient: Mem0Memory | null | undefined;
+let clientCredential: string | undefined;
 const MAX_TUTOR_MEMORY_EXCHANGE_CHARS = 8_000;
 const TUTOR_MEMORY_DIMENSION = 1536;
 
@@ -92,20 +93,20 @@ export async function resolveTutorMemoryId(
 }
 
 function getMemoryClient(): Mem0Memory | null {
-	if (memoryClient !== undefined) return memoryClient;
+	const apiKey = isTutorMemoryConfigured() ? requireGatewayCredential() : undefined;
+	if (memoryClient !== undefined && apiKey === clientCredential) return memoryClient;
 	const databaseUrl = DATABASE_URL?.trim();
-	const configured = isGatewayCredentialConfigured() && Boolean(databaseUrl);
-	if (configured) installNeonHttpPGVector();
+	if (apiKey) installNeonHttpPGVector();
 
 	const gatewayBaseUrl = AI_GATEWAY_BASE_URL_OVERRIDE?.trim() || AI_GATEWAY_BASE_URL;
-	memoryClient = configured
+	memoryClient = apiKey
 		? new Mem0Memory({
 				disableHistory: true,
 				customInstructions: MEMORY_INSTRUCTIONS,
 				embedder: {
 					provider: 'openai',
 					config: {
-						apiKey: requireGatewayCredential(),
+						apiKey,
 						model: MEM0_EMBEDDING_MODEL,
 						embeddingDims: TUTOR_MEMORY_DIMENSION,
 						baseURL: gatewayBaseUrl
@@ -124,13 +125,14 @@ function getMemoryClient(): Mem0Memory | null {
 				llm: {
 					provider: 'openai',
 					config: {
-						apiKey: requireGatewayCredential(),
+						apiKey,
 						model: MEM0_LLM_MODEL,
 						baseURL: gatewayBaseUrl
 					}
 				}
 			})
 		: null;
+	clientCredential = apiKey;
 	return memoryClient;
 }
 
@@ -140,11 +142,11 @@ function getMemorySql() {
 }
 
 export function isTutorMemoryConfigured(): boolean {
-	return getMemoryClient() !== null;
+	return isGatewayCredentialConfigured() && Boolean(DATABASE_URL?.trim());
 }
 
 export async function isTutorMemoryAvailable(): Promise<boolean> {
-	return getMemoryClient() !== null;
+	return isTutorMemoryConfigured();
 }
 
 function toTutorMemory(memory: {

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
 	isAnonymousMcqFetch,
 	isEmailDeliveryStatus,
+	isPolarWebhook,
 	isResendWebhook,
 	shouldSkipGlobalApiRateLimit,
 	shouldSkipSessionLookup
@@ -22,6 +23,16 @@ describe('request policy', () => {
 		expect(shouldSkipGlobalApiRateLimit('POST', '/api/webhooks/resend')).toBe(true);
 		expect(isResendWebhook('GET', '/api/webhooks/resend')).toBe(false);
 		expect(shouldSkipGlobalApiRateLimit('POST', '/api/webhooks/resend/')).toBe(false);
+	});
+
+	it('exempts the exact Polar webhook from session and anonymous API throttle', () => {
+		expect(isPolarWebhook('POST', '/api/auth/polar/webhooks')).toBe(true);
+		expect(shouldSkipSessionLookup('POST', '/api/auth/polar/webhooks')).toBe(true);
+		expect(shouldSkipGlobalApiRateLimit('POST', '/api/auth/polar/webhooks')).toBe(true);
+		expect(isPolarWebhook('GET', '/api/auth/polar/webhooks')).toBe(false);
+		expect(shouldSkipGlobalApiRateLimit('POST', '/api/auth/polar/webhooks/')).toBe(false);
+		expect(shouldSkipGlobalApiRateLimit('POST', '/api/auth/polar')).toBe(false);
+		expect(shouldSkipGlobalApiRateLimit('POST', '/api/auth/checkout')).toBe(false);
 	});
 
 	it('skips session lookup for an opaque email delivery status ID', () => {

@@ -50,7 +50,7 @@
 		initialQuestions?: GeneratedQuestion[] | null;
 		sharedSlug?: string;
 		title?: string;
-		onExit?: () => void;
+		onExit?: () => void | Promise<void>;
 		examSection?: {
 			startedAtMs: number;
 			timeLimitMs: number | null;
@@ -278,13 +278,17 @@
 		if (clearFollowUp) followUp = null;
 	}
 
-	function exitQuiz(): void {
+	async function exitQuiz(): Promise<void> {
 		exitConfirmOpen = false;
+		if (examSection) {
+			await onExit?.();
+			return;
+		}
 		exam.resetRunState();
 		resetLocalSessionState();
 		lastRequestVersion = requestVersion;
 		setGenerating(false);
-		onExit?.();
+		await onExit?.();
 	}
 
 	function requestExit(): void {
@@ -292,8 +296,7 @@
 	}
 
 	function confirmExit(): void {
-		exitConfirmOpen = false;
-		queueMicrotask(() => exitQuiz());
+		void exitQuiz();
 	}
 
 	function selectionKey(): string {
@@ -557,6 +560,7 @@
 		};
 		if (next.includes(optionId) && exam.currentDraft === optionId) {
 			exam.setDraftCurrent(null);
+			examSection?.onChange(exam.currentIndex, null);
 		}
 	}
 
@@ -1021,7 +1025,14 @@
 		<AlertDialog.Header>
 			<AlertDialog.Title>Leave this quiz?</AlertDialog.Title>
 			<AlertDialog.Description>
-				Your progress on this attempt will not be saved.
+				{#if examSection}
+					We'll try to save your latest answers first.
+					{examSection.timeLimitMs != null
+						? ' The section timer keeps running while you are away.'
+						: ' You can return to this attempt later.'}
+				{:else}
+					Your progress on this attempt will not be saved.
+				{/if}
 			</AlertDialog.Description>
 		</AlertDialog.Header>
 		<AlertDialog.Footer>

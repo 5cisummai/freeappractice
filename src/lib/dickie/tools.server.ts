@@ -15,6 +15,7 @@ import {
 } from '#lib/agent/memory/service.server.js';
 import type { TutorProfileView } from '#lib/agent/personalization/types.js';
 import { isCheckpointBlock, lessonDocumentSchema } from '#lib/lessons/schema.js';
+import { normalizeLessonDocument } from '#lib/lessons/normalize.server.js';
 import { saveDickieLesson } from '#lib/lessons/store.server.js';
 import { searchHistory } from './conversation.server.js';
 import { recentActivity } from './context.server.js';
@@ -197,7 +198,15 @@ export function dickieTools(userId: string, profile: TutorProfileView) {
 				if (!lesson.blocks.some(isCheckpointBlock)) {
 					return { error: 'Include at least one knowledge_check or prediction.' };
 				}
-				return propose({ kind: 'lesson', lesson });
+				let normalized;
+				try {
+					normalized = normalizeLessonDocument(lesson, 'pip');
+				} catch (error) {
+					return {
+						error: error instanceof Error ? error.message : 'Invalid lesson diagram'
+					};
+				}
+				return propose({ kind: 'lesson', lesson: normalized });
 			}
 		}),
 		...(memoryAllowed(profile)

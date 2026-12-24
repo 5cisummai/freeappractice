@@ -151,7 +151,18 @@ describe('Tutor profile and memory API routes', () => {
 		expect(await underAge.json()).toMatchObject({ underAge: true });
 	});
 
-	it('acknowledges memory disclosure without requiring Super subscription', async () => {
+	it('rejects disclosure writes without memory access', async () => {
+		mocks.authorizeFeatureRequest.mockResolvedValueOnce({
+			allowed: false,
+			status: 403,
+			code: 'plan_required',
+			message: 'Plan required'
+		});
+		expect((await memoryPost(event())).status).toBe(403);
+		expect(mocks.markMemoryDisclosureSeen).not.toHaveBeenCalled();
+	});
+
+	it('acknowledges memory disclosure with memory access', async () => {
 		mocks.getTutorProfileView.mockResolvedValue({
 			...profile,
 			ageConfirmedAt: '2026-08-04T00:00:00.000Z'

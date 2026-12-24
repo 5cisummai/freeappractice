@@ -5,28 +5,37 @@ export const MAX_TUTOR_CHAT_PROMPT_CHARACTERS = 16_000;
 export const MAX_TUTOR_CHAT_HISTORY_MESSAGES = 12;
 export const TUTOR_CHAT_STREAM_TIMEOUT_MS = 30_000;
 
-const tutorUiMessagePartSchema = z.looseObject({
-	type: z.string().min(1).max(100),
-	text: z.string().max(2_000).optional()
+const tutorUiTextPartSchema = z.object({
+	type: z.literal('text'),
+	text: z.string().max(2_000)
 });
 
-const tutorUiMessageSchema = z.looseObject({
+const tutorUiMessageSchema = z.preprocess((value) => {
+	if (!value || typeof value !== 'object' || !('parts' in value) || !Array.isArray(value.parts)) {
+		return value;
+	}
+	return {
+		...value,
+		// AI SDK emits step-start markers on streamed assistant turns; strip before validating.
+		parts: value.parts.filter(
+			(part) => !(part && typeof part === 'object' && 'type' in part && part.type === 'step-start')
+		)
+	};
+}, z.object({
 	id: z.string().max(200).optional(),
-	role: z.enum(['user', 'assistant', 'system']),
-	parts: z.array(tutorUiMessagePartSchema).min(1).max(24)
-});
+	role: z.enum(['user', 'assistant']),
+	parts: z.array(tutorUiTextPartSchema).min(1).max(24)
+}));
 
 function tutorPromptCharacters(
-	messages: z.infer<typeof tutorUiMessageSchema>[],
+	messages: Array<{ parts: Array<{ text: string }> }>,
 	questionId: string,
 	attemptId = ''
 ): number {
 	let total = questionId.length + attemptId.length;
 	for (const message of messages) {
 		for (const part of message.parts) {
-			if (part.type === 'text' && typeof part.text === 'string') {
-				total += part.text.length;
-			}
+			total += part.text.length;
 		}
 	}
 	return total;
@@ -63,7 +72,7 @@ export const frqTutorChatRequestSchema = z
 		attemptId: z
 			.string()
 			.trim()
-			.regex(/^[a-f\d]{24}$/i, 'Attempt ID is invalid')
+			.pipe(z.union([z.literal(''), z.uuid({ error: 'Attempt ID is invalid' })]))
 			.optional()
 			.default(''),
 		messages: z

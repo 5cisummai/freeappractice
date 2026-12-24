@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { onMount, onDestroy } from 'svelte';
+	import { goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import QuizSession from '#lib/components/practice/quiz-session.svelte';
 	import FrqSession from '#lib/components/practice/frq-session.svelte';
@@ -90,6 +92,12 @@
 				throw e;
 			}
 		});
+	}
+	async function leaveExam() {
+		await flush();
+		await queue;
+		if (Object.keys(pending).length) return;
+		await goto(resolve('/app/practice'));
 	}
 	async function finish() {
 		if (busy || !attempt?.sectionStartedAt) return;
@@ -231,6 +239,7 @@
 					requestVersion={1}
 					initialQuestions={questions}
 					persistHistory={false}
+					onExit={leaveExam}
 					examSection={{
 						startedAtMs: Date.parse(attempt.sectionStartedAt) - serverOffset,
 						timeLimitMs: section.timeLimitMs,

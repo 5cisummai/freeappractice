@@ -1,4 +1,4 @@
-import { and, desc, eq } from 'drizzle-orm';
+import { and, desc, eq, lte, sql } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 import { createPolarCore } from '@polar-sh/sdk/2026-10';
 import { listProducts } from '@polar-sh/sdk/2026-10/services/products';
@@ -30,6 +30,10 @@ export const POLAR_CHECKOUT_PRODUCTS = [
 export type PolarSubscriptionInput = {
 	id: string;
 	status: string;
+	/** Polar Subscription.created_at — ISO string. */
+	created_at: string;
+	/** Polar Subscription.modified_at — ISO string or null. */
+	modified_at: string | null;
 	current_period_start: string | null;
 	current_period_end: string | null;
 	cancel_at_period_end: boolean;
@@ -173,6 +177,15 @@ export async function resolvePolarCheckoutProducts(): Promise<
 	});
 }
 
+/** Prefer modified_at, else created_at. Fail closed so Polar can retry a bad payload. */
+function polarEventAt(subscription: PolarSubscriptionInput): Date {
+	const eventAt = parseDate(subscription.modified_at ?? subscription.created_at);
+	if (!eventAt) {
+		throw new Error('Polar subscription webhook missing valid modified_at/created_at');
+	}
+	return eventAt;
+}
+
 /** Upsert a Polar subscription into plan_subscriptions. */
 export async function syncPolarSubscription(
 	subscription: PolarSubscriptionInput,
@@ -181,50 +194,42 @@ export async function syncPolarSubscription(
 	const mapped = polarSubscriptionToRow(subscription, now);
 	if (!mapped) return;
 
-	const db = getNeonDatabase();
-	const [existing] = await db
-		.select({
-			id: planSubscriptions.id,
-			pastDueSince: planSubscriptions.pastDueSince,
-			status: planSubscriptions.status
-		})
-		.from(planSubscriptions)
-		.where(
-			and(
-				eq(planSubscriptions.provider, POLAR_PROVIDER),
-				eq(planSubscriptions.providerSubscriptionId, mapped.providerSubscriptionId)
-			)
-		)
-		.limit(1);
-
-	const pastDueSince =
-		mapped.status === 'past_due' ? (existing?.pastDueSince ?? mapped.pastDueSince ?? now) : null;
-
+	const eventAt = polarEventAt(subscription);
 	const values = {
 		userId: mapped.userId,
-		provider: mapped.provider,
 		providerCustomerId: mapped.providerCustomerId,
-		providerSubscriptionId: mapped.providerSubscriptionId,
 		plan: mapped.plan,
 		status: mapped.status,
 		periodStart: mapped.periodStart,
 		periodEnd: mapped.periodEnd,
 		cancelAtPeriodEnd: mapped.cancelAtPeriodEnd,
 		endedAt: mapped.endedAt,
-		pastDueSince,
-		updatedAt: now
+		updatedAt: eventAt
 	};
 
-	if (existing) {
-		await db.update(planSubscriptions).set(values).where(eq(planSubscriptions.id, existing.id));
-		return;
-	}
-
-	await db.insert(planSubscriptions).values({
-		id: randomUUID(),
-		...values,
-		createdAt: now
-	});
+	const db = getNeonDatabase();
+	await db
+		.insert(planSubscriptions)
+		.values({
+			id: randomUUID(),
+			provider: mapped.provider,
+			providerSubscriptionId: mapped.providerSubscriptionId,
+			...values,
+			pastDueSince: mapped.pastDueSince,
+			createdAt: now
+		})
+		.onConflictDoUpdate({
+			target: [planSubscriptions.provider, planSubscriptions.providerSubscriptionId],
+			set: {
+				...values,
+				pastDueSince:
+					mapped.status === 'past_due'
+						? sql`coalesce(${planSubscriptions.pastDueSince}, excluded.past_due_since)`
+						: null
+			},
+			// Reject older Polar snapshots; compare against the inserted watermark.
+			setWhere: lte(planSubscriptions.updatedAt, sql`excluded.updated_at`)
+		});
 }
 
 export type PolarBillingSummary = {

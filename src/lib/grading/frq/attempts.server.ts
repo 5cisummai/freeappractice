@@ -4,6 +4,7 @@ import { generateText, Output } from 'ai';
 import {
 	createFrqAttempt,
 	deleteFrqAttemptIfGrading,
+	deleteStaleFrqGradingClaim,
 	findFrqAttemptBySubmission,
 	findGradedFrqAttempt,
 	updateFrqAttemptGrade
@@ -69,8 +70,8 @@ async function claimSubmission(
 	request: FrqGradeRequest,
 	question: FrqQuestion
 ): Promise<ClaimResult> {
-	try {
-		const attempt = await createFrqAttempt({
+	const insertClaim = () =>
+		createFrqAttempt({
 			userId,
 			submissionId: request.submissionId,
 			questionId: request.questionId,
@@ -82,13 +83,26 @@ async function claimSubmission(
 			timeTakenMs: sanitizeAttemptTimeMs(request.timeTakenMs),
 			practiceSessionId: request.practiceSessionId ?? null
 		});
-		return { status: 'claimed', attempt };
+
+	try {
+		return { status: 'claimed', attempt: await insertClaim() };
 	} catch (error) {
 		if (!isDuplicateKeyError(error)) throw error;
 		const existing = await findFrqAttemptBySubmission(userId, request.submissionId);
 		if (!existing) throw error;
 		if (existing.status === 'graded') return { status: 'graded', view: toAttemptView(existing) };
-		throw new FrqAttemptInProgressError('This response is already being graded');
+		// Abandoned claims (e.g. serverless timeout) can be reclaimed; live ones stay owned.
+		if (!(await deleteStaleFrqGradingClaim(userId, existing.id))) {
+			throw new FrqAttemptInProgressError('This response is already being graded');
+		}
+		try {
+			return { status: 'claimed', attempt: await insertClaim() };
+		} catch (retryError) {
+			if (!isDuplicateKeyError(retryError)) throw retryError;
+			const raced = await findFrqAttemptBySubmission(userId, request.submissionId);
+			if (raced?.status === 'graded') return { status: 'graded', view: toAttemptView(raced) };
+			throw new FrqAttemptInProgressError('This response is already being graded');
+		}
 	}
 }
 
