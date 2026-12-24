@@ -59,7 +59,7 @@
 					Which process takes place in the thylakoid membrane of a chloroplast?
 				</p>
 				{#each choices as choice, i (choice)}
-					{@const selected = i === 1 && step > 0}
+					{const selected = $derived(i === 1 && step > 0)}
 					<div
 						class="mt-2 flex items-center gap-3 rounded-lg border p-3 motion-safe:transition-colors motion-safe:duration-300 {selected
 							? step >= 2
@@ -139,7 +139,7 @@
 					</p>
 					<div class="mt-4 grid grid-cols-5 gap-2">
 						{#each [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as number (number)}
-							{@const marked = number === 3 || number === 7}
+							{const marked = $derived(number === 3 || number === 7)}
 							<span
 								class="relative grid h-8 place-items-center rounded-md border font-medium {marked
 									? 'border-primary bg-primary/5 text-primary'

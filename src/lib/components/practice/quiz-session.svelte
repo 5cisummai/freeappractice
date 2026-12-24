@@ -605,7 +605,7 @@
 		<span class="text-sm font-medium">{quizTitle}</span>
 		<div class="flex items-center gap-3">
 			{#if showTimer || exam.remainingMs != null}
-				{@const seconds = Math.max(0, Math.floor((exam.remainingMs ?? exam.elapsedMs) / 1000))}
+				{const seconds = $derived(Math.max(0, Math.floor((exam.remainingMs ?? exam.elapsedMs) / 1000)))}
 				<span class="text-sm font-semibold tabular-nums">{String(Math.floor(seconds / 60)).padStart(2, '0')}:{String(seconds % 60).padStart(2, '0')}</span>
 			{/if}
 			<Button variant="ghost" size="sm" onclick={requestExit}>Leave quiz</Button>
@@ -669,9 +669,9 @@
 {#if exam.status === 'idle' && !lastStartFailure && setupControls}
 	<QuestionPlaceholder controls={setupControls} quiz extraShadow={cardShadow} />
 {:else if exam.status === 'idle' || exam.status === 'loading' || exam.status === 'error' || lastStartFailure}
-	{@const loading = exam.status === 'loading' || (exam.status === 'idle' && !lastStartFailure)}
-	{@const canRetry =
-		lastStartFailure?.reason === 'follow_up_empty' || lastStartFailure?.retryable !== false}
+	{const loading = $derived(exam.status === 'loading' || (exam.status === 'idle' && !lastStartFailure))}
+	{const canRetry = $derived(
+		lastStartFailure?.reason === 'follow_up_empty' || lastStartFailure?.retryable !== false)}
 	<QuestionShell
 		label={loading ? 'Loading quiz' : 'Quiz error'}
 		controls={setupControls}
@@ -784,7 +784,7 @@
 						</p>
 						{#each exam.questions as question, index (question?.questionId ?? index)}
 							{#if question}
-								{@const answer = exam.answers[index]}
+								{const answer = $derived(exam.answers[index])}
 								<Collapsible.Root
 									open={recapOpenByIndex[index] ?? false}
 									onOpenChange={(open) => {
@@ -917,7 +917,7 @@
 		{/snippet}
 	</QuestionShell>
 {:else if exam.status === 'review'}
-	{@const reviewQuestion = exam.currentQuestion ?? exam.questions.find((question) => question)}
+	{const reviewQuestion = $derived(exam.currentQuestion ?? exam.questions.find((question) => question))}
 	{#if reviewQuestion}
 		{#snippet compactReviewFooter()}
 			<div class="flex flex-wrap items-center justify-between gap-2">

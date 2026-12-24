@@ -394,7 +394,7 @@
 			</div>
 		{/if}
 		{#each tutor.messages as message, i (message.id)}
-			{@const content = messageText(message)}
+			{const content = $derived(messageText(message))}
 			<Message.Root
 				from={message.role}
 				class={cn(

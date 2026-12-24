@@ -90,7 +90,7 @@
 				<h2 class="mb-3 text-base font-semibold tracking-tight">AP courses</h2>
 				<ul class="flex flex-wrap gap-2">
 					{#each profile.courses as course (course)}
-						{@const { icon: Icon, iconClass } = getCoursePresentation(course)}
+						{const { icon: Icon, iconClass } = $derived(getCoursePresentation(course))}
 						<li class="flex items-center gap-2 rounded-lg border py-1.5 pr-3 pl-1.5 font-medium">
 							<span class={['grid size-7 shrink-0 place-items-center rounded-md', iconClass]}
 								><Icon class="size-4" /></span
@@ -136,8 +136,8 @@
 							<div class="grid auto-cols-fr grid-flow-col grid-rows-7 gap-1">
 								{#each Array(days[0].weekday) as _, i (i)}<span></span>{/each}
 								{#each days as day (day.label)}
-									{@const label =
-										day.label + ' · ' + day.total + (day.total === 1 ? ' question' : ' questions')}
+									{const label = $derived(
+										day.label + ' · ' + day.total + (day.total === 1 ? ' question' : ' questions'))}
 									<span
 										title={label}
 										class={[

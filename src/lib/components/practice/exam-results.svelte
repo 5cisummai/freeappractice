@@ -86,9 +86,9 @@
 	id: string,
 	onSelect: (id: string) => void
 )}
-	{@const index = options.findIndex((item) => item.id === id)}
-	{@const previous = options[index - 1]}
-	{@const next = options[index + 1]}
+	{const index = $derived(options.findIndex((item) => item.id === id))}
+	{const previous = $derived(options[index - 1])}
+	{const next = $derived(options[index + 1])}
 	<div class="flex max-w-full flex-wrap items-center gap-2">
 		<Button
 			size="sm"
@@ -220,10 +220,10 @@
 					</div>
 				</div>
 				{#if active}
-					{@const next = visible[visible.findIndex((item) => item.id === active.id) + 1]}
-					{@const correctOption = active.question.options.find(
+					{const next = $derived(visible[visible.findIndex((item) => item.id === active.id) + 1])}
+					{const correctOption = $derived(active.question.options.find(
 						(option) => option.id === active.question.correctAnswer
-					)}
+					))}
 					{#key active.id}
 						<FullQuestion
 							layout="compact"
@@ -265,8 +265,8 @@
 			</Tabs.Content>
 
 			{#if activeFrq}
-				{@const question = activeFrq.question}
-				{@const result = activeFrq.result}
+				{const question = $derived(activeFrq.question)}
+				{const result = $derived(activeFrq.result)}
 				<Tabs.Content value="frq" class="mt-3 flex flex-col gap-3">
 					{@render questionNavigation(frqOptions, activeFrq.id, (id) => (selectedFrqId = id))}
 					<Card.Root size="sm">
@@ -307,7 +307,7 @@
 									</div>
 								{/if}
 								{#each question.parts as part (part.id)}
-									{@const grade = result?.parts?.find((item) => item.id === part.id)}
+									{const grade = $derived(result?.parts?.find((item) => item.id === part.id))}
 									<div class="flex flex-col gap-2 border-t border-border pt-3">
 										<h3 class="font-medium">
 											{part.label}{#if grade}

@@ -173,13 +173,13 @@
 						{#await getHistoryMcqQuestion(item.attempt.questionId)}
 							<p class="text-sm text-muted-foreground">Loading question…</p>
 						{:then mcqQuestion}
-							{@const options = [
+							{const options = $derived([
 								{ id: 'A' as const, text: mcqQuestion.optionA },
 								{ id: 'B' as const, text: mcqQuestion.optionB },
 								{ id: 'C' as const, text: mcqQuestion.optionC },
 								{ id: 'D' as const, text: mcqQuestion.optionD }
-							]}
-							{@const diagramSpec = mcqQuestion.stimulus?.diagramSpec ?? mcqQuestion.diagramSpec}
+							])}
+							{const diagramSpec = $derived(mcqQuestion.stimulus?.diagramSpec ?? mcqQuestion.diagramSpec)}
 							{#if mcqQuestion.stimulus || diagramSpec}
 								<div class="space-y-3">
 									<p class="text-xs font-medium tracking-wide text-muted-foreground uppercase">

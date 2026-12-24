@@ -37,7 +37,7 @@
 		{context.count === 1 ? 'source' : 'sources'}
 		<span class="ml-0.5 flex flex-wrap -space-x-1">
 			{#each context.domains as domain (domain)}
-				{@const pages = context.sources?.filter((source) => source.domain === domain)}
+				{const pages = $derived(context.sources?.filter((source) => source.domain === domain))}
 				{#snippet favicon()}
 					<span
 						class="grid size-5 place-items-center rounded-full bg-white text-slate-600 ring-2 ring-background"
@@ -108,7 +108,7 @@
 			{/each}
 		</span>
 	{:else}
-		{@const [Icon, label] = actions[context.kind]}
+		{const [Icon, label] = $derived(actions[context.kind])}
 		<Icon class="size-3.5" />
 		{label}
 	{/if}

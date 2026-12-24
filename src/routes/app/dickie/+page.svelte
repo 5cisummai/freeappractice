@@ -619,10 +619,10 @@
 						</Button>
 					{/if}
 					{#each timeline as { message, stamp }, index (message.id)}
-						{@const outgoing = message.role === 'user'}
-						{@const followsSameRole = !stamp && timeline[index - 1]?.message.role === message.role}
-						{@const precedesSameRole =
-							!timeline[index + 1]?.stamp && timeline[index + 1]?.message.role === message.role}
+						{const outgoing = $derived(message.role === 'user')}
+						{const followsSameRole = $derived(!stamp && timeline[index - 1]?.message.role === message.role)}
+						{const precedesSameRole = $derived(
+							!timeline[index + 1]?.stamp && timeline[index + 1]?.message.role === message.role)}
 						{#if stamp}
 							<time
 								datetime={message.metadata?.createdAt}
@@ -717,7 +717,7 @@
 						</span>
 					{/if}
 					{#if pending && !busy}
-						{@const proposal = pending.proposal}
+						{const proposal = $derived(pending.proposal)}
 						{#if decision}
 							<p role="status" class="text-sm text-muted-foreground">{decision}</p>
 						{:else}

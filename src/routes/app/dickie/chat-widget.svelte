@@ -38,8 +38,8 @@
 		{#if widget.options.length}
 			<div class="grid gap-1.5">
 				{#each widget.options as option, i (i)}
-					{@const practice = widget.kind === 'practice'}
-					{@const letter = String.fromCharCode(65 + i)}
+					{const practice = $derived(widget.kind === 'practice')}
+					{const letter = $derived(String.fromCharCode(65 + i))}
 					<Item
 						variant="outline"
 						class="gap-2.5 rounded-xl px-3 py-2.5 disabled:cursor-default disabled:hover:border-border disabled:hover:bg-card"

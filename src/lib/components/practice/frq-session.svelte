@@ -156,7 +156,7 @@
 		retry={() => void core.loadQuestion()}
 	/>
 {:else if core.question}
-	{@const question = core.question}
+	{const question = $derived(core.question)}
 	<FullQuestion
 		layout={examSection || expanded ? 'fullscreen' : 'compact'}
 		class={cardShadow && !expanded && !examSection ? 'shadow-md' : ''}

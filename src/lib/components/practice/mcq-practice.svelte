@@ -408,8 +408,8 @@
 				showCloseButton={true}
 			>
 				<Dialog.Header class="gap-2 text-left">
-					{@const isCorrect = core.checkedSelection === core.currentQuestion.correctAnswer}
-					{@const showCorrectAnswer = Boolean(core.currentQuestion.correctAnswer) && !isCorrect}
+					{const isCorrect = $derived(core.checkedSelection === core.currentQuestion.correctAnswer)}
+					{const showCorrectAnswer = $derived(Boolean(core.currentQuestion.correctAnswer) && !isCorrect)}
 					<Dialog.Title>
 						{isCorrect ? 'Correct!' : 'Review Explanation'}
 					</Dialog.Title>

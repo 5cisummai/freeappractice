@@ -220,7 +220,7 @@
 			</form>
 
 			{#if lookup}
-				{@const current = lookup}
+				{const current = $derived(lookup)}
 				<div class="space-y-4 rounded-2xl border border-border bg-background p-4 sm:p-6">
 					<div class="flex flex-wrap items-start justify-between gap-3">
 						<div class="flex flex-wrap items-center gap-2">

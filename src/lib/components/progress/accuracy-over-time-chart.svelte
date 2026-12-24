@@ -107,7 +107,7 @@
 							{#snippet tooltip()}
 								<ChartHoverTooltip>
 									{#snippet children({ data })}
-										{@const row = data as AccuracyBarDay | undefined}
+										{const row = $derived(data as AccuracyBarDay | undefined)}
 										{#if row}
 											<div class="font-medium">
 												{row.date.toLocaleDateString(undefined, {

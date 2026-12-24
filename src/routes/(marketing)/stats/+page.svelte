@@ -218,7 +218,7 @@
 								{#each courseTableData as row (row.course)}
 									<Table.Row>
 										<Table.Cell class="font-medium">
-											{@const coursePage = getCoursePracticePageByCourse(row.course)}
+											{const coursePage = $derived(getCoursePracticePageByCourse(row.course))}
 											{#if coursePage}
 												<a
 													href={resolve(`practice/${coursePage.slug}`)}

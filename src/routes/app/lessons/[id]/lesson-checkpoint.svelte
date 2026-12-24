@@ -50,8 +50,8 @@
 </div>
 <div class="mt-5 space-y-2.5" role="radiogroup" aria-labelledby="lesson-prompt">
 	{#each block.choices as choice, i (i)}
-		{@const selected = selection === choice}
-		{@const correct = checked && choice === block.answer}
+		{const selected = $derived(selection === choice)}
+		{const correct = $derived(checked && choice === block.answer)}
 		<Item
 			variant="outline"
 			role="radio"

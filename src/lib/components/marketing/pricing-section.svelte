@@ -50,7 +50,7 @@
 	</SectionIntro>
 	<div class="mt-8 grid gap-4 lg:grid-cols-2 lg:gap-5">
 		{#each plans as plan (plan.name)}
-			{@const paid = plan.name !== 'Free'}
+			{const paid = $derived(plan.name !== 'Free')}
 			<Card
 				class="relative isolate rounded-2xl p-5 shadow-none sm:p-8 {plan.name === 'Supporter'
 					? 'ring-primary/40'

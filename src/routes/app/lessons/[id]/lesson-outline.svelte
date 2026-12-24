@@ -50,8 +50,8 @@
 		</div>
 		<nav aria-label="Lesson outline" class="space-y-1 px-2">
 			{#each blocks as step, i (step.id)}
-				{@const current = i === index}
-				{@const done = completed.has(step.id)}
+				{const current = $derived(i === index)}
+				{const done = $derived(completed.has(step.id))}
 				<Item
 					aria-current={current ? 'step' : undefined}
 					disabled={busy || (!done && i !== resume && !current)}

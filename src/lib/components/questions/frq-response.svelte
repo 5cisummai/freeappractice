@@ -100,7 +100,7 @@
 		{/if}
 	{:else}
 		{#each question.parts as part (part.id)}
-			{@const partGrade = gradeForPart(part.id)}
+			{const partGrade = $derived(gradeForPart(part.id))}
 			<div class="space-y-2">
 				<div class="flex items-start justify-between gap-3">
 					<div class="flex min-w-0 items-start gap-2">

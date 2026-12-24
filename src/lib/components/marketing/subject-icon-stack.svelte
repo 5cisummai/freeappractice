@@ -52,7 +52,7 @@
 		onpointerleave={scheduleClose}
 	>
 		{#each courses as course (course.name)}
-			{@const CourseIcon = course.icon}
+			{const CourseIcon = $derived(course.icon)}
 			<span
 				aria-hidden="true"
 				class="col-start-1 row-start-1 flex size-6 items-center justify-center rounded-md ring-1 ring-background transition-transform duration-500 ease-[linear(0,0.47,0.89,1.08,1.1,1.04,0.99,0.99,1)] first:-translate-x-4 first:group-data-open:-translate-x-7 last:translate-x-4 last:group-data-open:translate-x-7 motion-reduce:transition-none {course.iconClass}"
@@ -82,7 +82,7 @@
 				class="max-h-[min(18rem,var(--bits-popover-content-available-height))] overflow-y-auto overscroll-contain"
 			>
 				{#each subjects as subject (subject.slug)}
-					{@const CourseIcon = subject.icon}
+					{const CourseIcon = $derived(subject.icon)}
 					<li>
 						<a
 							href={resolve(`practice/${subject.slug}`)}

@@ -61,7 +61,7 @@
 					What does “explain” ask you to do?
 				</h3>
 				{#each answers as answer, i (answer)}
-					{@const selected = i === 1 && step > 0}
+					{const selected = $derived(i === 1 && step > 0)}
 					<div
 						class="mt-2 flex items-center gap-3 rounded-lg border p-2.5 motion-safe:transition-colors {selected
 							? step >= 2

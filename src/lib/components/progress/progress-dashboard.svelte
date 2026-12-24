@@ -232,8 +232,8 @@
 					{#if rows.length}
 						<Card.Root class="gap-0 rounded-2xl py-0 shadow-none">
 							{#each rows as row (row.label)}
-								{@const meta = all ? courseMeta.get(row.label) : null}
-								{@const score = row.count ? row.accuracy : row.average}
+								{const meta = $derived(all ? courseMeta.get(row.label) : null)}
+								{const score = $derived(row.count ? row.accuracy : row.average)}
 								<Item
 									class="px-4 not-last:border-b @xl:px-5"
 									href={all
@@ -242,7 +242,7 @@
 									onclick={all ? () => handleCourseChange(row.label) : undefined}
 								>
 									{#if meta}
-										{@const Icon = meta.icon}
+										{const Icon = $derived(meta.icon)}
 										<span
 											class="grid size-9 shrink-0 place-items-center rounded-xl {meta.iconClass}"
 											><Icon class="size-5" /></span

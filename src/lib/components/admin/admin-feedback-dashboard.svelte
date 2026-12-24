@@ -176,7 +176,7 @@
 										<p class="break-words whitespace-pre-wrap">{item.expected}</p>
 									</div>
 								{/if}
-								{@const preview = questionPreview(item)}
+								{const preview = $derived(questionPreview(item))}
 								{#if preview}
 									<div class="flex justify-end">
 										<Button

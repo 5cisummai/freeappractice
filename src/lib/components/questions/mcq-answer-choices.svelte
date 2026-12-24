@@ -121,11 +121,11 @@
 	class={cn('flex w-full flex-col', isExam ? 'gap-2' : compact ? 'gap-1.5' : 'gap-2')}
 >
 	{#each options as option (option.id)}
-		{@const struck = isStruck(option.id)}
-		{@const tone = feedbackTone(option.id)}
-		{@const borderColor = isExam && tone === 'selected' ? 'border-primary' : choiceBorders[tone]}
-		{@const selected = selectedOption === option.id && !struck}
-		{@const showEliminatorButton = eliminatorActive && Boolean(onToggleStrike) && !hasCheckedAnswer}
+		{const struck = $derived(isStruck(option.id))}
+		{const tone = $derived(feedbackTone(option.id))}
+		{const borderColor = $derived(isExam && tone === 'selected' ? 'border-primary' : choiceBorders[tone])}
+		{const selected = $derived(selectedOption === option.id && !struck)}
+		{const showEliminatorButton = $derived(eliminatorActive && Boolean(onToggleStrike) && !hasCheckedAnswer)}
 		<div class={cn('flex items-center', showEliminatorButton && 'gap-2')}>
 			<div
 				role="radio"

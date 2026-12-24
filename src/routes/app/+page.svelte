@@ -169,7 +169,7 @@
 
 			<div class="grid gap-4 @xl:grid-cols-2 @4xl:grid-cols-3">
 				{#each courseCards as course (course.name)}
-					{@const CourseIcon = course.icon}
+					{const CourseIcon = $derived(course.icon)}
 					<Item
 						variant="outline"
 						href={resolve(`app/practice?course=${encodeURIComponent(course.name)}`)}

@@ -311,7 +311,7 @@
 									{:else}
 										<div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
 											{#each filteredCourses as course (course.name)}
-												{@const CourseIcon = course.icon}
+												{const CourseIcon = $derived(course.icon)}
 												<label
 													class="group flex min-h-16 cursor-pointer scroll-mb-28 items-center gap-3 rounded-2xl border border-transparent bg-muted/50 px-4 py-3 text-sm transition-colors duration-200 hover:bg-muted/80 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring {course.checkedClass}"
 												>
@@ -344,7 +344,7 @@
 								<div class="mx-auto w-full">
 									<div class="grid gap-3 sm:grid-cols-2">
 										{#each studyGoalOptions as option (option.value)}
-											{@const GoalIcon = option.icon}
+											{const GoalIcon = $derived(option.icon)}
 											<label
 												class="group flex min-h-28 cursor-pointer flex-col justify-between rounded-2xl border border-transparent bg-muted/50 p-4 text-left transition-colors duration-200 hover:bg-muted/80 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring {option.checkedClass}"
 											>

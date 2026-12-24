@@ -37,7 +37,7 @@
 				{/each}
 			</Tabs.List>
 			{#each sections as section (section.source)}
-				{@const lessons = data.lessons.filter((lesson) => lesson.source === section.source)}
+				{const lessons = $derived(data.lessons.filter((lesson) => lesson.source === section.source))}
 				<Tabs.Content value={section.source}>
 					{#if lessons.length}
 						<div class="grid gap-4 @xl:grid-cols-2 @4xl:grid-cols-3">

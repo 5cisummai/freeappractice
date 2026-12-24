@@ -22,7 +22,7 @@
 	</h2>
 	<ul class="grid items-start gap-3 lg:grid-cols-2">
 		{#each courses as course (course.slug)}
-			{@const Icon = course.icon}
+			{const Icon = $derived(course.icon)}
 			<li class="relative">
 				<Item
 					variant="outline"

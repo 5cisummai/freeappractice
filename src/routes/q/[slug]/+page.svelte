@@ -41,7 +41,7 @@
 					</Card.Footer>
 				</Card.Root>
 			{:else if data.sharedQuiz && data.start && !data.isAuthenticated}
-				{@const sharedQuiz = data.sharedQuiz}
+				{const sharedQuiz = $derived(data.sharedQuiz)}
 				<div class="space-y-6">
 					<div class="text-center">
 						<p class="text-sm font-medium tracking-wide text-muted-foreground uppercase">

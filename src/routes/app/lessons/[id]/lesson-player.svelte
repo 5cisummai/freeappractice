@@ -200,7 +200,7 @@
 								{/if}
 							</div>
 						{:else if block.type === 'knowledge_check' || block.type === 'prediction'}
-							{@const previous = blocks[index - 1]}
+							{const previous = $derived(blocks[index - 1])}
 							<div>
 								{#if !block.stimulus && previous?.type === 'diagram'}
 									<div class="mb-7 rounded-2xl bg-sky-100 p-4 dark:bg-sky-950">
@@ -277,12 +277,12 @@
 									{:else if block.type === 'diagram'}
 										{@render diagram(block.svg, block.alt)}
 									{:else if block.type === 'worked_example' || block.type === 'recap'}
-										{@const steps =
+										{const steps = $derived(
 											block.type === 'recap'
 												? block.bullets
 												: done
 													? block.steps
-													: block.steps.slice(0, revealed)}
+													: block.steps.slice(0, revealed))}
 										<ol class="space-y-5" aria-live="polite">
 											{#each steps as step, i (i)}
 												<li class="flex items-start gap-3">

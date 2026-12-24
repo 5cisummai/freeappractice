@@ -362,7 +362,7 @@
 			</Sidebar.Header>
 			<Sidebar.Content>
 				{#each ['Account', 'Preferences'] as group (group)}
-					{@const items = matches.filter((item) => item.group === group)}
+					{const items = $derived(matches.filter((item) => item.group === group))}
 					{#if items.length}
 						<Sidebar.Group class="py-0">
 							<Sidebar.GroupLabel>{group}</Sidebar.GroupLabel>
@@ -524,8 +524,8 @@
 													</p>
 													<div class="grid gap-2 sm:grid-cols-2">
 														{#each group.courses as course (course.name)}
-															{@const id = courseId(course.name)}
-															{@const CourseIcon = course.icon}
+															{const id = $derived(courseId(course.name))}
+															{const CourseIcon = $derived(course.icon)}
 															<div class="relative">
 																<input
 																	{id}
