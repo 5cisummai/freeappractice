@@ -10,7 +10,7 @@ The goal is straightforward: make AP prep feel faster, more personalized, and mo
 - Authenticated app at `/app` for dashboard, practice, progress, question history, resources, and settings.
 - SEO practice landing pages under `/practice/[...slug]` (class and unit pages with internal linking).
 - AI-generated MCQs with an in-app tutor, bookmarks, and attempt history.
-- Optional Super membership with Tutor memory and access to saved study plans.
+- Optional Super membership with Tutor memory.
 - Public generation stats at `/stats` (backed by `/api/question/generation-stats`).
 - Better Auth for email/password and Google sign-in (including Google One Tap when configured).
 - SvelteKit API routes for questions, signed-in user data, tutoring, and bug reports.
@@ -140,7 +140,7 @@ Commonly needed for full functionality:
 
 ### Dickie personalization configuration
 
-Dickie, tutor memory, and saved study plans are available to signed-in students aged 13 or older.
+Dickie and tutor memory are available to signed-in students aged 13 or older.
 Configure `DATABASE_URL`, `AI_GATEWAY_API_KEY` (or OIDC), `KV_REST_API_URL`, `KV_REST_API_TOKEN`, and
 `REDIS_IDENTIFIER_SECRET` in Vercel. Enable the pgvector extension and apply the Drizzle migrations to
 each Neon database before enabling memory.

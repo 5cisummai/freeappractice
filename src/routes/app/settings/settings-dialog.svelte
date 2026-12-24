@@ -922,13 +922,13 @@
 									</Button>
 								</SettingsItem>
 							{:else if showUpgradeButtons}
-								{#each (['super'] as const) as plan (plan)}
+								{#each ['super'] as const as plan (plan)}
 									<SettingsItem
 										title={PLAN_DEFINITIONS[plan].label}
-										description="Get Dickie, personalized lessons, study plans and memory, plus a Supporter badge. Your support helps keep practice free."
+										description="Get Dickie, personalized lessons and memory, plus a Supporter badge. Your support helps keep practice free."
 									>
 										<div class="flex flex-wrap justify-end gap-2">
-											{#each (['monthly', 'yearly'] as const) as period (period)}
+											{#each ['monthly', 'yearly'] as const as period (period)}
 												<Button
 													type="button"
 													variant={period === 'monthly' ? 'outline' : 'default'}
@@ -936,7 +936,8 @@
 													disabled={billingBusy}
 													onclick={() => void handleCheckout(`${plan}-${period}`)}
 												>
-													${PRICES[plan][period]} {period}
+													${PRICES[plan][period]}
+													{period}
 												</Button>
 											{/each}
 										</div>

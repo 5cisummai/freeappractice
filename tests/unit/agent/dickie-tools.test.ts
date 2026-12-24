@@ -3,13 +3,8 @@ import { dickieTools, applyProposal } from '#lib/dickie/tools.server.js';
 import { practiceSuggestion } from '#lib/dickie/proactive.server.js';
 import { getAllowedCourses, getUnitsForCourse } from '#lib/catalog/courses.js';
 import type { TutorProfileView } from '#lib/agent/personalization/types.js';
-import { saveStudyPlan } from '#lib/agent/plans/store.server.js';
 import { deleteTutorMemory } from '#lib/agent/memory/service.server.js';
 import { saveDickieLesson } from '#lib/lessons/store.server.js';
-vi.mock('#lib/agent/plans/store.server.js', async (importOriginal) => ({
-	...(await importOriginal<typeof import('#lib/agent/plans/store.server.js')>()),
-	saveStudyPlan: vi.fn()
-}));
 vi.mock('#lib/agent/memory/service.server.js', () => ({
 	searchTutorMemories: vi.fn(async () => [{ id: 'private', text: 'Use diagrams' }]),
 	publicTutorMemory: vi.fn(async () => ({ id: 'public', text: 'Use diagrams' })),
@@ -39,27 +34,6 @@ it('only proposes deletion of a retrieved note and waits for approval', async ()
 	expect(deleteTutorMemory).not.toHaveBeenCalled();
 	await applyProposal('u', 'id', dickie.proposal!);
 	expect(deleteTutorMemory).toHaveBeenCalledWith('u', 'private');
-});
-it('merges approved tasks with existing plans and rejects unknown units', async () => {
-	const dickie = dickieTools('u', profile);
-	const course = [...getAllowedCourses()][0];
-	const task = { course, day: 1, minutes: 10, mode: 'mcq' as const, unit: 'nonexistent' };
-	const run = dickie.tools.manageStudyPlan.execute!;
-	await run({ tasks: [task] }, options);
-	expect(dickie.proposal).toBeUndefined();
-	task.unit = getUnitsForCourse(course)[0];
-	await run({ tasks: [task] }, options);
-	expect(saveStudyPlan).not.toHaveBeenCalled();
-	await applyProposal('u', 'id', dickie.proposal!);
-	expect(saveStudyPlan).toHaveBeenCalledWith(
-		'u',
-		expect.objectContaining({
-			tasks: [
-				expect.objectContaining({ course, unit: task.unit, durationMinutes: 10, status: 'todo' })
-			]
-		}),
-		{ behavior: 'merge' }
-	);
 });
 it('suggests review for repeated low scores and recognizes improvement', () => {
 	const score = (score: number) => ({ score, id: '1', course: 'Biology', unit: 'Cells' });
@@ -107,10 +81,7 @@ it('proposes lessons without persisting until approval', async () => {
 	const tooShort = await run(
 		{
 			...sampleLesson,
-			blocks: [
-				sampleLesson.blocks[0]!,
-				{ id: 'r1', type: 'recap' as const, bullets: ['Only two'] }
-			]
+			blocks: [sampleLesson.blocks[0]!, { id: 'r1', type: 'recap' as const, bullets: ['Only two'] }]
 		},
 		options
 	);
@@ -120,10 +91,14 @@ it('proposes lessons without persisting until approval', async () => {
 	expect(saveDickieLesson).not.toHaveBeenCalled();
 	expect(dickie.proposal).toMatchObject({ kind: 'lesson', lesson: { title: 'Distractors' } });
 	await applyProposal('u', 'proposal-1', dickie.proposal!);
-	expect(saveDickieLesson).toHaveBeenCalledWith('u', 'proposal-1', expect.objectContaining({
-		title: 'Distractors',
-		course: lessonCourse
-	}));
+	expect(saveDickieLesson).toHaveBeenCalledWith(
+		'u',
+		'proposal-1',
+		expect.objectContaining({
+			title: 'Distractors',
+			course: lessonCourse
+		})
+	);
 });
 
 it('normalizes diagram SVG before proposing a lesson', async () => {

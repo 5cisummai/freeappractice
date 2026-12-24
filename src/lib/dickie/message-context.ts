@@ -6,7 +6,7 @@ export type MessageContext =
 			domains: string[];
 			sources?: { domain: string; url: string; title: string }[];
 	  }
-	| { kind: 'remember' | 'update' | 'forget' | 'plan' | 'lesson' };
+	| { kind: 'remember' | 'update' | 'forget' | 'lesson' };
 
 export type Simulation = {
 	kind: 'simulation';

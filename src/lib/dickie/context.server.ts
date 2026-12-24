@@ -1,4 +1,4 @@
-import { desc, eq, and, sql } from 'drizzle-orm';
+import { desc, eq, and } from 'drizzle-orm';
 import { z } from 'zod';
 import { buildLearningContext } from '#lib/agent/personalization/learning.server.js';
 import type { TutorProfileView } from '#lib/agent/personalization/types.js';
@@ -7,9 +7,7 @@ import { getNeonDatabase } from '#lib/server/neon/db.js';
 import {
 	frqAttempts as frq,
 	mcqAttempts as mcq,
-	quizAttempts as quiz,
-	studyPlans,
-	studyTasks as tasks
+	quizAttempts as quiz
 } from '#lib/server/neon/schema.js';
 import { listLessonTitlesForContext } from '#lib/lessons/store.server.js';
 import { fitSection } from './compaction.js';
@@ -19,7 +17,7 @@ export const dickieRequest = z.strictObject({
 	message: z.string().trim().min(1).max(8000),
 	activity: z
 		.strictObject({
-			page: z.enum(['home', 'practice', 'progress', 'plan', 'exam', 'results', 'dickie']),
+			page: z.enum(['home', 'practice', 'progress', 'exam', 'results', 'dickie']),
 			course: z.string().max(100).optional(),
 			unit: z.string().max(100).optional(),
 			questionId: z.string().max(128).optional()
@@ -33,31 +31,16 @@ export async function buildDickieContext(
 	query: string,
 	activity: z.infer<typeof dickieRequest>['activity']
 ) {
-	const db = getNeonDatabase();
-	const [courses, learning, activityData, goals, lessonTitles] = await Promise.all([
+	const [courses, learning, activityData, lessonTitles] = await Promise.all([
 		getUserCourses(userId),
 		buildLearningContext(userId, query, profile),
 		recentActivity(userId),
-		db
-			.select({ course: tasks.course, unit: tasks.unit, date: tasks.taskDate, mode: tasks.mode })
-			.from(tasks)
-			.innerJoin(studyPlans, eq(tasks.planId, studyPlans.id))
-			.where(
-				and(
-					eq(studyPlans.userId, userId),
-					sql`${tasks.taskDate} >= current_date`,
-					eq(tasks.status, 'todo')
-				)
-			)
-			.orderBy(tasks.taskDate)
-			.limit(5),
 		listLessonTitlesForContext(userId)
 	]);
 	return {
 		now: new Date().toISOString(),
 		courses: fitSection([...new Set([...courses, ...profile.selectedApClasses])].join(', '), 500),
 		learning: fitSection(learning.context, 1500),
-		upcomingTasks: fitSection(JSON.stringify(goals), 500),
 		quizzes: fitSection(JSON.stringify(activityData.quizzes), 800),
 		recentMCQs: fitSection(JSON.stringify(activityData.attempts), 800),
 		lessons: fitSection(JSON.stringify(lessonTitles), 500),

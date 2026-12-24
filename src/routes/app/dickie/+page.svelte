@@ -533,11 +533,6 @@
 			clearing = false;
 		}
 	}
-	function taskDate(start: string, day: number) {
-		const date = new SvelteDate(start + 'T12:00:00');
-		date.setDate(date.getDate() + day);
-		return date.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
-	}
 </script>
 
 <svelte:head><title>Dickie | Free AP Practice</title></svelte:head>
@@ -568,9 +563,7 @@
 				<Popover.Content align="center" class="w-64 gap-0 overflow-hidden p-1">
 					{#if confirmingNew}
 						<div class="flex flex-col gap-3 p-3">
-							<p class="text-sm">
-								Clear this chat and start over? Memories, lessons, and plans stay.
-							</p>
+							<p class="text-sm">Clear this chat and start over? Memories and lessons stay.</p>
 							<div class="flex justify-end gap-2">
 								<Button variant="ghost" size="sm" onclick={() => (confirmingNew = false)}
 									>Cancel</Button
@@ -734,15 +727,7 @@
 								state="approval-requested"
 								class="max-w-lg rounded-2xl"
 							>
-								{#if proposal.kind === 'plan'}
-									<strong>Add to your study plan?</strong>
-									{#each proposal.tasks as task, i (i)}
-										<p>
-											{taskDate(proposal.startsOn, task.day)} · {task.minutes} min · {task.mode.toUpperCase()}<br
-											/>{task.course} · {task.unit}
-										</p>
-									{/each}
-								{:else if proposal.kind === 'lesson'}
+								{#if proposal.kind === 'lesson'}
 									<strong>Save this lesson?</strong>
 									<p>
 										{proposal.lesson.title}<br />

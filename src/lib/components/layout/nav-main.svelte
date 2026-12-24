@@ -6,19 +6,12 @@
 	import HomeIconComponent from '@tabler/icons-svelte/icons/home-filled';
 	import BookOpenIconComponent from '@tabler/icons-svelte/icons/book-filled';
 	import BarChart3IconComponent from '@tabler/icons-svelte/icons/chart-pie-filled';
-	import CalendarIconComponent from '@tabler/icons-svelte/icons/calendar-week-filled';
 	import DickieIcon from '@tabler/icons-svelte/icons/ghost-2-filled';
 	import ShieldIconComponent from '@tabler/icons-svelte/icons/shield-filled';
 	import type { Component } from 'svelte';
 
 	type NavHref =
-		| '/app/dickie'
-		| '/app'
-		| '/app/practice'
-		| '/app/lessons'
-		| '/app/progress'
-		| '/app/plan'
-		| '/app/admin';
+		'/app/dickie' | '/app' | '/app/practice' | '/app/lessons' | '/app/progress' | '/app/admin';
 
 	type NavItem = {
 		href: NavHref;
@@ -29,7 +22,6 @@
 	const HomeIcon = HomeIconComponent as unknown as Component;
 	const BookOpenIcon = BookOpenIconComponent as unknown as Component;
 	const BarChart3Icon = BarChart3IconComponent as unknown as Component;
-	const CalendarIcon = CalendarIconComponent as unknown as Component;
 	const ShieldIcon = ShieldIconComponent as unknown as Component;
 
 	let {
@@ -51,17 +43,11 @@
 		return items;
 	});
 
-	const practiceItems = $derived.by((): NavItem[] => {
-		const items: NavItem[] = [
-			{ href: '/app/practice', label: 'Practice', icon: BookOpenIcon },
-			{ href: '/app/lessons', label: 'Lessons', icon: LessonsIcon as unknown as Component },
-			{ href: '/app/progress', label: 'Progress', icon: BarChart3Icon }
-		];
-		if (assistantFeaturesEnabled) {
-			items.push({ href: '/app/plan', label: 'Plan', icon: CalendarIcon });
-		}
-		return items;
-	});
+	const practiceItems: NavItem[] = [
+		{ href: '/app/practice', label: 'Practice', icon: BookOpenIcon },
+		{ href: '/app/lessons', label: 'Lessons', icon: LessonsIcon as unknown as Component },
+		{ href: '/app/progress', label: 'Progress', icon: BarChart3Icon }
+	];
 
 	const adminItems = $derived.by((): NavItem[] => {
 		return isAdmin ? [{ href: '/app/admin', label: 'Admin', icon: ShieldIcon }] : [];

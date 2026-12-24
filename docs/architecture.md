@@ -28,7 +28,7 @@ flowchart TD
 | `src/lib/question-bank` | MCQ/FRQ inventory, serving, generation, refill, and human quality labels                            |
 | `src/lib/grading/frq`   | FRQ submissions and grading                                                                         |
 | `src/lib/users`         | Profiles, attempts, practice sessions, progress, history, and practice context                      |
-| `src/lib/agent`         | Conversation persistence, attachment cleanup, study plans, and memory controls                      |
+| `src/lib/agent`         | Conversation persistence, attachment cleanup, and memory controls                      |
 | `src/lib/tutor`         | Question-specific tutoring                                                                          |
 | `src/lib/billing`       | Plan registry, Polar subscription sync, grants, and access resolution                               |
 | `src/lib/server/neon`   | Database adapter and Drizzle schemas                                                                |
@@ -67,7 +67,7 @@ Super access is evaluated per user and capability.
 
 ## Tutor and Super
 
-Tutor provides question-specific help. Dickie is offline. Its conversation store, audit records, and attachment metadata remain available for reconnection. Existing study plans still support task completion.
+Tutor provides question-specific help. Dickie is offline. Its conversation store, audit records, and attachment metadata remain available for reconnection.
 
 AI calls use the shared [gateway credential helper](../src/lib/server/gateway-credentials.server.ts), with model selection owned by the relevant domain modules. Access checks combine feature flags, account preferences, age confirmation, plan capabilities, and usage controls.
 

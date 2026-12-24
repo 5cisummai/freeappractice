@@ -66,10 +66,10 @@
 					<li>
 						<strong>AI interactions:</strong> prompts, written responses, conversation context, and feedback
 						you send to the standard tutor, Coach, or other AI features. Coach may also process your practice
-						data to generate recommendations and study plans. Images you attach to Coach are stored in
-						private Vercel Blob storage tied to that chat and sent to the AI provider when needed to answer
-						your questions. They remain until you delete the chat or your account, including if your Supporter
-						subscription ends. File deletion is queued and retried if storage is temporarily unavailable.
+						data to generate recommendations. Images you attach to Coach are stored in private Vercel
+						Blob storage tied to that chat and sent to the AI provider when needed to answer your questions.
+						They remain until you delete the chat or your account, including if your Supporter subscription
+						ends. File deletion is queued and retried if storage is temporarily unavailable.
 					</li>
 					<li>
 						<strong>Coach dictation:</strong> If you choose to dictate and grant microphone access, your
@@ -78,8 +78,8 @@
 						appears in your draft for you to edit or discard before sending.
 					</li>
 					<li>
-						<strong>Supporter conversations:</strong> Coach conversations, tool activity, and approved actions
-						are stored for continuity and personalization. Previously stored Supporter Tutor conversations
+						<strong>Supporter conversations:</strong> Coach conversations, tool activity, and approved
+						actions are stored for continuity and personalization. Previously stored Supporter Tutor conversations
 						may remain until deleted. The standard free Tutor does not use this durable Supporter conversation
 						system.
 					</li>
@@ -156,7 +156,7 @@
 					</li>
 					<li>To authenticate accounts, maintain sessions, and protect the Service</li>
 					<li>To track progress, bookmarks, attempts, and saved preferences</li>
-					<li>To personalize tutoring and build or update study plans</li>
+					<li>To personalize tutoring</li>
 					<li>To transcribe Coach dictation and track Coach credit usage</li>
 					<li>To send transactional emails such as verification and password reset emails</li>
 					<li>To process subscriptions, payments, taxes, cancellations, and account access</li>
@@ -184,24 +184,24 @@
 			<section>
 				<h2>5. Supporter AI and Tutor Memory</h2>
 				<p>
-					Supporter’s Coach and study plans use your selected AP classes, target dates, study
-					availability, teaching-style preference, and scored practice patterns. We do not use these
-					features to predict AP exam scores or make decisions about admission, employment, credit,
-					insurance, or other high-impact opportunities.
+					Supporter’s Coach uses your selected AP classes, target dates, study availability,
+					teaching-style preference, and scored practice patterns. We do not use these features to
+					predict AP exam scores or make decisions about admission, employment, credit, insurance,
+					or other high-impact opportunities.
 				</p>
 				<p class="mt-2">
 					Tutor memory is optional and is limited to learning preferences, stable study constraints,
 					and recurring course misconceptions. It is not a transcript store. We use a pseudonymous
 					identifier rather than your account ID for this memory. You can pause memory reads and
-					writes, inspect saved facts, delete individual facts, or delete all facts in Supporter setup.
-					After Supporter access ends, tutor memory is retained for up to 90 days before scheduled
-					deletion, unless you delete it sooner or delete your account.
+					writes, inspect saved facts, delete individual facts, or delete all facts in Supporter
+					setup. After Supporter access ends, tutor memory is retained for up to 90 days before
+					scheduled deletion, unless you delete it sooner or delete your account.
 				</p>
 				<p class="mt-2">
-					Supporter Coach and question Tutor use separate durable conversation threads, while sharing
-					the student learning model and approved long-term memory. Question references and attempt
-					identifiers are validated on the server; the browser does not provide canonical answers,
-					grades, or hidden grading context as trusted input.
+					Supporter Coach and question Tutor use separate durable conversation threads, while
+					sharing the student learning model and approved long-term memory. Question references and
+					attempt identifiers are validated on the server; the browser does not provide canonical
+					answers, grades, or hidden grading context as trusted input.
 				</p>
 			</section>
 
@@ -211,9 +211,9 @@
 					We use HTTP-only session cookies to keep you signed in, plus first-party cookies for
 					onboarding, first-use hints, timezone, analytics consent, and sidebar state. Local storage
 					stores theme and settings preferences and opt-in analytics controls. Session storage can
-					hold temporary written-response drafts and Coach session state. Durable Supporter conversation
-					messages remain server-side so a signed-in student can continue a Coach or question Tutor
-					thread after reload.
+					hold temporary written-response drafts and Coach session state. Durable Supporter
+					conversation messages remain server-side so a signed-in student can continue a Coach or
+					question Tutor thread after reload.
 				</p>
 				<p class="mt-2">
 					If you accept optional PostHog analytics, PostHog may set first-party cookies and use
@@ -355,10 +355,9 @@
 						the draft, the text is saved as part of your Coach conversation. Vercel and SpaceXAI
 						handle data they process under their own retention practices.
 					</li>
-					<li>Study-plan records expire after approximately 90 days.</li>
 					<li>
-						Durable Supporter conversation messages and Coach audit records are retained while needed
-						for Supporter continuity and are removed with the account.
+						Durable Supporter conversation messages and Coach audit records are retained while
+						needed for Supporter continuity and are removed with the account.
 					</li>
 
 					<li>
@@ -380,12 +379,12 @@
 					progress, bookmarks, and written-response submissions while keeping your account. You can
 					request account deletion in Settings or by contacting us. Account deletion initiates
 					removal of app-owned account, profile, practice, personalization, billing-mirror,
-					study-plan, feedback, audit, and shared-practice records where they are tied to your
-					account; authentication records are handled by Better Auth, active subscriptions are
-					canceled when a payment processor is configured, and Mem0, PostHog person, and related
-					cleanup jobs are queued and retried when configured. Information held by third parties,
-					backups, logs, email providers, billing systems, or support records may persist under
-					their own practices or legal obligations.
+					feedback, audit, and shared-practice records where they are tied to your account;
+					authentication records are handled by Better Auth, active subscriptions are canceled when
+					a payment processor is configured, and Mem0, PostHog person, and related cleanup jobs are
+					queued and retried when configured. Information held by third parties, backups, logs,
+					email providers, billing systems, or support records may persist under their own practices
+					or legal obligations.
 				</p>
 			</section>
 

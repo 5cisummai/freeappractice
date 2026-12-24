@@ -25,7 +25,7 @@ const profile = {
 	ageConfirmedAt: '2026-08-04T00:00:00.000Z'
 };
 
-describe.each(['studyPlans', 'dickie'] as const)('authorizeFeatureRequest for %s', (feature) => {
+describe.each(['dickie'] as const)('authorizeFeatureRequest for %s', (feature) => {
 	beforeEach(() => {
 		vi.clearAllMocks();
 		mocks.getTutorProfileView.mockResolvedValue(profile);
@@ -36,8 +36,8 @@ describe.each(['studyPlans', 'dickie'] as const)('authorizeFeatureRequest for %s
 
 	it('denies disabled assistant features before age, but leaves memory management available', async () => {
 		mocks.getAssistantFeaturesEnabledForRequest.mockResolvedValue(false);
-		const studyPlans = await authorizeFeatureRequest({ locals: {} }, 'user-1', feature);
-		expect(studyPlans).toMatchObject({
+		const access = await authorizeFeatureRequest({ locals: {} }, 'user-1', feature);
+		expect(access).toMatchObject({
 			allowed: false,
 			status: 403,
 			code: 'assistant_disabled',
@@ -95,10 +95,8 @@ describe.each(['studyPlans', 'dickie'] as const)('authorizeFeatureRequest for %s
 
 describe.each([
 	['free', 'dickie', false],
-	['free', 'studyPlans', false],
 	['free', 'memory', false],
 	['super', 'dickie', true],
-	['super', 'studyPlans', true],
 	['super', 'memory', true]
 ] as const satisfies ReadonlyArray<readonly [Plan, Feature, boolean]>)(
 	'planHasFeature(%s, %s)',

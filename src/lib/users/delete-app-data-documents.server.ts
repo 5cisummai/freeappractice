@@ -6,7 +6,6 @@ import {
 	planGrants,
 	planSubscriptions,
 	questionFeedback,
-	studyPlans,
 	tutorProfiles,
 	usageRollups
 } from '#lib/server/neon/schema.js';
@@ -25,7 +24,6 @@ export async function deleteAppDataDocuments(userIds: string[]): Promise<void> {
 		db.delete(planSubscriptions).where(inArray(planSubscriptions.userId, userIds)),
 		db.delete(planGrants).where(inArray(planGrants.userId, userIds)),
 		db.delete(usageRollups).where(inArray(usageRollups.userId, userIds)),
-		db.delete(studyPlans).where(inArray(studyPlans.userId, userIds)),
 		db.delete(coachAudits).where(inArray(coachAudits.userId, userIds))
 	]);
 }

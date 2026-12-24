@@ -444,7 +444,7 @@ export async function linkCoachAuditsToAssistantMessage(
 		const item = part as Record<string, unknown>;
 		if (typeof item.type !== 'string' || !item.type.startsWith('tool-')) return [];
 		const toolName = item.type.slice('tool-'.length);
-		return toolName === 'update_goals' || toolName === 'update_study_plan' ? [{ toolName }] : [];
+		return toolName === 'update_goals' ? [{ toolName }] : [];
 	});
 	for (const toolPart of toolParts) {
 		const [audit] = await getNeonDatabase()

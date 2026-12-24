@@ -28,7 +28,7 @@
 			note: `Or $${PRICES.super.yearly} per year`,
 			features: [
 				'Everything in Free',
-				'Personalized study plans and lessons',
+				'Personalized lessons',
 				`Dickie with memory and ${planLimit('super', 'monthlyCredits')} credits per month`,
 				'Supporter badge for your profile',
 				'Your support helps keep AP practice free'
@@ -45,14 +45,16 @@
 	<SectionIntro id="pricing-heading">
 		{#snippet title()}Pricing{/snippet}
 		{#snippet description()}
-			Practice for free, or add Supporter for a study plan built around your AP classes.
+			Practice for free, or add Supporter for lessons built around your AP classes.
 		{/snippet}
 	</SectionIntro>
 	<div class="mt-8 grid gap-4 lg:grid-cols-2 lg:gap-5">
 		{#each plans as plan (plan.name)}
 			{@const paid = plan.name !== 'Free'}
 			<Card
-				class="relative isolate rounded-2xl p-5 shadow-none sm:p-8 {plan.name === 'Supporter' ? 'ring-primary/40' : ''}"
+				class="relative isolate rounded-2xl p-5 shadow-none sm:p-8 {plan.name === 'Supporter'
+					? 'ring-primary/40'
+					: ''}"
 			>
 				{#if plan.name === 'Supporter'}
 					<div

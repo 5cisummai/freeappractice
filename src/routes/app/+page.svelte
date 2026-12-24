@@ -6,14 +6,12 @@
 	import DickieIcon from '@tabler/icons-svelte/icons/ghost-2-filled';
 	import { Progress } from '#lib/components/ui/progress/index.js';
 	import ChevronRightIcon from '@tabler/icons-svelte/icons/chevron-right';
-	import ClockIcon from '@tabler/icons-svelte/icons/clock';
 	import FlameIcon from '@tabler/icons-svelte/icons/flame-filled';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import EmptyState from '#lib/components/app/empty-state.svelte';
 	import FirstUseHint from '#lib/components/onboarding/first-use-hint.svelte';
 	import PageShell from '#lib/components/layout/page-shell.svelte';
 	import * as Card from '#lib/components/ui/card/index.js';
-	import type { StudyTask } from '#lib/agent/plans/types.js';
 	import type { StatsData } from '#lib/users/types.js';
 	import { onboardingCourses } from '#lib/onboarding-courses.js';
 	const lightbulbImage = '/illustrations/lightbulb.png';
@@ -28,23 +26,6 @@
 
 	const statsData = $derived(data.stats as StatsData);
 	const recent = $derived(statsData.recentPerformance);
-	const studyPlan = $derived(data.studyPlan);
-	const canViewStudyPlan = $derived(data.canViewStudyPlan ?? false);
-	const todaysTask = $derived(
-		studyPlan?.tasks.find(
-			(task) => task.status === 'todo' && task.date.slice(0, 10) === data.today
-		) ?? null
-	);
-	const planTaskCount = $derived(studyPlan?.tasks.length ?? 0);
-	const planCompletedCount = $derived(
-		studyPlan?.tasks.filter((task) => task.status === 'done').length ?? 0
-	);
-	const compactPlanTasks = $derived.by(() => {
-		const tasks = [...(studyPlan?.tasks ?? [])].sort((a, b) => a.date.localeCompare(b.date));
-		const todos = tasks.filter((task) => task.status === 'todo');
-		return todos.slice(0, 3);
-	});
-	const allPlanTasksComplete = $derived(planTaskCount > 0 && planCompletedCount === planTaskCount);
 	const streak = $derived(statsData?.overview.currentStreak ?? 0);
 	const hasActivity = $derived(
 		(statsData?.overview.totalQuestions ?? 0) > 0 || (statsData?.overview.frqSubmissions ?? 0) > 0
@@ -71,29 +52,12 @@
 		hasActivity ? `Welcome back, ${firstName}` : `Welcome, ${firstName}!`
 	);
 	const focusHref = $derived(
-		todaysTask
-			? (todaysTask.practiceHref ?? resolve('app/plan'))
-			: recommendation
-				? resolve(
-						`app/practice?course=${encodeURIComponent(recommendation.name)}${recommendation.unit ? '&unit=' + encodeURIComponent(recommendation.unit) : ''}`
-					)
-				: null
+		recommendation
+			? resolve(
+					`app/practice?course=${encodeURIComponent(recommendation.name)}${recommendation.unit ? '&unit=' + encodeURIComponent(recommendation.unit) : ''}`
+				)
+			: null
 	);
-
-	function taskTitle(task: StudyTask): string {
-		return task.unit.trim() || task.course;
-	}
-
-	function modeLabel(mode: StudyTask['mode']): string {
-		if (mode === 'frq') return 'Free response';
-		if (mode === 'review') return 'Review';
-		return 'MCQ';
-	}
-
-	function formatPlanTaskDate(dateKey: string): string {
-		const date = new Date(`${dateKey.slice(0, 10)}T12:00:00.000Z`);
-		return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric', timeZone: 'UTC' });
-	}
 
 	function progressBarClass(iconClass: string): string {
 		if (iconClass.includes('sky')) return 'bg-sky-500';
@@ -134,13 +98,10 @@
 			>
 				<div class="@xl:pr-[28%]">
 					<h2 class="font-display text-2xl font-semibold tracking-tight text-balance @xl:text-3xl">
-						{todaysTask?.course ?? recommendation?.name}
+						{recommendation?.name}
 					</h2>
 					<p class="mt-1 text-sm leading-6 text-muted-foreground">
-						{#if todaysTask}
-							{todaysTask.unit ? todaysTask.unit + ' · ' : ''}{modeLabel(todaysTask.mode)} · {todaysTask.durationMinutes}
-							min
-						{:else if recommendation?.unit}
+						{#if recommendation?.unit}
 							{recommendation.unit}
 						{:else if recommendation?.answered}
 							{recommendation.answered} MCQs answered
@@ -155,21 +116,15 @@
 					class="absolute top-1/2 right-5 hidden w-1/4 -translate-y-1/2 object-contain @xl:block"
 				/>
 				<Button id="dashboard-practice-hint-target" href={focusHref} class="@xl:self-start">
-					{todaysTask
-						? 'Start task'
-						: recommendation?.lastPracticedAt
-							? 'Continue practicing'
-							: 'Start practicing'}
+					{recommendation?.lastPracticedAt ? 'Continue practicing' : 'Start practicing'}
 					<ArrowRightIcon class="size-4" aria-hidden="true" />
 				</Button>
-				{#if !todaysTask}
-					<FirstUseHint
-						id="dashboard-practice"
-						anchorId="dashboard-practice-hint-target"
-						side="bottom"
-						align="start"
-					/>
-				{/if}
+				<FirstUseHint
+					id="dashboard-practice"
+					anchorId="dashboard-practice-hint-target"
+					side="bottom"
+					align="start"
+				/>
 			</Card.Root>
 
 			<Card.Root class="justify-between gap-4 rounded-2xl p-5 shadow-none @xl:p-6">
@@ -275,46 +230,6 @@
 		</EmptyState>
 	{/if}
 
-	{#if canViewStudyPlan && studyPlan}
-		<section class="space-y-4" aria-labelledby="my-plan-heading">
-			<div class="flex items-center justify-between">
-				<h2
-					id="my-plan-heading"
-					class="font-display text-xl font-medium tracking-tight @xl:text-2xl"
-				>
-					My plan
-				</h2>
-				<a href={resolve('app/plan')} class="text-sm font-medium text-primary hover:underline"
-					>View plan</a
-				>
-			</div>
-			<Card.Root class="gap-0 divide-y rounded-2xl py-0 shadow-none">
-				<p class="px-5 py-4 text-muted-foreground">
-					{!planTaskCount
-						? 'This plan has no tasks yet.'
-						: allPlanTasksComplete
-							? 'All tasks complete.'
-							: `${planCompletedCount} of ${planTaskCount} tasks complete`}
-				</p>
-				{#each compactPlanTasks as task (task.id)}
-					<Item href={task.practiceHref ?? resolve('app/plan')}>
-						<div class="min-w-0 flex-1">
-							<p class="font-medium group-hover:text-primary">{taskTitle(task)}</p>
-							<p class="mt-1 text-xs text-muted-foreground">
-								{task.unit ? task.course + ' · ' : ''}{modeLabel(task.mode)} · {formatPlanTaskDate(
-									task.date
-								)}
-							</p>
-						</div>
-						<span class="flex shrink-0 items-center gap-1 text-xs text-muted-foreground"
-							><ClockIcon class="size-4" aria-hidden="true" />{task.durationMinutes} min</span
-						>
-						<ChevronRightIcon class="size-4 text-muted-foreground" aria-hidden="true" />
-					</Item>
-				{/each}
-			</Card.Root>
-		</section>
-	{/if}
 	{#if data.assistantFeaturesEnabled}
 		<Item variant="muted" href={resolve('app/dickie')} class="font-medium">
 			<DickieIcon class="size-5 shrink-0 text-primary" aria-hidden="true" />

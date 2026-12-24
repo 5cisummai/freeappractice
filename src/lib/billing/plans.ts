@@ -5,7 +5,7 @@ export const PAST_DUE_GRACE_MS = 7 * 24 * 60 * 60 * 1000;
 export const PLANS = ['free', 'super'] as const;
 export type Plan = (typeof PLANS)[number];
 
-export type Feature = 'dickie' | 'studyPlans' | 'memory';
+export type Feature = 'dickie' | 'memory';
 export type Limit = 'monthlyCredits';
 
 type PlanDefinition = {
@@ -22,12 +22,12 @@ export const PRICES = {
 export const PLAN_DEFINITIONS = {
 	free: {
 		label: 'Free',
-		features: { dickie: false, studyPlans: false, memory: false },
+		features: { dickie: false, memory: false },
 		limits: { monthlyCredits: 0 }
 	},
 	super: {
 		label: 'Supporter',
-		features: { dickie: true, studyPlans: true, memory: true },
+		features: { dickie: true, memory: true },
 		limits: { monthlyCredits: 200 }
 	}
 } as const satisfies Record<Plan, PlanDefinition>;

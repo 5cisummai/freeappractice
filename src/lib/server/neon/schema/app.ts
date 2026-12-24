@@ -15,10 +15,7 @@ import {
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 import type { ExamSection } from '#lib/exams/session.js';
-import type {
-	LessonDocument,
-	LessonProgressAnswers
-} from '#lib/lessons/schema.js';
+import type { LessonDocument, LessonProgressAnswers } from '#lib/lessons/schema.js';
 import type { FrqGrade } from '#lib/question-bank/frq/types.js';
 import { authUsers } from './auth';
 import { createdAt, updatedAt } from './common';
@@ -117,7 +114,10 @@ export const userProfiles = appSchema.table('user_profiles', {
 	displayName: text('display_name'),
 	bio: text('bio'),
 	avatar: text('avatar'),
-	sharedFields: text('shared_fields').array().notNull().default(sql`ARRAY[]::text[]`),
+	sharedFields: text('shared_fields')
+		.array()
+		.notNull()
+		.default(sql`ARRAY[]::text[]`),
 	profileTimezone: text('profile_timezone').notNull().default('UTC'),
 	assistantFeaturesEnabled: boolean('assistant_features_enabled').notNull().default(true),
 	courses: text('courses')
@@ -372,9 +372,7 @@ export const bookmarks = appSchema.table(
 		questionId: text('question_id').notNull(),
 		createdAt: createdAt()
 	},
-	(table) => [
-		uniqueIndex('bookmarks_user_question_uq').on(table.userId, table.questionId)
-	]
+	(table) => [uniqueIndex('bookmarks_user_question_uq').on(table.userId, table.questionId)]
 );
 
 export const frqAttempts = appSchema.table(
@@ -532,38 +530,6 @@ export const usageRollups = appSchema.table(
 		updatedAt: updatedAt()
 	},
 	(table) => [primaryKey({ columns: [table.userId, table.month] })]
-);
-
-export const studyPlans = appSchema.table(
-	'study_plans',
-	{
-		id: text('id').primaryKey(),
-		userId: text('user_id')
-			.notNull()
-			.references(() => authUsers.id, { onDelete: 'cascade' }),
-		startsOn: date('starts_on', { mode: 'date' }).notNull(),
-		createdAt: createdAt(),
-		updatedAt: updatedAt()
-	},
-	(table) => [uniqueIndex('study_plans_user_uq').on(table.userId)]
-);
-
-export const studyTasks = appSchema.table(
-	'study_tasks',
-	{
-		id: text('id').primaryKey(),
-		planId: text('plan_id')
-			.notNull()
-			.references(() => studyPlans.id, { onDelete: 'cascade' }),
-		course: text('course').notNull(),
-		unit: text('unit').notNull(),
-		mode: text('mode').notNull(),
-		taskDate: date('task_date', { mode: 'date' }).notNull(),
-		durationMinutes: integer('duration_minutes').notNull(),
-		status: text('status').notNull().default('todo'),
-		practiceHref: text('practice_href')
-	},
-	(table) => [index('study_tasks_plan_date_idx').on(table.planId, table.taskDate)]
 );
 
 export const coachAudits = appSchema.table(

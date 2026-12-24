@@ -9,8 +9,6 @@ import {
 	quizAttemptQuestions,
 	mcqQuestions,
 	frqAttempts,
-	studyTasks,
-	studyPlans,
 	tutorTargetDates
 } from '#lib/server/neon/schema.js';
 import { scheduleBackgroundTask } from '#lib/server/background-task.server.js';
@@ -118,14 +116,11 @@ export function checkPractice(userId: string, kind: 'quiz' | 'frq', id: string) 
 
 export async function checkUpcoming() {
 	const db = getNeonDatabase();
-	// Rotate through active students with an upcoming target date or unfinished task.
+	// Rotate through active students with an upcoming target date.
 	const candidates = await db.execute(sql`
  with due as (
- select user_id,course,target_date as day,'exam' as kind from ${tutorTargetDates}
+ select user_id,course,target_date as day from ${tutorTargetDates}
  where target_date between current_date+1 and current_date+3
- union all
- select p.user_id,t.course,t.task_date,'task' from ${studyTasks} t join ${studyPlans} p on t.plan_id=p.id
- where t.status='todo' and t.task_date=current_date
  ), batch as (
  select id from ${threads} where ${eligible} and user_id in(select user_id from due)
  and coalesce((context->>'checkedAt')::timestamptz,'-infinity')<now()-interval '6 hours'
@@ -133,16 +128,13 @@ export async function checkUpcoming() {
  ), checked as (
  update ${threads} set context=context||jsonb_build_object('checkedAt',now()) where id in(select id from batch) returning user_id
  )
- select distinct on (user_id) user_id,course,day::text,kind from due join checked using(user_id) order by user_id,kind,day`);
+ select distinct on (user_id) user_id,course,day::text from due join checked using(user_id) order by user_id,day`);
 	for (let i = 0; i < candidates.rows.length; i += 5) {
 		await Promise.all(
 			candidates.rows.slice(i, i + 5).map(async (row) => {
-				const { user_id, course, day, kind } = row;
-				const text =
-					kind === 'exam'
-						? `Your ${course} target date is ${day}. Want to pick one topic to review?`
-						: `You have ${course} practice on today's plan. Want to get started?`;
-				await deliver(String(user_id), { key: `pip:${kind}:${day}:${course}`, text }).catch(() =>
+				const { user_id, course, day } = row;
+				const text = `Your ${course} target date is ${day}. Want to pick one topic to review?`;
+				await deliver(String(user_id), { key: `pip:exam:${day}:${course}`, text }).catch(() =>
 					logger.warn('Dickie scheduled suggestion failed')
 				);
 			})

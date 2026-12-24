@@ -35,8 +35,8 @@
 				aria-hidden="true"
 			></div>
 			<FeatureOverlay
-				title="Personal study plans"
-				description="Tell Dickie how much time you have. Review the suggested tasks before adding them to your plan."
+				title="Personalized review"
+				description="Tell Dickie how much time you have. Get suggestions based on your recent practice."
 			/>
 			<div class="mx-auto w-full max-w-2xl rounded-xl border bg-card p-4 sm:p-8">
 				<p
@@ -64,7 +64,7 @@
 					<div
 						class="flex items-center gap-2 rounded-t-xl bg-muted/60 px-4 py-3 text-sm font-medium"
 					>
-						<Calendar class="size-5 text-primary" />Add to your study plan?
+						<Calendar class="size-5 text-primary" />Suggested review
 						<span class="ml-auto text-muted-foreground">20 min</span>
 					</div>
 					<ul

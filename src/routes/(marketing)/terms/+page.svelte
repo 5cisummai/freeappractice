@@ -42,11 +42,11 @@
 				<h2>2. Accounts and Eligibility</h2>
 				<p>
 					Some features require an account, including progress syncing, bookmarks, saved settings,
-					history across devices, Dickie, and study plans. You must provide accurate information, keep
-					your login credentials secure, and notify us if you believe your account has been
-					compromised. You are responsible for activity that occurs under your account. You must be
-					at least 13 years old to create or use an account. If you are under 13, do not create an
-					account or submit personal information.
+					history across devices and Dickie. You must provide accurate information, keep your login
+					credentials secure, and notify us if you believe your account has been compromised. You
+					are responsible for activity that occurs under your account. You must be at least 13 years
+					old to create or use an account. If you are under 13, do not create an account or submit
+					personal information.
 				</p>
 			</section>
 
@@ -76,9 +76,9 @@
 					Supporter is an optional subscription for students aged 13 or older at $9 per month or $79
 					per year, plus applicable tax. It renews automatically until you cancel in the billing
 					portal. Payments and the billing portal are provided by Polar. Supporter includes Dickie,
-					tutor memory, saved study plans, and up to 200 Dickie credits per month. AP practice and
-					question tutoring remain available without a paid membership. Dickie Live audio draws from
-					your monthly credit balance based on call duration. Web search uses 0.25 credits per search.
+					tutor memory, and up to 200 Dickie credits per month. AP practice and question tutoring
+					remain available without a paid membership. Dickie Live audio draws from your monthly
+					credit balance based on call duration. Web search uses 0.25 credits per search.
 				</p>
 			</section>
 
@@ -109,8 +109,8 @@
 					explanations, written-response grades, tutoring content, Coach suggestions, and study
 					plans. AI-generated content can be incomplete, incorrect, biased, or misleading. AI grades
 					are practice feedback, not official AP scores or professional advice. Review important
-					information and use your own judgment. Coach suggestions and study-plan changes are
-					provided for study organization, not as a guarantee of performance.
+					information and use your own judgment. Coach suggestions are provided for study
+					organization, not as a guarantee of performance.
 				</p>
 			</section>
 
@@ -139,15 +139,15 @@
 			<section>
 				<h2>9. Third-Party Services</h2>
 				<p>
-					The Service depends on third-party providers, including OpenAI for AI operations and Dickie
-					Live audio, Google for sign-in and Google One Tap, Neon-hosted PostgreSQL for database
-					storage, Resend for transactional emails, PostHog for optional product analytics, Vercel for
-					hosting, infrastructure, AI Gateway, and private Blob storage, Polar for payments and taxes,
-					Parallel for optional web search, Cloudflare for optional Web Analytics and asset delivery,
-					Sentry for error and performance monitoring, Mem0 for optional tutor memory, and Upstash for
-					short-lived service controls and vector memory storage. Those providers may process data
-					according to their own terms and privacy policies. We are not responsible for third-party
-					services that we do not control.
+					The Service depends on third-party providers, including OpenAI for AI operations and
+					Dickie Live audio, Google for sign-in and Google One Tap, Neon-hosted PostgreSQL for
+					database storage, Resend for transactional emails, PostHog for optional product analytics,
+					Vercel for hosting, infrastructure, AI Gateway, and private Blob storage, Polar for
+					payments and taxes, Parallel for optional web search, Cloudflare for optional Web
+					Analytics and asset delivery, Sentry for error and performance monitoring, Mem0 for
+					optional tutor memory, and Upstash for short-lived service controls and vector memory
+					storage. Those providers may process data according to their own terms and privacy
+					policies. We are not responsible for third-party services that we do not control.
 				</p>
 			</section>
 
@@ -189,9 +189,9 @@
 					Terms, security concerns, or operational reasons. You may delete your account through the
 					Service or by contacting us. Deletion removes the account record from our primary database
 					and initiates removal of app-owned profile, practice, personalization, billing-mirror,
-					study-plan, feedback, audit, and tutor-memory data. Some information may remain in
-					backups, logs, billing records, or third-party systems for a limited time, and provider
-					backups or support records may not be immediately removable by us.
+					feedback, audit, and tutor-memory data. Some information may remain in backups, logs,
+					billing records, or third-party systems for a limited time, and provider backups or
+					support records may not be immediately removable by us.
 				</p>
 			</section>
 

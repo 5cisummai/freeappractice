@@ -2,10 +2,8 @@ import { reactions, type Reaction } from './reactions.js';
 import { tool } from 'ai';
 import { z } from 'zod';
 import { getUnitsForCourse, isMcqPracticeCourse } from '#lib/catalog/courses.js';
-import { getFrqCourseProfile } from '#lib/question-bank/frq/profiles.server.js';
 import { findActiveQuestionsForQuiz } from '#lib/question-bank/mcq/repository.server.js';
 import { getUserProgress } from '#lib/users/model.server.js';
-import { addStudyPlanDays, saveStudyPlan } from '#lib/agent/plans/store.server.js';
 import {
 	publicTutorMemory,
 	searchTutorMemories,
@@ -21,14 +19,6 @@ import { searchHistory } from './conversation.server.js';
 import { recentActivity } from './context.server.js';
 
 const course = z.string().trim().min(1).max(100);
-const task = z.object({
-	course,
-	unit: z.string().max(160),
-	mode: z.enum(['review', 'mcq', 'frq']),
-	day: z.number().int().min(0).max(6),
-	minutes: z.number().int().min(5).max(30)
-});
-const plan = z.object({ tasks: z.array(task).min(1).max(14) });
 const note = z.string().trim().min(1).max(300);
 const memoryId = z.string().min(1).max(100);
 const memory = z.discriminatedUnion('action', [
@@ -37,7 +27,6 @@ const memory = z.discriminatedUnion('action', [
 	z.object({ action: z.literal('forget'), memoryId })
 ]);
 export const proposalSchema = z.union([
-	plan.extend({ kind: z.literal('plan'), startsOn: z.iso.date() }),
 	z.object({ kind: z.literal('memory'), change: memory, previous: z.string().optional() }),
 	z.object({ kind: z.literal('lesson'), lesson: lessonDocumentSchema })
 ]);
@@ -46,28 +35,6 @@ export function memoryAllowed(profile: TutorProfileView) {
 	return profile.memoryEnabled && !!profile.memoryDisclosureSeenAt;
 }
 export async function applyProposal(userId: string, id: string, proposal: Proposal) {
-	if (proposal.kind === 'plan') {
-		const tasks = proposal.tasks.map((t, index) => ({
-			id: `${id}-${index}`,
-			course: t.course,
-			unit: t.unit,
-			mode: t.mode,
-			date: addStudyPlanDays(proposal.startsOn, t.day),
-			durationMinutes: t.minutes,
-			status: 'todo' as const,
-			practiceHref:
-				t.mode === 'review'
-					? undefined
-					: '/app/practice?' +
-						new URLSearchParams({
-							course: t.course,
-							unit: t.unit,
-							...(t.mode === 'frq' ? { mode: 'frq' } : {})
-						})
-		}));
-		await saveStudyPlan(userId, { startsOn: proposal.startsOn, tasks }, { behavior: 'merge' });
-		return;
-	}
 	if (proposal.kind === 'lesson') {
 		await saveDickieLesson(userId, id, proposal.lesson);
 		return;
@@ -159,23 +126,6 @@ export function dickieTools(userId: string, profile: TutorProfileView) {
 						options: [q.optionA, q.optionB, q.optionC, q.optionD]
 					}
 				};
-			}
-		}),
-		manageStudyPlan: tool({
-			description:
-				'Propose adding tasks to a weekly plan. Day 0 is today UTC. Use exact catalog units. Requires student approval.',
-			inputSchema: plan,
-			execute: async ({ tasks }) => {
-				for (const t of tasks) {
-					const units = getUnitsForCourse(t.course);
-					if (
-						!units.includes(t.unit) ||
-						(t.mode === 'frq' && !getFrqCourseProfile(t.course)) ||
-						(t.mode === 'mcq' && !isMcqPracticeCourse(t.course))
-					)
-						return { error: 'Check course and unit', course: t.course, units };
-				}
-				return propose({ kind: 'plan', startsOn: new Date().toISOString().slice(0, 10), tasks });
 			}
 		}),
 		proposeLesson: tool({

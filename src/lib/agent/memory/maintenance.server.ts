@@ -3,16 +3,9 @@ import { randomUUID } from 'node:crypto';
 import { and, asc, eq, gt, inArray, isNull, lte } from 'drizzle-orm';
 import { logger } from '#lib/server/logger.js';
 import { getNeonDatabase } from '#lib/server/neon/db.js';
-import {
-	planGrants,
-	studyPlans,
-	superCleanupJobs,
-	tutorProfiles
-} from '#lib/server/neon/schema.js';
+import { planGrants, superCleanupJobs, tutorProfiles } from '#lib/server/neon/schema.js';
 import { getPlanAccess } from '#lib/billing/subscriptions.server.js';
 import { planHasFeature } from '#lib/billing/plans.js';
-
-import { STUDY_PLAN_RETENTION_DAYS } from '#lib/agent/plans/store.server.js';
 
 import { cleanupCoachImages } from '#lib/agent/attachments/images.server.js';
 
@@ -24,7 +17,6 @@ export type SuperMaintenanceSummary = {
 	downgradesQueued: number;
 	cleanupCompleted: number;
 	cleanupRetried: number;
-	studyPlansDeleted: number;
 };
 
 function memoryRetentionCutoff(now: Date): Date {
@@ -83,7 +75,6 @@ async function processCleanupJob(
 
 		await deleteAllTutorMemoriesById(job.mem0UserId);
 		if (job.kind === 'downgrade_purge') {
-			await db.delete(studyPlans).where(eq(studyPlans.userId, job.userId));
 			await db
 				.update(tutorProfiles)
 				.set({ memoryPurgedAt: now, updatedAt: now })
@@ -114,7 +105,6 @@ export async function runAgentRetention(
 	await cleanupCoachImages(now);
 
 	const cutoff = memoryRetentionCutoff(now);
-	const studyPlanCutoff = new Date(now.getTime() - STUDY_PLAN_RETENTION_DAYS * 24 * 60 * 60 * 1000);
 	const expiredProfiles = await db
 		.select({ userId: tutorProfiles.userId, mem0UserId: tutorProfiles.mem0UserId })
 		.from(tutorProfiles)
@@ -166,11 +156,6 @@ export async function runAgentRetention(
 		})
 	);
 
-	const expiredStudyPlans = await db
-		.delete(studyPlans)
-		.where(lte(studyPlans.updatedAt, studyPlanCutoff))
-		.returning({ id: studyPlans.id });
-
 	const jobs = await db
 		.select()
 		.from(superCleanupJobs)
@@ -188,7 +173,6 @@ export async function runAgentRetention(
 	return {
 		downgradesQueued: profilesToPurge.length,
 		cleanupCompleted: results.filter((result) => result === 'completed').length,
-		cleanupRetried: results.filter((result) => result === 'retried').length,
-		studyPlansDeleted: expiredStudyPlans.length
+		cleanupRetried: results.filter((result) => result === 'retried').length
 	};
 }

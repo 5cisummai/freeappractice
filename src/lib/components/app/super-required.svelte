@@ -5,7 +5,7 @@
 	import { authClient } from '#lib/auth/client.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 
-	let { feature }: { feature: 'dickie' | 'plan' | 'lessons' | 'memory' } = $props();
+	let { feature }: { feature: 'dickie' | 'lessons' | 'memory' } = $props();
 
 	let checkoutBusy = $state(false);
 
@@ -26,12 +26,6 @@
 			title: 'Dickie is part of Supporter',
 			description:
 				'Ask Dickie to explain a tricky concept or help you decide what to practice next.'
-		},
-		plan: {
-			image: '/illustrations/notebook.png',
-			title: 'Study plans are part of Supporter',
-			description:
-				'Get a weekly schedule of practice questions and review sessions for your AP courses.'
 		},
 		memory: {
 			image: '/illustrations/notebook.png',
@@ -83,9 +77,6 @@
 						<div class="h-3 w-4/5 rounded-full bg-muted"></div>
 						<div class="h-2 w-1/2 rounded-full bg-muted"></div>
 					</div>
-					{#if feature === 'plan'}
-						<span class="h-6 w-16 rounded-full bg-muted"></span>
-					{/if}
 				</div>
 			{/if}
 		{/each}

@@ -4,7 +4,6 @@
 	import ExternalLink from '@tabler/icons-svelte/icons/external-link';
 	import { onDestroy } from 'svelte';
 	import Brain from '@tabler/icons-svelte/icons/brain';
-	import CalendarCheck from '@tabler/icons-svelte/icons/calendar-check';
 	import Book from '@tabler/icons-svelte/icons/book';
 	import World from '@tabler/icons-svelte/icons/world';
 	import type { MessageContext } from '#lib/dickie/message-context.js';
@@ -27,7 +26,6 @@
 		remember: [Brain, 'Added to memory'],
 		update: [Brain, 'Updated memory'],
 		forget: [Brain, 'Removed from memory'],
-		plan: [CalendarCheck, 'Added to study plan'],
 		lesson: [Book, 'Lesson saved']
 	} as const;
 </script>
