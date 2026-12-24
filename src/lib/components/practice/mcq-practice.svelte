@@ -12,7 +12,6 @@
 	import { presentedStemFromMcq } from '#lib/components/questions/presented-question.js';
 	import { createQuestionCore } from '#lib/components/questions/question-core.svelte.js';
 	import QuestionTutor from '#lib/components/questions/question-tutor.svelte';
-	import FirstUseHint from '#lib/components/onboarding/first-use-hint.svelte';
 	import type { AnswerResult, BugReportContext, TutorMode } from '#lib/question-bank/mcq/types.js';
 	import { getSubjectCalculator } from '#lib/question-bank/mcq/subject-calculator.js';
 	import CalculatorIcon from '@tabler/icons-svelte/icons/calculator-filled';
@@ -28,7 +27,6 @@
 		unitRange,
 		requestVersion,
 		presetQuestionId,
-		showFirstUseHint = false,
 		tutorMode = 'free',
 		setupControls,
 		cardShadow = false,
@@ -39,7 +37,6 @@
 		unitRange?: readonly number[];
 		requestVersion: number;
 		presetQuestionId?: string;
-		showFirstUseHint?: boolean;
 		tutorMode?: TutorMode;
 		setupControls: Snippet;
 		cardShadow?: boolean;
@@ -199,7 +196,8 @@
 		header={setupControls}
 		extraShadow={cardShadow}
 		title="Practice is warming up"
-		message={core.statusMessage || 'This course unit is still being prepared. Your class and unit selection are unchanged.'}
+		message={core.statusMessage ||
+			'This course unit is still being prepared. Your class and unit selection are unchanged.'}
 		waitSeconds={core.poolWarmingRetryAfterSeconds}
 		busy={core.isLoading}
 		retry={() => void core.retryWarmingLoad()}
@@ -214,12 +212,16 @@
 		retry={() => void core.loadQuestion()}
 	/>
 {:else if !core.currentQuestion}
-	<QuestionPlaceholder controls={setupControls} loading={showQuestionSkeleton} extraShadow={cardShadow} />
+	<QuestionPlaceholder
+		controls={setupControls}
+		loading={showQuestionSkeleton}
+		extraShadow={cardShadow}
+	/>
 {:else if core.currentQuestion}
 	<FullQuestion
 		class={cardShadow ? 'shadow-md' : ''}
-		layout={expanded ? "fullscreen" : "compact"}
-		title={[selectedCourse, selectedUnit].filter(Boolean).join(" · ")}
+		layout={expanded ? 'fullscreen' : 'compact'}
+		title={[selectedCourse, selectedUnit].filter(Boolean).join(' · ')}
 		onExpand={() => (expanded = true)}
 		onClose={() => (expanded = false)}
 		{setupControls}
@@ -269,7 +271,7 @@
 				{#if core.hasCheckedAnswer}
 					<p class="text-sm text-muted-foreground" role="status">{core.feedbackMessage}</p>
 				{:else}
-					<div id="question-tools-hint-target" class="flex flex-wrap gap-1">
+					<div class="flex flex-wrap gap-1">
 						<Button
 							variant="ghost"
 							size="sm"
@@ -346,16 +348,6 @@
 		{/snippet}
 	</FullQuestion>
 
-	{#if showFirstUseHint}
-		<FirstUseHint
-			id="question-tools"
-			anchorId="question-tools-hint-target"
-			active={Boolean(core.currentQuestion && !core.hasCheckedAnswer)}
-			skipWhenInactive={core.hasCheckedAnswer}
-			side="top"
-			align="start"
-		/>
-	{/if}
 	{#if core.currentQuestion && tutorMode !== 'hidden'}
 		{#key core.currentQuestion.questionId ?? core.currentQuestion.prompt}
 			<QuestionTutor
@@ -364,7 +356,6 @@
 				unit={selectedUnit}
 				questionId={core.currentQuestion.questionId}
 				topic={core.currentQuestion.topic}
-				{showFirstUseHint}
 			/>
 		{/key}
 	{/if}

@@ -56,7 +56,6 @@
 					class="data-active:bg-primary/10 data-active:font-medium data-active:text-primary"
 				>
 					{#snippet child({ props })}
-						<!-- eslint-disable svelte/no-navigation-without-resolve -- settingsHref preserves the current resolved route -->
 						<a
 							data-sveltekit-reset="false"
 							href={settingsHref()}
@@ -66,7 +65,6 @@
 							<SettingsIcon />
 							<span>Settings</span>
 						</a>
-						<!-- eslint-enable svelte/no-navigation-without-resolve -->
 					{/snippet}
 				</Sidebar.MenuButton>
 			</Sidebar.MenuItem>
@@ -74,7 +72,6 @@
 			<Sidebar.MenuItem>
 				<Sidebar.MenuButton tooltipContent="Community">
 					{#snippet child({ props })}
-						<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
 						<a href={COMMUNITY_DISCORD_URL} target="_blank" rel="noopener noreferrer" {...props}>
 							<BrandDiscordIcon />
 							<span>Community</span>

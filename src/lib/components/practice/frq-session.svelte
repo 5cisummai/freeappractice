@@ -19,7 +19,6 @@
 		requestVersion: number;
 		presetQuestionId?: string;
 		tutorMode?: TutorMode;
-		showFirstUseHint?: boolean;
 		onGraded?: (attempt: FrqAttemptView) => void;
 		onSkipped?: () => void;
 		setupControls?: Snippet<[disabled?: boolean]>;
@@ -45,7 +44,6 @@
 		requestVersion,
 		presetQuestionId = '',
 		tutorMode = 'free',
-		showFirstUseHint = false,
 		onGraded,
 		onSkipped,
 		setupControls,
@@ -139,7 +137,8 @@
 		header={setupControls ? controls : undefined}
 		extraShadow={cardShadow}
 		title="Written-response practice is warming up"
-		message={core.statusMessage || 'This course unit is still being prepared. Your class and unit selection are unchanged.'}
+		message={core.statusMessage ||
+			'This course unit is still being prepared. Your class and unit selection are unchanged.'}
 		waitSeconds={core.poolWarmingRetryAfterSeconds}
 		busy={core.isLoading}
 		retry={() => void core.retryWarmingLoad()}
@@ -221,7 +220,6 @@
 					frqQuestionId={question.questionId}
 					frqAttemptId={core.attemptId}
 					topic={question.formatId}
-					{showFirstUseHint}
 				/>
 			{/key}
 		{/snippet}

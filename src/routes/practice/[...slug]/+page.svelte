@@ -81,14 +81,10 @@
 	<meta name="twitter:image" content="https://freeappractice.org/logo.png" />
 	<meta name="twitter:site" content="@freeappractice" />
 
-	<!-- eslint-disable-next-line svelte/no-at-html-tags -->
 	{@html jsonLdMarkup}
-	<!-- eslint-disable-next-line svelte/no-at-html-tags -->
 	{@html breadcrumbJsonLdMarkup}
-	<!-- eslint-disable-next-line svelte/no-at-html-tags -->
 	{@html faqJsonLdMarkup}
 	{#if quizJsonLdMarkup}
-		<!-- eslint-disable-next-line svelte/no-at-html-tags -->
 		{@html quizJsonLdMarkup}
 	{/if}
 </svelte:head>

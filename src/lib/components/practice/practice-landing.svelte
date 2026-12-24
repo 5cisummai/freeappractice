@@ -83,10 +83,7 @@
 			</section>
 
 			{#if practicePage.slug === 'ap-art-history' || practicePage.layout?.practiceShell !== 'hidden'}
-				<section
-					class="px-2 py-4 sm:px-8 sm:py-10 lg:px-16"
-					aria-label="Practice"
-				>
+				<section class="px-2 py-4 sm:px-8 sm:py-10 lg:px-16" aria-label="Practice">
 					{#if practicePage.slug === 'ap-art-history'}
 						<ApArtHistoryPracticeShell presentation="hero" />
 					{:else}
@@ -148,7 +145,6 @@
 							{#each practicePage.links as link (link.href)}
 								<li>
 									<!-- Catalog links are validated internal paths or explicit external URLs. -->
-									<!-- eslint-disable svelte/no-navigation-without-resolve -->
 									<a
 										href={link.href}
 										class="text-sm text-primary underline-offset-4 hover:underline"
@@ -157,7 +153,6 @@
 									>
 										{link.label}
 									</a>
-									<!-- eslint-enable svelte/no-navigation-without-resolve -->
 								</li>
 							{/each}
 						</ul>

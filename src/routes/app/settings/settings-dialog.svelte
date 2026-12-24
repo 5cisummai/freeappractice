@@ -7,7 +7,6 @@
 	import { onMount, untrack } from 'svelte';
 	import * as AlertDialog from '#lib/components/ui/alert-dialog/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
-	import * as Popover from '#lib/components/ui/popover/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Label } from '#lib/components/ui/label/index.js';
 	import { Switch } from '#lib/components/ui/switch/index.js';
@@ -36,13 +35,11 @@
 	import InfoIcon from '@tabler/icons-svelte/icons/info-circle';
 	import CreditCardIcon from '@tabler/icons-svelte/icons/credit-card';
 
-	import HintCard from '#lib/components/onboarding/hint-card.svelte';
 	import { authClient } from '#lib/auth/client.js';
 	import { apiFetch, getResponseMessage, readJsonOrNull } from '#lib/client/api.js';
 	import { privacy } from '#lib/client/privacy.svelte.js';
 	import { accountActions } from '#lib/client/settings.svelte.js';
 	import { themeController } from '#lib/client/theme.svelte.js';
-	import { resetUiHints } from '#lib/client/ui-hints.svelte.js';
 	import { resetPostHogUser } from '#lib/client/posthog-analytics.js';
 	import { onboardingCourseGroups } from '#lib/onboarding-courses.js';
 	import type { TutorTeachingStyle } from '#lib/agent/personalization/types.js';
@@ -138,7 +135,6 @@
 	function closeSettings() {
 		const url = new URL(page.url.href);
 		url.searchParams.delete('settings');
-		// eslint-disable-next-line svelte/no-navigation-without-resolve -- retain the current route
 		void goto(url, { replace: true, reset: false, state: page.state });
 	}
 
@@ -204,7 +200,6 @@
 	function handleSectionChange(value: string | undefined) {
 		if (!value || !sections.some((section) => section.id === value)) return;
 		activeSection = value;
-		// eslint-disable-next-line svelte/no-navigation-without-resolve -- keep the current route and update only the section
 		void goto(settingsHref(value), { shallow: true, replace: true, state: page.state });
 		panel?.scrollTo(0, 0);
 		search = '';
@@ -227,11 +222,6 @@
 
 	function resetAccountForm() {
 		accountForm = { name: data.user.name, email: data.user.email };
-	}
-
-	function resetProductHints() {
-		resetUiHints();
-		toast.success('First-use hints reset. Open Practice to see them again.');
 	}
 
 	async function handleDeleteAccount() {
@@ -767,7 +757,7 @@
 						id="advanced"
 						headingId="settings-advanced"
 						title="Advanced"
-						description="Tools for testing and first-use tips."
+						description="Tools for testing."
 						hidden={activeSection !== 'advanced'}
 					>
 						<SettingsSection>
@@ -780,35 +770,6 @@
 									variant="outline"
 									size="sm"
 									href={resolve('app/onboarding?reset=1')}>Reset</Button
-								>
-							</SettingsItem>
-							<SettingsItem
-								title="Preview hint card"
-								description="Open the feature hint popover to check layout and copy."
-							>
-								<Popover.Root>
-									<Popover.Trigger>
-										{#snippet child({ props })}
-											<Button type="button" variant="outline" size="sm" {...props}
-												>Show hint card</Button
-											>
-										{/snippet}
-									</Popover.Trigger>
-									<HintCard
-										side="bottom"
-										align="end"
-										sideOffset={8}
-										title="Pick your course"
-										description="Choose your AP class first, then pick a unit or task."
-									/>
-								</Popover.Root>
-							</SettingsItem>
-							<SettingsItem
-								title="Reset first-use hints"
-								description="Show the small tips for the home page, practice selector, question tools, and Tutor again."
-							>
-								<Button type="button" variant="outline" size="sm" onclick={resetProductHints}
-									>Reset</Button
 								>
 							</SettingsItem>
 						</SettingsSection>

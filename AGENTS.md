@@ -6,7 +6,7 @@ Free AP Practice is an AP exam preparation platform with MCQs, FRQs, progress tr
 
 - **Stack:** TypeScript, Bun, SvelteKit, Tailwind CSS, Neon PostgreSQL, Drizzle
 - **Deployment:** Vercel serverless
-- **Tooling:** ESLint, Prettier, Svelte MCP, Vercel Flags
+- **Tooling:** Oxlint, Prettier, Svelte MCP, Vercel Flags
 
 ### Repository Map
 

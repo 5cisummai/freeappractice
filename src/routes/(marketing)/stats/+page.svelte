@@ -131,7 +131,6 @@
 				</h2>
 				<Card.Root>
 					<div class="space-y-3 p-4">
-						<!-- eslint-disable-next-line svelte/require-each-key -->
 						{#each Array.from({ length: 8 }, (_, i) => i) as index (index)}
 							<div class="flex items-center gap-4">
 								<Skeleton.Root class="h-4 w-32" />
@@ -151,7 +150,6 @@
 				</h2>
 				<Card.Root>
 					<div class="space-y-3 p-4">
-						<!-- eslint-disable-next-line svelte/require-each-key -->
 						{#each Array.from({ length: 10 }, (_, i) => i) as index (index)}
 							<div class="flex items-center gap-4">
 								<Skeleton.Root class="h-4 flex-1" />

@@ -89,7 +89,6 @@
 			}
 			// Dynamic /app/... return path from login redirects.
 			// goto rejects paths that don't match a route, so fall back to the app home.
-			// eslint-disable-next-line svelte/no-navigation-without-resolve -- redirectPath is a validated app path
 			goto(redirectPath).catch(() => goto(resolve('app')));
 		} catch {
 			errorMessage = 'Network error. Please try again.';

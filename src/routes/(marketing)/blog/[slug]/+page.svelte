@@ -64,7 +64,6 @@
 
 			<!-- Text is pre sanitized from the server and only the article is in the serif font because it look better I guess -->
 			<div class="prose [&_h2]:font-display [&_h2]:font-medium">
-				<!-- eslint-disable-next-line svelte/no-at-html-tags -->
 				{@html data.htmlContent}
 			</div>
 

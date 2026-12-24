@@ -26,7 +26,6 @@
 	export type PracticeCapabilities = {
 		frqCourses?: readonly string[];
 		tutorMode?: TutorMode;
-		showFirstUseHints?: boolean;
 	};
 	export type PracticeQuizConfig = {
 		count?: number;
@@ -117,7 +116,6 @@
 		frqEnabled ? ['unlimited', 'graded', 'frq'] : ['unlimited', 'graded']
 	);
 	const tutorMode = $derived(capabilities.tutorMode ?? 'free');
-	const showFirstUseHints = $derived(capabilities.showFirstUseHints ?? false);
 	const mode = $derived<'mcq' | 'frq'>(practiceMode === 'frq' ? 'frq' : 'mcq');
 	const activeQuizMode = $derived(Boolean(sharedQuiz) || practiceMode === 'graded');
 	const showUnlimitedMcq = $derived(!activeQuizMode && practiceMode === 'unlimited');
@@ -227,7 +225,6 @@
 		bind:unitRange
 		{mode}
 		allowedCourses={practiceMode === 'frq' ? frqCourses : undefined}
-		showFirstUseHint={showFirstUseHints}
 		quizMode={activeQuizMode}
 		bind:count
 		generateLabel={activeQuizMode
@@ -295,7 +292,6 @@
 					{unitRange}
 					{requestVersion}
 					presetQuestionId={presetQuestionId || undefined}
-					showFirstUseHint={showFirstUseHints}
 					{tutorMode}
 					setupControls={practiceControls}
 					onAnswered={(result) => onEvent?.({ type: 'answered', result })}
@@ -317,7 +313,6 @@
 							{requestVersion}
 							{presetQuestionId}
 							{tutorMode}
-							showFirstUseHint={showFirstUseHints}
 							onGraded={handleFrqGraded}
 							setupControls={practiceControls}
 							cardShadow={cardShadow ?? presentation === 'hero-card'}

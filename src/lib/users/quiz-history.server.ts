@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { and, eq } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import { getNeonDatabase } from '#lib/server/neon/db.js';
 import { getQuestionsLookupMap } from '#lib/question-bank/mcq/repository.server.js';
 import { sanitizeAttemptTimeMs } from '#lib/users/attempt-time.js';

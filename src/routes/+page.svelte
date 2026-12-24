@@ -247,7 +247,6 @@
 		}
 	</script>
 
-	<!-- eslint-disable-next-line svelte/no-at-html-tags -->
 	{@html homeFaqJsonLdMarkup}
 
 	<script type="application/ld+json">

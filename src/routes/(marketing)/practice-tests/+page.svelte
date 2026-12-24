@@ -79,7 +79,6 @@
 		content="Free AP practice tests for every unit of Bio, Calc AB/BC, APUSH, Chem, Lang, Psych and 20 more. Unlimited AP-style questions with explanations."
 	/>
 	<meta name="twitter:image" content="https://freeappractice.org/logo.png" />
-	<!-- eslint-disable-next-line svelte/no-at-html-tags -->
 	{@html jsonLdMarkup}
 </svelte:head>
 
@@ -118,7 +117,6 @@
 			<ul>
 				{#each officialResources as resource (resource.href)}
 					<li>
-						<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
 						<a href={resource.href} target="_blank" rel="noopener noreferrer">
 							{resource.label}
 							<ExternalLinkIcon class="ml-1 inline size-3.5" aria-hidden="true" />

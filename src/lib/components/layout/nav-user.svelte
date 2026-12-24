@@ -97,7 +97,6 @@
 				<DropdownMenu.Group>
 					<DropdownMenu.Item>
 						{#snippet child({ props })}
-							<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- settingsHref preserves the current resolved route -->
 							<a data-sveltekit-reset="false" href={settingsHref()} {...props}
 								><SettingsIcon />Settings</a
 							>

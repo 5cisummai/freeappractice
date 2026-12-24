@@ -9,7 +9,6 @@
 	import FlameIcon from '@tabler/icons-svelte/icons/flame-filled';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import EmptyState from '#lib/components/app/empty-state.svelte';
-	import FirstUseHint from '#lib/components/onboarding/first-use-hint.svelte';
 	import PageShell from '#lib/components/layout/page-shell.svelte';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import type { StatsData } from '#lib/users/types.js';
@@ -115,16 +114,10 @@
 					alt=""
 					class="absolute top-1/2 right-5 hidden w-1/4 -translate-y-1/2 object-contain @xl:block"
 				/>
-				<Button id="dashboard-practice-hint-target" href={focusHref} class="@xl:self-start">
+				<Button href={focusHref} class="@xl:self-start">
 					{recommendation?.lastPracticedAt ? 'Continue practicing' : 'Start practicing'}
 					<ArrowRightIcon class="size-4" aria-hidden="true" />
 				</Button>
-				<FirstUseHint
-					id="dashboard-practice"
-					anchorId="dashboard-practice-hint-target"
-					side="bottom"
-					align="start"
-				/>
 			</Card.Root>
 
 			<Card.Root class="justify-between gap-4 rounded-2xl p-5 shadow-none @xl:p-6">
@@ -165,7 +158,6 @@
 				<h2 id="your-courses" class="font-display text-xl font-medium tracking-tight @xl:text-2xl">
 					Your courses
 				</h2>
-				<!-- eslint-disable svelte/no-navigation-without-resolve -- settingsHref preserves the current resolved route -->
 				<a
 					data-sveltekit-reset="false"
 					href={settingsHref()}
@@ -173,7 +165,6 @@
 				>
 					Manage courses
 				</a>
-				<!-- eslint-enable svelte/no-navigation-without-resolve -->
 			</div>
 
 			<div class="grid gap-4 @xl:grid-cols-2 @4xl:grid-cols-3">

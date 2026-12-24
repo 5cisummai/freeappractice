@@ -9,7 +9,16 @@
 		"browser": true,
 		"node": true
 	},
-	"ignorePatterns": ["**/*.svelte"],
+	"ignorePatterns": ["src/routes/+page.svelte"],
+	"globals": {
+		"$state": "readonly",
+		"$derived": "readonly",
+		"$effect": "readonly",
+		"$props": "readonly",
+		"$bindable": "readonly",
+		"$inspect": "readonly",
+		"$host": "readonly"
+	},
 	"rules": {
 		"constructor-super": "error",
 		"for-direction": "error",
@@ -64,7 +73,8 @@
 		"no-unused-vars": [
 			"error",
 			{
-				"argsIgnorePattern": "^_"
+				"argsIgnorePattern": "^_",
+				"varsIgnorePattern": "^_"
 			}
 		],
 		"no-useless-backreference": "error",
@@ -97,7 +107,7 @@
 	},
 	"overrides": [
 		{
-			"files": ["**/*.ts", "**/*.tsx", "**/*.mts", "**/*.cts"],
+			"files": ["**/*.ts", "**/*.tsx", "**/*.mts", "**/*.cts", "**/*.svelte"],
 			"rules": {
 				"constructor-super": "off",
 				"getter-return": "off",

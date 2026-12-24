@@ -12,7 +12,6 @@
 	import ShareIcon from '@tabler/icons-svelte/icons/share';
 	import SlidersHorizontalIcon from '@tabler/icons-svelte/icons/adjustments-horizontal';
 	import BugReportDialog from '#lib/components/questions/bug-report-dialog.svelte';
-	import FirstUseHint from '#lib/components/onboarding/first-use-hint.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Select from '#lib/components/ui/select/index.js';
 	import { Slider } from '#lib/components/ui/slider/index.js';
@@ -38,7 +37,6 @@
 		allowedCourses?: readonly string[];
 		onGenerate?: () => void;
 		onSelectionChange?: (selectedCourse: string, selectedUnit: string) => void;
-		showFirstUseHint?: boolean;
 	};
 
 	let {
@@ -54,8 +52,7 @@
 		generateLabel = 'Practice',
 		allowedCourses,
 		onGenerate,
-		onSelectionChange,
-		showFirstUseHint = false
+		onSelectionChange
 	}: QuestionSelectorProps = $props();
 
 	const courses = $derived.by(() => {
@@ -219,7 +216,6 @@
 					{#snippet child({ props })}
 						<Button
 							{...props}
-							id="practice-class-hint-target"
 							variant="outline"
 							role="combobox"
 							aria-label={selectedCourse ? `AP Class: ${selectedCourse}` : 'AP Class'}
@@ -257,16 +253,6 @@
 					</Command.Root>
 				</Popover.Content>
 			</Popover.Root>
-			{#if showFirstUseHint}
-				<FirstUseHint
-					id="practice-selector"
-					anchorId="practice-class-hint-target"
-					description={taskControl
-						? 'Choose your AP class first, then pick a task.'
-						: 'Choose your AP class first, then pick a unit.'}
-					align="start"
-				/>
-			{/if}
 		</div>
 
 		<div class="col-span-2 min-w-0 flex-[1.5]">
@@ -365,7 +351,8 @@
 					onValueChange={(value) => (count = Number(value || count))}
 				>
 					<Select.Trigger aria-label="Question count" class="w-full lg:w-auto">
-						{count} {count === 1 ? 'question' : 'questions'}
+						{count}
+						{count === 1 ? 'question' : 'questions'}
 					</Select.Trigger>
 					<Select.Content>
 						<Select.Group>
@@ -387,9 +374,12 @@
 			{#if generateLabel === 'Start practice'}
 				<span
 					aria-hidden="true"
-					class="pointer-events-none absolute top-full right-1/2 z-10 mt-1 hidden w-max translate-x-32 items-end text-3xl sm:translate-x-24 font-bold text-primary sm:text-4xl lg:right-0 lg:translate-x-0 lg:text-5xl [#practice[data-show-hint=true]_&]:flex"
+					class="pointer-events-none absolute top-full right-1/2 z-10 mt-1 hidden w-max translate-x-32 items-end text-3xl font-bold text-primary sm:translate-x-24 sm:text-4xl lg:right-0 lg:translate-x-0 lg:text-5xl [#practice[data-show-hint=true]_&]:flex"
 				>
-					<span class="-rotate-6 [font-family:Caveat,cursive] motion-safe:animate-[practice-write_700ms_ease-in-out_both]">Try it out</span>
+					<span
+						class="-rotate-6 [font-family:Caveat,cursive] motion-safe:animate-[practice-write_700ms_ease-in-out_both]"
+						>Try it out</span
+					>
 					<svg
 						class="size-24! sm:size-28! lg:size-36!"
 						viewBox="0 0 144 144"
@@ -400,19 +390,22 @@
 					>
 						<path
 							pathLength="1"
-							class="motion-safe:[stroke-dasharray:1] motion-safe:animate-[practice-draw_750ms_ease-in-out_650ms_both]"
+							class="motion-safe:animate-[practice-draw_750ms_ease-in-out_650ms_both] motion-safe:[stroke-dasharray:1]"
 							stroke-width="5"
-							d="M6 124C47 128 93 104 84 80C76 59 45 77 62 91C83 109 131 65 105 8" />
+							d="M6 124C47 128 93 104 84 80C76 59 45 77 62 91C83 109 131 65 105 8"
+						/>
 						<path
 							pathLength="1"
-							class="motion-safe:[stroke-dasharray:1] motion-safe:animate-[practice-draw_240ms_ease-in-out_1400ms_both]"
+							class="motion-safe:animate-[practice-draw_240ms_ease-in-out_1400ms_both] motion-safe:[stroke-dasharray:1]"
 							stroke-width="4.5"
-							d="M90 42Q96 22 105 7Q117 17 132 29" />
+							d="M90 42Q96 22 105 7Q117 17 132 29"
+						/>
 						<path
 							pathLength="1"
-							class="motion-safe:[stroke-dasharray:1] motion-safe:animate-[practice-draw_280ms_ease-in-out_1580ms_both]"
+							class="motion-safe:animate-[practice-draw_280ms_ease-in-out_1580ms_both] motion-safe:[stroke-dasharray:1]"
 							stroke-width="1.8"
-							d="M12 128Q51 129 78 102M114 60Q120 36 104 9L93 38M106 10L128 30" />
+							d="M12 128Q51 129 78 102M114 60Q120 36 104 9L93 38M106 10L128 30"
+						/>
 					</svg>
 				</span>
 			{/if}

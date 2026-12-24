@@ -27,7 +27,6 @@
 </script>
 
 {#if href}
-	<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
 	<a data-slot="item" {href} class={classes} {...rest}>
 		{@render children?.()}
 	</a>

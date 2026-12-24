@@ -94,7 +94,6 @@
 				>
 					<span>College Board official image set</span>
 					<!-- External College Board CED URL; not an app route. -->
-					<!-- eslint-disable svelte/no-navigation-without-resolve -->
 					<a
 						href={core.work.collegeBoardSource}
 						target="_blank"
@@ -103,7 +102,6 @@
 					>
 						CED identifier
 					</a>
-					<!-- eslint-enable svelte/no-navigation-without-resolve -->
 				</figcaption>
 			</figure>
 

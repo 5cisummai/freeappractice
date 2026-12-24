@@ -11,7 +11,7 @@ import { defineConfig } from 'vitest/config';
 const rootDir = path.dirname(fileURLToPath(import.meta.url));
 const isVitest = Boolean(process.env.VITEST);
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
 	plugins: [
 		...(isVitest
 			? []
@@ -108,7 +108,8 @@ export default defineConfig({
 			},
 			tracing: { server: true }
 		}),
-		...(isVitest ? [] : [vercelToolbar()])
+		// The toolbar opens a local HTTP server that would keep `svelte-kit sync` and builds from exiting.
+		...(command === 'serve' && !isVitest ? [vercelToolbar()] : [])
 	],
 	resolve: {
 		// shadcn-svelte only exports ./tailwind.css under the "style" condition,
@@ -120,4 +121,4 @@ export default defineConfig({
 		}
 	},
 	test: { include: ['tests/unit/**/*.test.ts'] }
-});
+}));

@@ -584,7 +584,6 @@
 						<Item class="rounded-sm px-3 py-2" href={resolve('app/settings/memory')}>
 							<Brain class="size-4 text-muted-foreground" />Memories
 						</Item>
-						<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- settingsHref preserves the current resolved route -->
 						<Item
 							class="rounded-sm px-3 py-2"
 							data-sveltekit-reset={false}
@@ -805,7 +804,7 @@
 			{#if access === 'age_required'}<a class="block underline" href={resolve('app/confirm-age')}
 					>Confirm age</a
 				>
-			{:else if access === 'assistant_disabled'}<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- settingsHref preserves the current resolved route -->
+			{:else if access === 'assistant_disabled'}
 				<a class="block underline" data-sveltekit-reset="false" href={settingsHref()}
 					>Open settings</a
 				>

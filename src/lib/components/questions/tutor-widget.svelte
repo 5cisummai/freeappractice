@@ -9,7 +9,6 @@
 	import SendHorizontalIcon from '@tabler/icons-svelte/icons/send-filled';
 	import SparklesIcon from '@tabler/icons-svelte/icons/sparkles-filled';
 	import RichText from '#lib/components/content/rich-text.svelte';
-	import FirstUseHint from '#lib/components/onboarding/first-use-hint.svelte';
 	import * as Message from '#lib/components/ai-elements/message/index.js';
 	import { Shimmer } from '#lib/components/ai-elements/shimmer/index.js';
 	import { cn } from '#lib/utils.js';
@@ -24,7 +23,6 @@
 		frqQuestionId?: string;
 		frqAttemptId?: string;
 		topic?: string;
-		showFirstUseHint?: boolean;
 		embedded?: boolean;
 	};
 
@@ -35,7 +33,6 @@
 		frqQuestionId = '',
 		frqAttemptId = '',
 		topic = '',
-		showFirstUseHint = false,
 		embedded = false
 	}: TutorWidgetProps = $props();
 
@@ -523,8 +520,5 @@
 				<MessageSquareIcon class="h-5 w-5" />
 			{/if}
 		</button>
-		{#if showFirstUseHint}
-			<FirstUseHint id="tutor-widget" anchorId="ai-tutor-trigger" side="top" align="end" />
-		{/if}
 	</div>
 {/if}

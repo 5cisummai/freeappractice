@@ -10,7 +10,6 @@
 		frqQuestionId?: string;
 		frqAttemptId?: string;
 		topic?: string;
-		showFirstUseHint?: boolean;
 	};
 
 	let {
@@ -20,19 +19,10 @@
 		questionId = '',
 		frqQuestionId = '',
 		frqAttemptId = '',
-		topic = '',
-		showFirstUseHint = false
+		topic = ''
 	}: QuestionTutorProps = $props();
 </script>
 
 {#if tutorMode !== 'hidden'}
-	<TutorWidget
-		{course}
-		{unit}
-		{questionId}
-		{frqQuestionId}
-		{frqAttemptId}
-		{topic}
-		{showFirstUseHint}
-	/>
+	<TutorWidget {course} {unit} {questionId} {frqQuestionId} {frqAttemptId} {topic} />
 {/if}

@@ -131,8 +131,7 @@
 					initial={runnerInitial}
 					capabilities={{
 						frqCourses: data.frqEnabled ? data.frqCourses : [],
-						tutorMode: data.assistantFeaturesEnabled ? 'free' : 'hidden',
-						showFirstUseHints: true
+						tutorMode: data.assistantFeaturesEnabled ? 'free' : 'hidden'
 					}}
 					quiz={{
 						count: data.defaultQuizCount,
