@@ -3,7 +3,7 @@ import {
 	deleteTutorMemory,
 	isTutorMemoryConfigured,
 	resolveTutorMemoryId
-} from '#lib/agent/memory/service.server.js';
+} from '#lib/dickie/memory/service.server.js';
 
 export const DELETE = withAuthedHandler(
 	async (event, userId) => {

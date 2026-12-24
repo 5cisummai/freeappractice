@@ -1,5 +1,5 @@
 import { liveVoices } from '#lib/dickie/live.server.js';
-import { getPlanAccessForRequest } from '#lib/agent/access.server.js';
+import { getPlanAccessForRequest } from '#lib/dickie/access.server.js';
 import { planHasFeature } from '#lib/billing/plans.js';
 import type { PageServerLoad } from './$types';
 

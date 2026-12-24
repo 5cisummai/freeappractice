@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest';
 import { respondToDickie } from '#lib/dickie/agent.server.js';
-import type { TutorProfileView } from '#lib/agent/personalization/types.js';
+import type { TutorProfileView } from '#lib/dickie/personalization/types.js';
 
 const commit = vi.hoisted(() => vi.fn());
 vi.mock('#lib/dickie/conversation.server.js', () => ({
@@ -12,7 +12,7 @@ vi.mock('#lib/dickie/conversation.server.js', () => ({
 	})
 }));
 vi.mock('#lib/dickie/context.server.js', () => ({ buildDickieContext: async () => ({}) }));
-vi.mock('#lib/agent/usage/credits.server.js', () => ({ chargeCredits: async () => {} }));
+vi.mock('#lib/dickie/usage/credits.server.js', () => ({ chargeCredits: async () => {} }));
 vi.mock('ai', async (original) => ({
 	...(await original<typeof import('ai')>()),
 	streamText: ({ abortSignal }: { abortSignal: AbortSignal }) => ({

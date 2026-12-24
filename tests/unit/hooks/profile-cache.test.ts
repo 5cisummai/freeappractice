@@ -5,7 +5,7 @@ const mocks = vi.hoisted(() => ({
 	getAgeConfirmedAt: vi.fn()
 }));
 
-vi.mock('#lib/agent/personalization/profile.server.js', () => ({
+vi.mock('#lib/dickie/personalization/profile.server.js', () => ({
 	getTutorProfileView: mocks.getTutorProfileView,
 	getAgeConfirmedAt: mocks.getAgeConfirmedAt
 }));
@@ -13,7 +13,7 @@ vi.mock('#lib/agent/personalization/profile.server.js', () => ({
 import {
 	getAgeConfirmedAtForRequest,
 	getTutorProfileViewForRequest
-} from '#lib/agent/access.server.js';
+} from '#lib/dickie/access.server.js';
 
 describe('request-local tutor profile cache', () => {
 	beforeEach(() => {

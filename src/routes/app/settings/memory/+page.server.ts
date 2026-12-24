@@ -1,10 +1,10 @@
-import { authorizeFeatureRequest, getPlanAccessForRequest } from '#lib/agent/access.server.js';
+import { authorizeFeatureRequest, getPlanAccessForRequest } from '#lib/dickie/access.server.js';
 import type { PageServerLoad } from './$types';
 import {
 	getTutorMemoryPublicId,
 	isTutorMemoryConfigured,
 	listTutorMemories
-} from '#lib/agent/memory/service.server.js';
+} from '#lib/dickie/memory/service.server.js';
 
 export const load: PageServerLoad = async ({ locals }) => {
 	const userId = locals.userId!;

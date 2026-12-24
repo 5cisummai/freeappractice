@@ -8,7 +8,7 @@ vi.mock('parallel-web', () => ({
 		search = search;
 	}
 }));
-vi.mock('#lib/agent/usage/credits.server.js', () => ({
+vi.mock('#lib/dickie/usage/credits.server.js', () => ({
 	getCreditUsage: async () => ({ used: 750, limit: 1000 })
 }));
 

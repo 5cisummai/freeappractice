@@ -1,8 +1,8 @@
 import { z } from 'zod';
 import { withAuthedHandler } from '#lib/auth/route-helpers.server.js';
-import { isTutorMemoryConfigured } from '#lib/agent/memory/service.server.js';
-import { updateTutorProfile } from '#lib/agent/personalization/profile.server.js';
-import { getTutorProfileViewForRequest } from '#lib/agent/access.server.js';
+import { isTutorMemoryConfigured } from '#lib/dickie/memory/service.server.js';
+import { updateTutorProfile } from '#lib/dickie/personalization/profile.server.js';
+import { getTutorProfileViewForRequest } from '#lib/dickie/access.server.js';
 
 const MAX_SELECTED_CLASSES = 20;
 const MAX_TARGET_DATES = 20;

@@ -2,7 +2,7 @@ import { tool } from 'ai';
 import Parallel from 'parallel-web';
 import { PARALLEL_API_KEY } from '$app/env/private';
 import { z } from 'zod';
-import { getCreditUsage } from '#lib/agent/usage/credits.server.js';
+import { getCreditUsage } from '#lib/dickie/usage/credits.server.js';
 import type { Plan } from '#lib/billing/plans.js';
 
 const searchCost = 250;

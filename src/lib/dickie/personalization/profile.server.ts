@@ -5,7 +5,7 @@ import type {
 	TutorProfileUpdate,
 	TutorProfileView,
 	TutorTeachingStyle
-} from '#lib/agent/personalization/types.js';
+} from '#lib/dickie/personalization/types.js';
 import { getNeonDatabase } from '#lib/server/neon/db.js';
 import { tutorProfileClasses, tutorProfiles, tutorTargetDates } from '#lib/server/neon/schema.js';
 import { isDuplicateKeyError } from '#lib/question-bank/util.server.js';
@@ -79,7 +79,7 @@ async function hydrateTutorRelations(profile: TutorProfileRecord): Promise<Tutor
 	return profile;
 }
 
-export async function ensureTutorProfile(userId: string): Promise<TutorProfileRecord> {
+async function ensureTutorProfile(userId: string): Promise<TutorProfileRecord> {
 	const db = getNeonDatabase();
 	const [existing] = await db
 		.select()

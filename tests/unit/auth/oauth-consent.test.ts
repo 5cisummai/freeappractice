@@ -11,7 +11,7 @@ vi.mock('better-auth/api', async () => {
 	return { ...actual, getSessionFromCtx };
 });
 
-vi.mock('#lib/agent/personalization/profile.server.js', () => ({
+vi.mock('#lib/dickie/personalization/profile.server.js', () => ({
 	getAgeConfirmedAt
 }));
 

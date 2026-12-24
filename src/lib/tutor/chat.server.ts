@@ -27,7 +27,6 @@ import { capturePostHogServerEvent } from '#lib/server/posthog.js';
 import { logger } from '#lib/server/logger.js';
 import { limitGenericTutor } from '#lib/tutor/rate-limit.server.js';
 import { readJsonBody, RequestBodyTooLargeError } from '#lib/server/request-body.server.js';
-import { tutorRateLimitedResponse } from '#lib/tutor/response-utils.server.js';
 import { getAssistantFeaturesEnabledForRequest } from '#lib/users/assistant-preferences.server.js';
 
 type TutorKind = 'mcq' | 'frq';
@@ -113,7 +112,18 @@ async function respondToTutorChat(
 	}
 
 	const rate = await limitGenericTutor(request, userId);
-	if (!rate.allowed) return tutorRateLimitedResponse(rate.retryAt);
+	if (!rate.allowed) {
+		const { retryAt } = rate;
+		return Response.json(
+			{ error: 'Too many tutor requests. Please try again shortly.', retryAt },
+			{
+				status: 429,
+				headers: retryAt
+					? { 'Retry-After': String(Math.max(1, Math.ceil((retryAt - Date.now()) / 1000))) }
+					: undefined
+			}
+		);
+	}
 
 	const userTurns = result.data.messages.filter((message) => message.role === 'user').length;
 	capturePostHogServerEvent(request, {

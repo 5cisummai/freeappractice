@@ -1,4 +1,4 @@
-import type { getTutorProfileViewForRequest } from '#lib/agent/access.server.js';
+import type { getTutorProfileViewForRequest } from '#lib/dickie/access.server.js';
 import { getUserCourses } from '#lib/users/model.server.js';
 
 export async function getUserSettings(

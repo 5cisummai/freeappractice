@@ -1,7 +1,7 @@
 import { and, eq, isNull, lte, or } from 'drizzle-orm';
 import { getNeonDatabase } from '#lib/server/neon/db.js';
 import { coachImages } from '#lib/server/neon/schema.js';
-import { deleteCoachImage, type CoachImageStore } from '#lib/agent/attachments/storage.server.js';
+import { deleteCoachImage, type CoachImageStore } from '#lib/dickie/attachments/storage.server.js';
 export async function cleanupCoachImages(now = new Date(), userId?: string) {
 	const db = getNeonDatabase();
 	const rows = await db

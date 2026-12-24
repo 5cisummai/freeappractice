@@ -1,5 +1,5 @@
 import { APIError, getSessionFromCtx } from 'better-auth/api';
-import { getAgeConfirmedAt } from '#lib/agent/personalization/profile.server.js';
+import { getAgeConfirmedAt } from '#lib/dickie/personalization/profile.server.js';
 
 /** Reject oauth2 consent accept when the account is not verified and age-confirmed. */
 export async function assertOAuthConsentEligible(

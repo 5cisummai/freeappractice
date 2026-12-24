@@ -1,7 +1,7 @@
 import { desc, eq, and } from 'drizzle-orm';
 import { z } from 'zod';
-import { buildLearningContext } from '#lib/agent/personalization/learning.server.js';
-import type { TutorProfileView } from '#lib/agent/personalization/types.js';
+import { buildLearningContext } from '#lib/dickie/personalization/learning.server.js';
+import type { TutorProfileView } from '#lib/dickie/personalization/types.js';
 import { getUserCourses } from '#lib/users/model.server.js';
 import { getNeonDatabase } from '#lib/server/neon/db.js';
 import {

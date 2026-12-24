@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest';
 import { simulationTools, simulationModel } from '#lib/dickie/simulation.server.js';
-import { usdFromLanguageModelUsage } from '#lib/agent/usage/credits.js';
+import { usdFromLanguageModelUsage } from '#lib/dickie/usage/credits.js';
 
 const generate = vi.hoisted(() => vi.fn());
 vi.mock('ai', async (original) => ({

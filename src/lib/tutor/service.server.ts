@@ -1,12 +1,9 @@
-export const TUTOR_MODEL = 'openai/gpt-6-luna';
-
 import type { FrqAttemptView, FrqQuestion } from '#lib/question-bank/frq/types.js';
 import { getQuestionById, type StoredQuestion } from '#lib/question-bank/mcq/repository.server.js';
-import { DEMO_TUTOR_QUESTION, isDemoTutorQuestionId } from '#lib/tutor/demo-question.js';
 
-/** Resolve a practice question for Tutor, including the landing-page demo row. */
-export async function resolveTutorQuestion(questionId: string): Promise<StoredQuestion | null> {
-	if (isDemoTutorQuestionId(questionId)) return DEMO_TUTOR_QUESTION satisfies StoredQuestion;
+export const TUTOR_MODEL = 'openai/gpt-6-luna';
+
+export function resolveTutorQuestion(questionId: string): Promise<StoredQuestion | null> {
 	return getQuestionById(questionId).catch(() => null);
 }
 

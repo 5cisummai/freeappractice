@@ -10,7 +10,7 @@ vi.mock('#lib/auth/route-helpers.server.js', () => ({
 		(handler: (event: unknown, userId: string) => Promise<Response>) => (event: unknown) =>
 			handler(event, 'student')
 }));
-vi.mock('#lib/agent/access.server.js', () => ({
+vi.mock('#lib/dickie/access.server.js', () => ({
 	authorizeFeatureRequest: async () => ({ allowed: true })
 }));
 vi.mock('#lib/tutor/rate-limit.server.js', () => ({

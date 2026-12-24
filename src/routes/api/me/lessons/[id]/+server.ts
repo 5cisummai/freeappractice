@@ -1,5 +1,5 @@
 import { withAuthedHandler } from '#lib/auth/route-helpers.server.js';
-import { authorizeFeatureRequest, getPlanAccessForRequest } from '#lib/agent/access.server.js';
+import { authorizeFeatureRequest, getPlanAccessForRequest } from '#lib/dickie/access.server.js';
 import {
 	getLessonForUser,
 	LessonAccessError,

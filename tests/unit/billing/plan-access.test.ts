@@ -3,13 +3,13 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('#lib/server/neon/db.js', () => ({
 	getNeonDatabase: vi.fn()
 }));
-vi.mock('#lib/agent/personalization/profile.server.js', () => ({
+vi.mock('#lib/dickie/personalization/profile.server.js', () => ({
 	markSuperAccessStarted: vi.fn()
 }));
 
 import { resolvePlanAccess } from '#lib/billing/subscriptions.server.js';
 import { PAST_DUE_GRACE_MS, planLimit } from '#lib/billing/plans.js';
-import { millicreditsFromCredits } from '#lib/agent/usage/credits.js';
+import { millicreditsFromCredits } from '#lib/dickie/usage/credits.js';
 
 const now = new Date('2026-08-04T12:00:00.000Z');
 

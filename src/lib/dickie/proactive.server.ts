@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { and, eq, desc, sql } from 'drizzle-orm';
-import { authorizeFeatureRequest } from '#lib/agent/access.server.js';
+import { authorizeFeatureRequest } from '#lib/dickie/access.server.js';
 import { getNeonDatabase } from '#lib/server/neon/db.js';
 import {
 	conversations as threads,

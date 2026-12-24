@@ -2,7 +2,7 @@ import { requireMcpAuth } from '@better-auth/mcp';
 import { createMcpHandler, McpServer } from '@modelcontextprotocol/server';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
-import { getAgeConfirmedAt } from '#lib/agent/personalization/profile.server.js';
+import { getAgeConfirmedAt } from '#lib/dickie/personalization/profile.server.js';
 import { MCP_PROGRESS_SCOPE, mcpResource } from '#lib/auth/mcp-config.server.js';
 import { auth } from '#lib/auth/server.js';
 import { getCourseNames } from '#lib/catalog/courses.js';

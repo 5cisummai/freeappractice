@@ -1,6 +1,6 @@
 import { withAuthedHandler } from '#lib/auth/route-helpers.server.js';
 import { InvalidBirthDateError, UnderAgeError } from '#lib/auth/age.js';
-import { confirmAge } from '#lib/agent/personalization/profile.server.js';
+import { confirmAge } from '#lib/dickie/personalization/profile.server.js';
 import { readJsonBody, RequestBodyTooLargeError } from '#lib/server/request-body.server.js';
 
 function readBirthDate(body: unknown): string | undefined {

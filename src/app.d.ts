@@ -1,5 +1,5 @@
 import type { Session, User } from 'better-auth/db';
-import type { TutorProfileView } from '#lib/agent/personalization/types.js';
+import type { TutorProfileView } from '#lib/dickie/personalization/types.js';
 import type { PlanAccess } from '#lib/billing/types.js';
 
 // See https://svelte.dev/docs/kit/types#app.d.ts

@@ -22,15 +22,15 @@ const mocks = vi.hoisted(() => ({
 vi.mock('#lib/auth/route-helpers.server.js', () => ({
 	withAuthedHandler: mocks.withAuthedHandler
 }));
-vi.mock('#lib/agent/personalization/profile.server.js', () => ({
+vi.mock('#lib/dickie/personalization/profile.server.js', () => ({
 	getTutorProfileView: mocks.getTutorProfileView,
 	getMem0UserId: vi.fn().mockResolvedValue('opaque-user-key'),
 	updateTutorProfile: mocks.updateTutorProfile,
 	confirmAge: mocks.confirmAge,
 	markMemoryDisclosureSeen: mocks.markMemoryDisclosureSeen
 }));
-vi.mock('#lib/agent/memory/service.server.js', async (importOriginal) => ({
-	...(await importOriginal<typeof import('#lib/agent/memory/service.server.js')>()),
+vi.mock('#lib/dickie/memory/service.server.js', async (importOriginal) => ({
+	...(await importOriginal<typeof import('#lib/dickie/memory/service.server.js')>()),
 	isTutorMemoryConfigured: mocks.isTutorMemoryConfigured,
 	listTutorMemories: mocks.listTutorMemories,
 	getTutorMemoryPublicId: mocks.getTutorMemoryPublicId,
@@ -38,7 +38,7 @@ vi.mock('#lib/agent/memory/service.server.js', async (importOriginal) => ({
 	deleteAllTutorMemories: mocks.deleteAllTutorMemories,
 	deleteTutorMemory: mocks.deleteTutorMemory
 }));
-vi.mock('#lib/agent/access.server.js', () => ({
+vi.mock('#lib/dickie/access.server.js', () => ({
 	authorizeFeatureRequest: mocks.authorizeFeatureRequest,
 	getTutorProfileViewForRequest: mocks.getTutorProfileViewForRequest
 }));

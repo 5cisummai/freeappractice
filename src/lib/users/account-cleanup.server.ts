@@ -1,13 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import { and, asc, eq, isNull, lte } from 'drizzle-orm';
-import { deleteAllTutorMemoriesById } from '#lib/agent/memory/service.server.js';
+import { deleteAllTutorMemoriesById } from '#lib/dickie/memory/service.server.js';
 import { logger } from '#lib/server/logger.js';
 import { getNeonDatabase } from '#lib/server/neon/db.js';
 import { superCleanupJobs } from '#lib/server/neon/schema.js';
 import { deletePostHogUser } from '#lib/server/posthog.js';
-import { purgeKnownRedisControlsForUser } from '#lib/agent/usage/controls.server.js';
-import { getMem0UserId } from '#lib/agent/personalization/profile.server.js';
-import { cleanupCoachImages } from '#lib/agent/attachments/images.server.js';
+import { purgeKnownRedisControlsForUser } from '#lib/dickie/usage/controls.server.js';
+import { getMem0UserId } from '#lib/dickie/personalization/profile.server.js';
+import { cleanupCoachImages } from '#lib/dickie/attachments/images.server.js';
 
 const RETRY_DELAY_MS = 60 * 60 * 1000;
 

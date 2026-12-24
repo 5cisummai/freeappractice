@@ -15,7 +15,7 @@ import {
 } from '#lib/flags.js';
 import { isIgnoredSentryError } from '#lib/sentry-ignore.js';
 import { isAccountSurface, isAgeGateExempt } from '#lib/auth/account-surface.server.js';
-import { getAgeConfirmedAtForRequest } from '#lib/agent/access.server.js';
+import { getAgeConfirmedAtForRequest } from '#lib/dickie/access.server.js';
 import { limitApiRequests } from '#lib/server/api-rate-limit.server.js';
 import {
 	shouldSkipGlobalApiRateLimit,

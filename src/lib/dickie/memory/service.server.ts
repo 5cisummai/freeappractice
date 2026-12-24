@@ -1,4 +1,4 @@
-import type { TutorProfileView } from '#lib/agent/personalization/types.js';
+import type { TutorProfileView } from '#lib/dickie/personalization/types.js';
 export const MEM0_EMBEDDING_MODEL = 'openai/text-embedding-3-small';
 export const MEM0_LLM_MODEL = 'openai/gpt-6-luna';
 import { neon } from '@neondatabase/serverless';
@@ -15,8 +15,8 @@ import {
 	isGatewayCredentialConfigured,
 	requireGatewayCredential
 } from '#lib/server/gateway-credentials.server.js';
-import { getMem0UserId, getTutorProfileView } from '#lib/agent/personalization/profile.server.js';
-import { installNeonHttpPGVector } from '#lib/agent/memory/neon-http-pgvector.server.js';
+import { getMem0UserId, getTutorProfileView } from '#lib/dickie/personalization/profile.server.js';
+import { installNeonHttpPGVector } from '#lib/dickie/memory/neon-http-pgvector.server.js';
 
 let memoryClient: Mem0Memory | null | undefined;
 let clientCredential: string | undefined;
@@ -143,10 +143,6 @@ function getMemorySql() {
 
 export function isTutorMemoryConfigured(): boolean {
 	return isGatewayCredentialConfigured() && Boolean(DATABASE_URL?.trim());
-}
-
-export async function isTutorMemoryAvailable(): Promise<boolean> {
-	return isTutorMemoryConfigured();
 }
 
 function toTutorMemory(memory: {

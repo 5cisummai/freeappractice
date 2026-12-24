@@ -1,4 +1,4 @@
-import { deleteAllTutorMemoriesById } from '#lib/agent/memory/service.server.js';
+import { deleteAllTutorMemoriesById } from '#lib/dickie/memory/service.server.js';
 import { randomUUID } from 'node:crypto';
 import { and, asc, eq, gt, inArray, isNull, lte } from 'drizzle-orm';
 import { logger } from '#lib/server/logger.js';
@@ -7,7 +7,7 @@ import { planGrants, superCleanupJobs, tutorProfiles } from '#lib/server/neon/sc
 import { getPlanAccess } from '#lib/billing/subscriptions.server.js';
 import { planHasFeature } from '#lib/billing/plans.js';
 
-import { cleanupCoachImages } from '#lib/agent/attachments/images.server.js';
+import { cleanupCoachImages } from '#lib/dickie/attachments/images.server.js';
 
 const MEMORY_RETENTION_MS = 90 * 24 * 60 * 60 * 1000;
 const RETRY_DELAY_MS = 60 * 60 * 1000;

@@ -5,13 +5,13 @@ import {
 	publicTutorMemory,
 	isTutorMemoryConfigured,
 	listTutorMemories
-} from '#lib/agent/memory/service.server.js';
-import { authorizeFeatureRequest } from '#lib/agent/access.server.js';
+} from '#lib/dickie/memory/service.server.js';
+import { authorizeFeatureRequest } from '#lib/dickie/access.server.js';
 import {
 	getTutorProfileView,
 	markMemoryDisclosureSeen
-} from '#lib/agent/personalization/profile.server.js';
-import { getTutorProfileViewForRequest } from '#lib/agent/access.server.js';
+} from '#lib/dickie/personalization/profile.server.js';
+import { getTutorProfileViewForRequest } from '#lib/dickie/access.server.js';
 
 async function requireMemoryAccess(
 	event: Parameters<typeof GET>[0],

@@ -10,22 +10,26 @@ const tutorUiTextPartSchema = z.object({
 	text: z.string().max(2_000)
 });
 
-const tutorUiMessageSchema = z.preprocess((value) => {
-	if (!value || typeof value !== 'object' || !('parts' in value) || !Array.isArray(value.parts)) {
-		return value;
-	}
-	return {
-		...value,
-		// AI SDK emits step-start markers on streamed assistant turns; strip before validating.
-		parts: value.parts.filter(
-			(part) => !(part && typeof part === 'object' && 'type' in part && part.type === 'step-start')
-		)
-	};
-}, z.object({
-	id: z.string().max(200).optional(),
-	role: z.enum(['user', 'assistant']),
-	parts: z.array(tutorUiTextPartSchema).min(1).max(24)
-}));
+const tutorUiMessageSchema = z.preprocess(
+	(value) => {
+		if (!value || typeof value !== 'object' || !('parts' in value) || !Array.isArray(value.parts)) {
+			return value;
+		}
+		return {
+			...value,
+			// AI SDK emits step-start markers on streamed assistant turns; strip before validating.
+			parts: value.parts.filter(
+				(part) =>
+					!(part && typeof part === 'object' && 'type' in part && part.type === 'step-start')
+			)
+		};
+	},
+	z.object({
+		id: z.string().max(200).optional(),
+		role: z.enum(['user', 'assistant']),
+		parts: z.array(tutorUiTextPartSchema).min(1).max(24)
+	})
+);
 
 function tutorPromptCharacters(
 	messages: Array<{ parts: Array<{ text: string }> }>,
@@ -64,8 +68,6 @@ export const tutorChatRequestSchema = z
 		}
 	});
 
-export type TutorChatRequest = z.infer<typeof tutorChatRequestSchema>;
-
 export const frqTutorChatRequestSchema = z
 	.object({
 		questionId: z.string().uuid(),
@@ -95,5 +97,3 @@ export const frqTutorChatRequestSchema = z
 			});
 		}
 	});
-
-export type FrqTutorChatRequest = z.infer<typeof frqTutorChatRequestSchema>;

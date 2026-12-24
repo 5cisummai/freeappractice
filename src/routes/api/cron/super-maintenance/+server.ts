@@ -2,7 +2,7 @@ import { CRON_SECRET } from '$app/env/private';
 import type { RequestHandler } from './$types';
 import { isAuthorizedCronRequest } from '#lib/auth/cron-auth.js';
 import { logger } from '#lib/server/logger.js';
-import { runAgentRetention } from '#lib/agent/memory/maintenance.server.js';
+import { runAgentRetention } from '#lib/dickie/memory/maintenance.server.js';
 import { runPendingAccountCleanup } from '#lib/users/account-cleanup.server.js';
 
 export const config = { maxDuration: 60 };

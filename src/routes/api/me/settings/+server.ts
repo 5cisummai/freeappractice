@@ -1,5 +1,5 @@
 import { withAuthedHandler } from '#lib/auth/route-helpers.server.js';
-import { getTutorProfileViewForRequest } from '#lib/agent/access.server.js';
+import { getTutorProfileViewForRequest } from '#lib/dickie/access.server.js';
 import { getUserSettings } from '#lib/users/settings.server.js';
 
 export const GET = withAuthedHandler(

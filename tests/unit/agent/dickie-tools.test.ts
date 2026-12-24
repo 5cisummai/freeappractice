@@ -2,10 +2,10 @@ import { it, expect, vi } from 'vitest';
 import { dickieTools, applyProposal } from '#lib/dickie/tools.server.js';
 import { practiceSuggestion } from '#lib/dickie/proactive.server.js';
 import { getAllowedCourses, getUnitsForCourse } from '#lib/catalog/courses.js';
-import type { TutorProfileView } from '#lib/agent/personalization/types.js';
-import { deleteTutorMemory } from '#lib/agent/memory/service.server.js';
+import type { TutorProfileView } from '#lib/dickie/personalization/types.js';
+import { deleteTutorMemory } from '#lib/dickie/memory/service.server.js';
 import { saveDickieLesson } from '#lib/lessons/store.server.js';
-vi.mock('#lib/agent/memory/service.server.js', () => ({
+vi.mock('#lib/dickie/memory/service.server.js', () => ({
 	searchTutorMemories: vi.fn(async () => [{ id: 'private', text: 'Use diagrams' }]),
 	publicTutorMemory: vi.fn(async () => ({ id: 'public', text: 'Use diagrams' })),
 	resolveTutorMemoryId: vi.fn(async () => 'private'),

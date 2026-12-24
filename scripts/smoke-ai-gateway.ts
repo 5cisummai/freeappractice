@@ -5,7 +5,7 @@
 import { embed, generateText, Output, ToolLoopAgent, isStepCount } from 'ai';
 import { z } from 'zod';
 import { MCQ_GENERATION_MODEL } from '#lib/question-bank/mcq/generation.server.js';
-import { MEM0_LLM_MODEL, MEM0_EMBEDDING_MODEL } from '#lib/agent/memory/service.server.js';
+import { MEM0_LLM_MODEL, MEM0_EMBEDDING_MODEL } from '#lib/dickie/memory/service.server.js';
 import { TUTOR_MODEL } from '#lib/tutor/service.server.js';
 import {
 	AI_GATEWAY_BASE_URL,

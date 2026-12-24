@@ -9,7 +9,7 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { apiFetch } from '#lib/client/api.js';
 	import { liveCost, LIVE_MINUTES } from '#lib/dickie/live.js';
-	import { formatCreditsFromMilli } from '#lib/agent/usage/credits.js';
+	import { formatCreditsFromMilli } from '#lib/dickie/usage/credits.js';
 	let {
 		voices,
 		disabled,

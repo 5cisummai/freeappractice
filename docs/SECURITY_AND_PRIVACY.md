@@ -39,9 +39,9 @@ Question generation, FRQ grading, question-specific Tutor, Coach, conversation s
 
 Gateway routing and credentials are defined in [gateway configuration](../src/lib/server/gateway-credentials.server.ts); model selections live in the relevant domain modules. Provider storage/training policies and deployment configuration cannot be inferred from application code alone.
 
-[Feature access](../src/lib/agent/access.server.ts) checks flags, account preferences where applicable, plan capabilities, and age confirmation. Proposed Coach profile writes require student approval. Server tool handlers validate and enforce the permitted changes.
+[Feature access](../src/lib/dickie/access.server.ts) checks flags, account preferences where applicable, plan capabilities, and age confirmation. Proposed Coach profile writes require student approval. Server tool handlers validate and enforce the permitted changes.
 
-[Memory service](../src/lib/agent/memory/service.server.ts) uses Mem0 OSS and the [Neon HTTP PGVector adapter](../src/lib/agent/memory/neon-http-pgvector.server.ts). Development, preview, and production have separate table pairs, with vector/payload and entity records filtered by a random per-user `mem0UserId`. Public memory IDs are derived per user rather than exposing the underlying Mem0 ID.
+[Memory service](../src/lib/dickie/memory/service.server.ts) uses Mem0 OSS and the [Neon HTTP PGVector adapter](../src/lib/dickie/memory/neon-http-pgvector.server.ts). Development, preview, and production have separate table pairs, with vector/payload and entity records filtered by a random per-user `mem0UserId`. Public memory IDs are derived per user rather than exposing the underlying Mem0 ID.
 
 Memory retrieval and recording check opt-in/disclosure preferences, with feature/access checks in the calling flow. Recorded exchanges are bounded by `MAX_TUTOR_MEMORY_EXCHANGE_CHARS`. Instructions ask the model to retain useful learning context and exclude identity, contact, school/location, health, financial information, credentials, and full transcripts. These instructions are model-level controls, not deterministic removal of sensitive text.
 
@@ -53,9 +53,9 @@ The [dictation route](../src/routes/api/coach/dictate/+server.ts) accepts a boun
 
 ## Attachment handling
 
-[Attachment validation](../src/lib/agent/attachments/validation.server.ts) accepts still PNG/JPEG/WebP images with byte, dimension, and decoded-pixel limits. Sharp decodes and re-encodes them as WebP, dropping source metadata. Text attachments accept supported UTF-8 text formats with byte/character limits, reject null bytes, and sanitize filenames.
+[Attachment validation](../src/lib/dickie/attachments/validation.server.ts) accepts still PNG/JPEG/WebP images with byte, dimension, and decoded-pixel limits. Sharp decodes and re-encodes them as WebP, dropping source metadata. Text attachments accept supported UTF-8 text formats with byte/character limits, reject null bytes, and sanitize filenames.
 
-[Image ownership checks](../src/lib/agent/attachments/images.server.ts) associate images with their user and conversation. Production objects use private Blob access; local S3 endpoint overrides are restricted to development. Private storage does not prevent image content from being sent to the AI service when the feature processes it.
+[Image ownership checks](../src/lib/dickie/attachments/images.server.ts) associate images with their user and conversation. Production objects use private Blob access; local S3 endpoint overrides are restricted to development. Private storage does not prevent image content from being sent to the AI service when the feature processes it.
 
 Image cleanup is bounded and retryable. It removes objects before deleting metadata; failures postpone retries. It does not establish a fixed retention period for every image attached to a message.
 
@@ -73,7 +73,7 @@ Feedback reporting also uses a database import, separate from browser event capt
 
 [Account cleanup](../src/lib/users/account-cleanup.server.ts) starts before Better Auth deletes the user and creates a durable `account_delete` cleanup job. After auth deletion, explicit [application cleanup](../src/lib/users/delete-app-data-documents.server.ts) and foreign-key actions remove linked data, and background cleanup handles known Redis controls, eligible Coach images, PostHog person/event/recording deletion requests, and Neon memories. PostHog/memory failures update the job for retry; successful processing removes it.
 
-[Memory maintenance](../src/lib/agent/memory/maintenance.server.ts) queues downgrade purges after Super has ended for 90 days and checks restored access before purging. [Super maintenance](../src/routes/api/cron/super-maintenance/+server.ts) also runs pending account cleanup. Execution depends on successful cron delivery and configured provider access; retryable work is not a guarantee of immediate provider deletion.
+[Memory maintenance](../src/lib/dickie/memory/maintenance.server.ts) queues downgrade purges after Super has ended for 90 days and checks restored access before purging. [Super maintenance](../src/routes/api/cron/super-maintenance/+server.ts) also runs pending account cleanup. Execution depends on successful cron delivery and configured provider access; retryable work is not a guarantee of immediate provider deletion.
 
 Account deletion does not prove deletion from provider backups, every anonymous report, operational mail records, or all imported analytics copies. Those lifecycles require separate provider and operational handling.
 

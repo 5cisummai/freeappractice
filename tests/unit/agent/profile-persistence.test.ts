@@ -20,7 +20,7 @@ vi.mock('#lib/server/neon/db.js', () => ({
 		insert: mocks.insert
 	})
 }));
-import { updateTutorProfile } from '#lib/agent/personalization/profile.server.js';
+import { updateTutorProfile } from '#lib/dickie/personalization/profile.server.js';
 
 function query(kind: string, table: unknown) {
 	const value: Record<string, unknown> = { kind, table };

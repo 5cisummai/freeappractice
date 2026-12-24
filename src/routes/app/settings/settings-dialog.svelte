@@ -11,7 +11,7 @@
 	import { Label } from '#lib/components/ui/label/index.js';
 	import { Switch } from '#lib/components/ui/switch/index.js';
 	import { Progress } from '#lib/components/ui/progress/index.js';
-	import { formatCreditsFromMilli } from '#lib/agent/usage/credits.js';
+	import { formatCreditsFromMilli } from '#lib/dickie/usage/credits.js';
 	import * as Select from '#lib/components/ui/select/index.js';
 	import { SettingsItem, SettingsSection } from '#lib/components/settings/index.js';
 
@@ -42,7 +42,7 @@
 	import { themeController } from '#lib/client/theme.svelte.js';
 	import { resetPostHogUser } from '#lib/client/posthog-analytics.js';
 	import { onboardingCourseGroups } from '#lib/onboarding-courses.js';
-	import type { TutorTeachingStyle } from '#lib/agent/personalization/types.js';
+	import type { TutorTeachingStyle } from '#lib/dickie/personalization/types.js';
 	const APP_VERSION = '1.10.13';
 	import CheckIcon from '@tabler/icons-svelte/icons/check';
 	import { userPrefersMode } from 'mode-watcher';

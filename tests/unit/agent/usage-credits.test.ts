@@ -3,7 +3,7 @@ import {
 	formatCreditsFromMilli,
 	millicreditsFromUsd,
 	usdFromLanguageModelUsage
-} from '#lib/agent/usage/credits.js';
+} from '#lib/dickie/usage/credits.js';
 
 describe('usage credits', () => {
 	it('prices Luna tokens by cache bucket and converts to millicredits', () => {

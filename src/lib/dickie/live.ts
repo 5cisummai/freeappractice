@@ -1,4 +1,4 @@
-import { millicreditsFromUsd } from '#lib/agent/usage/credits.js';
+import { millicreditsFromUsd } from '#lib/dickie/usage/credits.js';
 
 export const LIVE_MINUTES = 5;
 // GPT-Live-1.2 audio and standby USD/minute, billed by the second.

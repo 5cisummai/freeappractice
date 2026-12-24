@@ -1,7 +1,7 @@
-import type { TutorProfileView } from '#lib/agent/personalization/types.js';
-import { searchTutorMemories } from '#lib/agent/memory/service.server.js';
+import type { TutorProfileView } from '#lib/dickie/personalization/types.js';
+import { searchTutorMemories } from '#lib/dickie/memory/service.server.js';
 import { findRecentGradedFrqAttempts } from '#lib/grading/frq/storage.server.js';
-import { getTutorProfileView } from '#lib/agent/personalization/profile.server.js';
+import { getTutorProfileView } from '#lib/dickie/personalization/profile.server.js';
 import { getUserProgress } from '#lib/users/model.server.js';
 
 const MAX_FRQ_EVIDENCE_ATTEMPTS = 12;

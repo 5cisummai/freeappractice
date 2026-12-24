@@ -14,15 +14,15 @@ import {
 import { createSearchTools } from './search.server.js';
 import { dickieTools, memoryAllowed } from './tools.server.js';
 import { scheduleBackgroundTask } from '#lib/server/background-task.server.js';
-import { addTutorMemoryExchange } from '#lib/agent/memory/service.server.js';
+import { addTutorMemoryExchange } from '#lib/dickie/memory/service.server.js';
 import type { z } from 'zod';
 import { logger } from '#lib/server/logger.js';
-import type { TutorProfileView } from '#lib/agent/personalization/types.js';
+import type { TutorProfileView } from '#lib/dickie/personalization/types.js';
 import { beginTurn } from './conversation.server.js';
 import { buildDickieContext, type dickieRequest } from './context.server.js';
 import { compactHistory, summarySchema } from './compaction.js';
-import { millicreditsFromUsd, usdFromLanguageModelUsage } from '#lib/agent/usage/credits.js';
-import { chargeCredits } from '#lib/agent/usage/credits.server.js';
+import { millicreditsFromUsd, usdFromLanguageModelUsage } from '#lib/dickie/usage/credits.js';
+import { chargeCredits } from '#lib/dickie/usage/credits.server.js';
 import type { Plan } from '#lib/billing/plans.js';
 
 const activities: Record<string, [string, string]> = {

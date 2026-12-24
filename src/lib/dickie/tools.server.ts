@@ -10,8 +10,8 @@ import {
 	saveTutorNote,
 	resolveTutorMemoryId,
 	deleteTutorMemory
-} from '#lib/agent/memory/service.server.js';
-import type { TutorProfileView } from '#lib/agent/personalization/types.js';
+} from '#lib/dickie/memory/service.server.js';
+import type { TutorProfileView } from '#lib/dickie/personalization/types.js';
 import { isCheckpointBlock, lessonDocumentSchema } from '#lib/lessons/schema.js';
 import { normalizeLessonDocument } from '#lib/lessons/normalize.server.js';
 import { saveDickieLesson } from '#lib/lessons/store.server.js';

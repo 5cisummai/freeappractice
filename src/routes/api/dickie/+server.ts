@@ -1,6 +1,6 @@
 import { reactions } from '#lib/dickie/reactions.js';
 import { withAuthedHandler } from '#lib/auth/route-helpers.server.js';
-import { authorizeFeatureRequest } from '#lib/agent/access.server.js';
+import { authorizeFeatureRequest } from '#lib/dickie/access.server.js';
 import { readJsonBody } from '#lib/server/request-body.server.js';
 import { limitDickie } from '#lib/tutor/rate-limit.server.js';
 import { z } from 'zod';
@@ -15,8 +15,8 @@ import {
 } from '#lib/dickie/conversation.server.js';
 import { dickieRequest } from '#lib/dickie/context.server.js';
 import { respondToDickie } from '#lib/dickie/agent.server.js';
-import { getCreditUsage } from '#lib/agent/usage/credits.server.js';
-import { formatCreditsFromMilli } from '#lib/agent/usage/credits.js';
+import { getCreditUsage } from '#lib/dickie/usage/credits.server.js';
+import { formatCreditsFromMilli } from '#lib/dickie/usage/credits.js';
 
 const handler = withAuthedHandler(
 	async (event, userId) => {

@@ -7,14 +7,14 @@ import { isAdminUser } from '#lib/auth/admin.server.js';
 import {
 	getPlanAccessForRequest,
 	getTutorProfileViewForRequest
-} from '#lib/agent/access.server.js';
+} from '#lib/dickie/access.server.js';
 import {
 	ONBOARDING_COOKIE_NAME,
 	ONBOARDING_PENDING_COOKIE_OPTIONS,
 	readOnboardingState
 } from '#lib/onboarding.js';
 import { getAssistantFeaturesEnabledForRequest } from '#lib/users/assistant-preferences.server.js';
-import { getCreditUsage } from '#lib/agent/usage/credits.server.js';
+import { getCreditUsage } from '#lib/dickie/usage/credits.server.js';
 import { PLAN_DEFINITIONS, planLimit } from '#lib/billing/plans.js';
 import { getPolarBillingSummary } from '#lib/billing/polar.server.js';
 

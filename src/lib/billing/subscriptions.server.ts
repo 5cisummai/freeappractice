@@ -1,6 +1,6 @@
 import { and, desc, eq, gt, isNull, lte } from 'drizzle-orm';
 
-import { markSuperAccessStarted } from '#lib/agent/personalization/profile.server.js';
+import { markSuperAccessStarted } from '#lib/dickie/personalization/profile.server.js';
 import {
 	highestPlan,
 	isPaidPlan,

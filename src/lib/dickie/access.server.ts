@@ -1,5 +1,5 @@
 import type { RequestEvent } from '@sveltejs/kit';
-import { type TutorProfileView } from '#lib/agent/personalization/types.js';
+import { type TutorProfileView } from '#lib/dickie/personalization/types.js';
 import { getPlanAccess } from '#lib/billing/subscriptions.server.js';
 import { planHasFeature, type Feature } from '#lib/billing/plans.js';
 import type { Plan, PlanAccess } from '#lib/billing/types.js';
@@ -28,7 +28,7 @@ export function getTutorProfileViewForRequest(
 	userId: string
 ): Promise<TutorProfileView> {
 	if (locals.tutorProfileView) return locals.tutorProfileView;
-	const profilePromise = import('#lib/agent/personalization/profile.server.js').then(
+	const profilePromise = import('#lib/dickie/personalization/profile.server.js').then(
 		({ getTutorProfileView }) => getTutorProfileView(userId)
 	);
 	locals.tutorProfileView = profilePromise;
@@ -49,7 +49,7 @@ export function getAgeConfirmedAtForRequest(
 			profile.ageConfirmedAt ? new Date(profile.ageConfirmedAt) : null
 		));
 	}
-	return (locals.ageConfirmedAt = import('#lib/agent/personalization/profile.server.js').then(
+	return (locals.ageConfirmedAt = import('#lib/dickie/personalization/profile.server.js').then(
 		({ getAgeConfirmedAt }) => getAgeConfirmedAt(userId)
 	));
 }

@@ -1,5 +1,5 @@
 import { error } from '@sveltejs/kit';
-import { getAgeConfirmedAt } from '#lib/agent/personalization/profile.server.js';
+import { getAgeConfirmedAt } from '#lib/dickie/personalization/profile.server.js';
 import { auth } from '#lib/auth/server.js';
 import { mcpResource } from '#lib/auth/mcp-config.server.js';
 import type { PageServerLoad } from './$types';

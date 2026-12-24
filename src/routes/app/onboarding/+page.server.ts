@@ -8,7 +8,7 @@ import {
 } from '#lib/onboarding.js';
 import { completeOnboarding } from '#lib/users/onboarding.server.js';
 import { getUserCourses } from '#lib/users/model.server.js';
-import { getTutorProfileViewForRequest } from '#lib/agent/access.server.js';
+import { getTutorProfileViewForRequest } from '#lib/dickie/access.server.js';
 
 export const load: PageServerLoad = async ({ cookies, url, locals }) => {
 	const currentState = readOnboardingState(cookies.get(ONBOARDING_COOKIE_NAME));

@@ -7,7 +7,7 @@ const mocks = vi.hoisted(() => ({
 	getPlanAccess: vi.fn()
 }));
 
-vi.mock('#lib/agent/personalization/profile.server.js', () => ({
+vi.mock('#lib/dickie/personalization/profile.server.js', () => ({
 	getTutorProfileView: mocks.getTutorProfileView,
 	getAgeConfirmedAt: mocks.getAgeConfirmedAt
 }));
@@ -18,7 +18,7 @@ vi.mock('#lib/billing/subscriptions.server.js', () => ({
 	getPlanAccess: mocks.getPlanAccess
 }));
 
-import { authorizeFeatureRequest } from '#lib/agent/access.server.js';
+import { authorizeFeatureRequest } from '#lib/dickie/access.server.js';
 import { planHasFeature, type Feature, type Plan } from '#lib/billing/plans.js';
 
 const profile = {

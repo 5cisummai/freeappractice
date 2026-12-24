@@ -7,10 +7,10 @@ const mocks = vi.hoisted(() => ({
 	findRecentGradedFrqAttempts: vi.fn()
 }));
 
-vi.mock('#lib/agent/memory/service.server.js', () => ({
+vi.mock('#lib/dickie/memory/service.server.js', () => ({
 	searchTutorMemories: mocks.searchTutorMemories
 }));
-vi.mock('#lib/agent/personalization/profile.server.js', () => ({
+vi.mock('#lib/dickie/personalization/profile.server.js', () => ({
 	getTutorProfileView: mocks.getTutorProfileView
 }));
 vi.mock('#lib/users/model.server.js', () => ({
@@ -20,7 +20,7 @@ vi.mock('#lib/grading/frq/storage.server.js', () => ({
 	findRecentGradedFrqAttempts: mocks.findRecentGradedFrqAttempts
 }));
 
-import { buildLearningContext } from '#lib/agent/personalization/learning.server.js';
+import { buildLearningContext } from '#lib/dickie/personalization/learning.server.js';
 
 describe('buildLearningContext', () => {
 	beforeEach(() => {
