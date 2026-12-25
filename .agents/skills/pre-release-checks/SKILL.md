@@ -23,12 +23,12 @@ If a search finds another live version display or metadata field, update it too.
 ## Branch and quality gates
 
 1. Work on a non-`main` branch. If starting on `main`, create a branch such as `codex/pre-release-<version>` before editing. Do not push release changes directly to `main`.
-2. Run the repository-wide formatter first: `bun run format`.
+2. Run the repository-wide formatter first: `pnpm run format`.
 3. Run these four gates in order:
-   - `bun run lint`
-   - `bun run test:unit`
-   - `bun run check`
-   - `bun run build`
+   - `pnpm run lint`
+   - `pnpm run test:unit`
+   - `pnpm run check`
+   - `pnpm run build`
 4. If any gate fails, inspect the actual error, make the smallest correct fix, and rerun the failed gate. After fixes, rerun all four gates in order. Continue until all four pass in the final run; do not suppress failures or weaken checks.
 5. Run `git diff --check`. Because the changelog and version metadata live in Svelte files, use the repository-pinned `@sveltejs/mcp` from `package.json` / the lockfile (do not float to latest) and run `npx @sveltejs/mcp svelte-autofixer <changed-svelte-file> --svelte-version 5`, then resolve any issues or suggestions. Do not add browser automation or Playwright.
 
