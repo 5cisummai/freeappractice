@@ -9,7 +9,7 @@ const resend = new Resend();
 export const POST: RequestHandler = async ({ request }) => {
 	const webhookSecret = RESEND_WEBHOOK_SECRET?.trim();
 	if (!webhookSecret) {
-		logger.error('Resend webhook secret is not configured');
+		// Optional: mail still sends without delivery-event webhooks.
 		return Response.json({ error: 'Webhook is not configured' }, { status: 503 });
 	}
 
