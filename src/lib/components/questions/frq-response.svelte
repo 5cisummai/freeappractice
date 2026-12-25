@@ -106,8 +106,9 @@
 					<div class="flex min-w-0 items-start gap-2">
 						<span
 							class="shrink-0 font-serif text-[0.925rem] leading-7 font-semibold text-foreground"
-							>{part.label})</span
 						>
+							{part.label})
+						</span>
 						<RichText
 							text={part.prompt}
 							blocks

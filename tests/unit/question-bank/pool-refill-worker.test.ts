@@ -420,7 +420,9 @@ describe('question pool refill worker concurrency', () => {
 		expect(summary.generated).toBe(1);
 		expect(summary.failed).toBe(1);
 		const releases = generatedReleaseQueries();
-		expect(releases[0]?.sql).toContain('target.lease_owner IS NOT DISTINCT FROM incoming."leaseOwner"');
+		expect(releases[0]?.sql).toContain(
+			'target.lease_owner IS NOT DISTINCT FROM incoming."leaseOwner"'
+		);
 		expect(releases[0]?.rows).toHaveLength(1);
 		expect(releases[0]?.rows[0]).toMatchObject({
 			id: 'job-1',
@@ -449,7 +451,9 @@ describe('question pool refill worker concurrency', () => {
 
 		expect(summary.generated).toBe(1);
 		const releases = generatedReleaseQueries();
-		expect(releases[0]?.sql).toContain('target.lease_owner IS NOT DISTINCT FROM incoming."leaseOwner"');
+		expect(releases[0]?.sql).toContain(
+			'target.lease_owner IS NOT DISTINCT FROM incoming."leaseOwner"'
+		);
 		expect(releases[0]?.rows).toHaveLength(1);
 		expect(releases[0]?.rows[0]).toMatchObject({
 			id: 'job-1',

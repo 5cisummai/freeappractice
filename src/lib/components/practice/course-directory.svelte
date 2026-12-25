@@ -29,14 +29,16 @@
 					href={resolve(`practice/${course.slug}`)}
 					class="min-h-24 gap-4 px-4 text-base has-[+details[open]]:rounded-b-none sm:px-5"
 				>
-					<span class="grid size-11 shrink-0 place-items-center rounded-xl {course.iconClass}"
-						><Icon class="size-6" /></span
-					>
+					<span class="grid size-11 shrink-0 place-items-center rounded-xl {course.iconClass}">
+						<Icon class="size-6" />
+					</span>
 					<span
 						class="flex-1 font-medium tracking-tight group-hover:text-primary {course.units.length
 							? 'pb-6'
-							: ''}">{course.course}</span
+							: ''}"
 					>
+						{course.course}
+					</span>
 					<ArrowRightIcon
 						class="size-5 shrink-0 text-muted-foreground group-hover:text-primary motion-safe:transition-transform motion-safe:group-hover:translate-x-1"
 					/>

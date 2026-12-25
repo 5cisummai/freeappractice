@@ -148,8 +148,10 @@
 				href={resolve('/app/lessons')}
 				size="sm"
 				variant="ghost"
-				class="px-1.5 text-muted-foreground">Lessons</Button
+				class="px-1.5 text-muted-foreground"
 			>
+				Lessons
+			</Button>
 			<ChevronRight class="size-3.5 shrink-0 text-muted-foreground" />
 			<span class="truncate text-sm font-medium">{lesson.course}</span>
 			<ThemeToggle class="ml-auto shrink-0" />
@@ -163,9 +165,9 @@
 				>
 					{lesson.title}
 				</h1>
-				<span class="shrink-0 text-sm text-muted-foreground tabular-nums"
-					>{finished ? 'Complete' : index + 1 + ' / ' + blocks.length}</span
-				>
+				<span class="shrink-0 text-sm text-muted-foreground tabular-nums">
+					{finished ? 'Complete' : index + 1 + ' / ' + blocks.length}
+				</span>
 			</div>
 			<Progress
 				aria-label="Completed steps"
@@ -194,9 +196,9 @@
 										{grades.length === 1 ? 'check' : 'checks'} correct{/if}
 								</p>
 								{#if missed >= 0}
-									<Button variant="outline" onclick={() => move(missed, true)}
-										>Try a missed question</Button
-									>
+									<Button variant="outline" onclick={() => move(missed, true)}>
+										Try a missed question
+									</Button>
 								{/if}
 							</div>
 						{:else if block.type === 'knowledge_check' || block.type === 'prediction'}
@@ -282,15 +284,16 @@
 												? block.bullets
 												: done
 													? block.steps
-													: block.steps.slice(0, revealed))}
+													: block.steps.slice(0, revealed)
+										)}
 										<ol class="space-y-5" aria-live="polite">
 											{#each steps as step, i (i)}
 												<li class="flex items-start gap-3">
 													<span
 														class="mt-0.5 grid size-7 shrink-0 place-items-center rounded-full bg-primary/10 text-sm font-medium text-primary"
-														>{#if block.type === 'recap'}<Check class="size-4" />{:else}{i +
-																1}{/if}</span
 													>
+														{#if block.type === 'recap'}<Check class="size-4" />{:else}{i + 1}{/if}
+													</span>
 													<RichText class="min-w-0" text={step} blocks />
 												</li>
 											{/each}
@@ -306,8 +309,8 @@
 										</p>
 										<RichText text={block.correction} blocks />
 									{:else if block.type === 'guided_practice'}
-										<label class="block space-y-2 text-sm font-medium"
-											>Your response
+										<label class="block space-y-2 text-sm font-medium">
+											Your response
 											<Textarea
 												class="ph-mask-pii min-h-32 text-base"
 												placeholder="Write your reasoning here…"
@@ -326,8 +329,9 @@
 												<p class="font-semibold">Compare your reasoning</p>
 												<RichText text={block.solution} blocks />
 												{#each block.hints ?? [] as hint, i (i)}<details class="text-base">
-														<summary class="cursor-pointer font-medium">Hint {i + 1}</summary
-														><RichText text={hint} />
+														<summary class="cursor-pointer font-medium">
+															Hint {i + 1}
+														</summary><RichText text={hint} />
 													</details>{/each}
 											</div>
 										{/if}
@@ -348,8 +352,10 @@
 								variant="ghost"
 								size="sm"
 								disabled={busy || index === 0}
-								onclick={() => move(index - 1)}><ArrowLeft /> Back</Button
+								onclick={() => move(index - 1)}
 							>
+								<ArrowLeft /> Back
+							</Button>
 							<Button disabled={busy || (submitting && !draft.trim())} onclick={advance}>
 								{busy
 									? 'Saving…'

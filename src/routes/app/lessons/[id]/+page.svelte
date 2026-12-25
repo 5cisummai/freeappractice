@@ -5,9 +5,9 @@
 	let { data }: PageProps = $props();
 </script>
 
-<svelte:head
-	><title>{data.lesson?.title ?? 'Lessons from Dickie'} | Free AP Practice</title></svelte:head
->
+<svelte:head>
+	<title>{data.lesson?.title ?? 'Lessons from Dickie'} | Free AP Practice</title>
+</svelte:head>
 {#if data.lesson}
 	{#key data.lesson.id}
 		<LessonPlayer initial={data.lesson} />

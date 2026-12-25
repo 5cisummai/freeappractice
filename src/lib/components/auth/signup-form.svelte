@@ -217,8 +217,10 @@
 
 					<a
 						href={resolve(`login?redirect=${encodeURIComponent(redirectPath)}`)}
-						class="underline underline-offset-4">Sign in</a
+						class="underline underline-offset-4"
 					>
+						Sign in
+					</a>
 				</Field.Description>
 			</Field.Field>
 		</Field.Group>

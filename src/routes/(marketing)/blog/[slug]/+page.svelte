@@ -42,9 +42,9 @@
 <EditorialPage>
 	<div class="mx-auto w-full max-w-3xl px-5 pt-10 sm:px-8 lg:pt-12">
 		<article class="w-full min-w-0">
-			<Button variant="ghost" href={resolve('blog')} class="mb-10 border-b border-border/60 pb-8"
-				><ArrowLeftIcon class="size-4" />All posts</Button
-			>
+			<Button variant="ghost" href={resolve('blog')} class="mb-10 border-b border-border/60 pb-8">
+				<ArrowLeftIcon class="size-4" />All posts
+			</Button>
 
 			{#if data.post.coverImage}
 				<img
@@ -83,8 +83,10 @@
 						stroke-width="2"
 						stroke-linecap="round"
 						stroke-linejoin="round"
-						aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg
+						aria-hidden="true"
 					>
+						<path d="m15 18-6-6 6-6"></path>
+					</svg>
 
 					Back to Blog
 				</a>

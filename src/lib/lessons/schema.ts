@@ -150,17 +150,11 @@ export type StudentLessonBlock =
 	| Omit<Extract<LessonBlock, { type: 'worked_example' }>, never>
 	| Omit<Extract<LessonBlock, { type: 'misconception' }>, never>
 	| Omit<Extract<LessonBlock, { type: 'recap' }>, never>
-	| (Omit<
-			Extract<LessonBlock, { type: 'prediction' }>,
-			'answer' | 'explanation'
-	  > & {
+	| (Omit<Extract<LessonBlock, { type: 'prediction' }>, 'answer' | 'explanation'> & {
 			answer?: string;
 			explanation?: string;
 	  })
-	| (Omit<
-			Extract<LessonBlock, { type: 'knowledge_check' }>,
-			'answer' | 'explanation'
-	  > & {
+	| (Omit<Extract<LessonBlock, { type: 'knowledge_check' }>, 'answer' | 'explanation'> & {
 			answer?: string;
 			explanation?: string;
 	  })
@@ -205,10 +199,7 @@ export type ProgressAnswer = {
 export type LessonProgressAnswers = Record<string, ProgressAnswer>;
 
 /** Grade a checkpoint answer against the stored key. */
-export function gradeLessonAnswer(
-	block: LessonBlock,
-	value: string
-): { correct: boolean } | null {
+export function gradeLessonAnswer(block: LessonBlock, value: string): { correct: boolean } | null {
 	if (block.type !== 'prediction' && block.type !== 'knowledge_check') return null;
 	return { correct: block.answer === value.trim() };
 }

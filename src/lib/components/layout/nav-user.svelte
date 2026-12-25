@@ -97,9 +97,9 @@
 				<DropdownMenu.Group>
 					<DropdownMenu.Item>
 						{#snippet child({ props })}
-							<a data-sveltekit-reset="false" href={settingsHref()} {...props}
-								><SettingsIcon />Settings</a
-							>
+							<a data-sveltekit-reset="false" href={settingsHref()} {...props}>
+								<SettingsIcon />Settings
+							</a>
 						{/snippet}
 					</DropdownMenu.Item>
 				</DropdownMenu.Group>

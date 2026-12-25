@@ -28,7 +28,7 @@ flowchart TD
 | `src/lib/question-bank` | MCQ/FRQ inventory, serving, generation, refill, and human quality labels                            |
 | `src/lib/grading/frq`   | FRQ submissions and grading                                                                         |
 | `src/lib/users`         | Profiles, attempts, practice sessions, progress, history, and practice context                      |
-| `src/lib/agent`         | Conversation persistence, attachment cleanup, and memory controls                      |
+| `src/lib/agent`         | Conversation persistence, attachment cleanup, and memory controls                                   |
 | `src/lib/tutor`         | Question-specific tutoring                                                                          |
 | `src/lib/billing`       | Plan registry, Polar subscription sync, grants, and access resolution                               |
 | `src/lib/server/neon`   | Database adapter and Drizzle schemas                                                                |
@@ -75,19 +75,19 @@ Opt-in long-term learning memory uses Mem0 OSS with PGVector through the shared 
 
 ## Persistence and integrations
 
-| Store or service          | Role                                                                                             |
-| ------------------------- | ------------------------------------------------------------------------------------------------ |
-| Postgres `auth`           | Accounts, sessions, and subscription records                                                     |
-| Postgres `app`            | User activity, profiles, conversations, plans, billing access, attachment metadata, and feedback |
-| Postgres `content`        | Question library, quality labels, student question reports, and generation statistics            |
-| Postgres `ops`            | Durable refill coordination, generation budgets, and cleanup jobs                                |
-| Postgres memory tables    | Environment-scoped Mem0 vectors, payloads, and entities                                          |
-| Postgres `feedback_analytics` | Restricted views exported for feedback reporting                                             |
-| S3 / Railway buckets      | Private Coach images; public AP Art History reference images use a separate public store         |
-| TCP Redis                 | Short-lived API, tutor, and agent controls                                                       |
-| AI Gateway                | Question generation, grading, Tutor responses, and memory model calls                            |
-| Plans / Resend            | Plan grants, subscription mirror, and transactional email                                        |
-| PostHog / Sentry          | Product analytics, operational metrics, and error monitoring                                     |
+| Store or service              | Role                                                                                             |
+| ----------------------------- | ------------------------------------------------------------------------------------------------ |
+| Postgres `auth`               | Accounts, sessions, and subscription records                                                     |
+| Postgres `app`                | User activity, profiles, conversations, plans, billing access, attachment metadata, and feedback |
+| Postgres `content`            | Question library, quality labels, student question reports, and generation statistics            |
+| Postgres `ops`                | Durable refill coordination, generation budgets, and cleanup jobs                                |
+| Postgres memory tables        | Environment-scoped Mem0 vectors, payloads, and entities                                          |
+| Postgres `feedback_analytics` | Restricted views exported for feedback reporting                                                 |
+| S3 / Railway buckets          | Private Coach images; public AP Art History reference images use a separate public store         |
+| TCP Redis                     | Short-lived API, tutor, and agent controls                                                       |
+| AI Gateway                    | Question generation, grading, Tutor responses, and memory model calls                            |
+| Plans / Resend                | Plan grants, subscription mirror, and transactional email                                        |
+| PostHog / Sentry              | Product analytics, operational metrics, and error monitoring                                     |
 
 Schema definitions are under `src/lib/server/neon/schema/`. Do not assume a database schema name from a feature name; use the exported table definition.
 

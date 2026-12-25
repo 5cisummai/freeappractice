@@ -53,7 +53,9 @@ vi.mock('#lib/question-bank/frq/gate.server.js', () => ({
 	requireFrqPracticeEnabled: mocks.requireFrqPracticeEnabled
 }));
 vi.mock('#lib/server/posthog.js', () => ({ capturePostHogServerEvent: vi.fn() }));
-vi.mock('#lib/server/logger.js', () => ({ logger: { error: vi.fn(), aiCall: vi.fn(() => vi.fn()) } }));
+vi.mock('#lib/server/logger.js', () => ({
+	logger: { error: vi.fn(), aiCall: vi.fn(() => vi.fn()) }
+}));
 
 import { POST as tutorChatPost } from '../../../src/routes/api/tutor/chat/+server';
 import { POST as tutorFrqPost } from '../../../src/routes/api/tutor/frq/+server';
@@ -104,7 +106,11 @@ describe('generic tutor routes', () => {
 		['FRQ', tutorFrqPost]
 	] as const)('returns 429 before streaming for %s', async (kind, post) => {
 		mocks.resolveTutorQuestion.mockResolvedValue({
-			question: 'Q', correctAnswer: 'A', explanation: 'E', course: 'AP Biology', unit: 'Unit 1'
+			question: 'Q',
+			correctAnswer: 'A',
+			explanation: 'E',
+			course: 'AP Biology',
+			unit: 'Unit 1'
 		});
 		mocks.getFrqQuestionById.mockResolvedValue({ course: 'AP Biology', unit: 'Unit 1' });
 		mocks.getFrqCourseProfile.mockReturnValue({});

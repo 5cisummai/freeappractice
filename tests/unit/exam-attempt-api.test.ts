@@ -4,8 +4,7 @@ const mocks = vi.hoisted(() => ({
 	row: null as unknown,
 	updated: null as unknown,
 	set: vi.fn(),
-	getQuestionsByIds: vi.fn(),
-
+	getQuestionsByIds: vi.fn()
 }));
 vi.mock('#lib/auth/route-helpers.server.js', () => ({
 	withAuthedHandler:

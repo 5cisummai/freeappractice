@@ -1,4 +1,4 @@
-import { asc, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { selectValidCourses } from '#lib/users/course-selection.js';
 import type { IProgress, IQuestionAttempt } from '#lib/users/records.server.js';
 import { getNeonDatabase } from '#lib/server/neon/db.js';
@@ -72,7 +72,7 @@ export async function getUserProgress(userId: string): Promise<IProgress[]> {
 	const rows = await getNeonDatabase()
 		.select()
 		.from(userProgress)
-		.where(eq(userProgress.userId, userId));
+		.where(and(eq(userProgress.userId, userId), isNull(userProgress.organizationId)));
 	return rows.map((row) => ({
 		course: row.course,
 		unit: row.unit,
@@ -88,7 +88,9 @@ export async function getUserProgress(userId: string): Promise<IProgress[]> {
 export type UserDashboardProfile = Pick<IUserProfile, 'courses' | 'progress' | 'createdAt'>;
 
 /** Read the small profile base used by dashboard aggregate queries. */
-export async function getUserDashboardProfile(userId: string): Promise<UserDashboardProfile | null> {
+export async function getUserDashboardProfile(
+	userId: string
+): Promise<UserDashboardProfile | null> {
 	const db = getNeonDatabase();
 	const [profiles, courses, progress] = await Promise.all([
 		db

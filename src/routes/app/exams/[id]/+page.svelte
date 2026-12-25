@@ -228,9 +228,9 @@
 					? 'Untimed practice'
 					: `${Math.ceil(section.timeLimitMs / 60000)} minutes`}
 			</p>
-			{#if !attempt.sectionStartedAt}<Button disabled={busy} onclick={() => void start()}
-					>Start section</Button
-				>
+			{#if !attempt.sectionStartedAt}<Button disabled={busy} onclick={() => void start()}>
+					Start section
+				</Button>
 			{:else if section.kind === 'mcq' && questions.length}
 				<QuizSession
 					selectedCourse={attempt.course}
@@ -271,9 +271,9 @@
 					/>
 				{/key}
 			{:else}<p>Loading questions…</p>
-				<Button onclick={() => void loadQuestions().catch((e) => (error = e.message))}
-					>Retry loading</Button
-				>{/if}
+				<Button onclick={() => void loadQuestions().catch((e) => (error = e.message))}>
+					Retry loading
+				</Button>{/if}
 		{/if}
 	</div>
 {/if}

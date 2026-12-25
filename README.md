@@ -81,7 +81,8 @@ The goal is straightforward: make AP prep feel faster, more personalized, and mo
 
    Point `DATABASE_URL` at the intended database before running. On push to
    `main` or `staging`, CI can apply migrations when `DATABASE_URL` /
-   `STAGING_DATABASE_URL` secrets are set.
+   `STAGING_DATABASE_URL` secrets are set. On `update/2.0.0-canary`, CI only
+   verifies migrations; Railway applies them with the pre-deploy command.
 
 7. Run the unit test suite:
 
@@ -102,44 +103,44 @@ The goal is straightforward: make AP prep feel faster, more personalized, and mo
 
 ### Useful scripts
 
-| Command                     | Purpose                                         |
-| --------------------------- | ----------------------------------------------- |
-| `pnpm check`                | Type-check with `svelte-check`                  |
-| `pnpm test:unit`            | Run Vitest unit tests                           |
-| `pnpm run db:apply`         | Apply committed Drizzle migrations to Postgres  |
-| `pnpm lint` / `pnpm format` | Oxlint and Prettier                             |
+| Command                     | Purpose                                        |
+| --------------------------- | ---------------------------------------------- |
+| `pnpm check`                | Type-check with `svelte-check`                 |
+| `pnpm test:unit`            | Run Vitest unit tests                          |
+| `pnpm run db:apply`         | Apply committed Drizzle migrations to Postgres |
+| `pnpm lint` / `pnpm format` | Oxlint and Prettier                            |
 
 ## Environment variables
 
 Copy `.env.example` to `.env`. Required for a working local setup:
 
-| Variable              | Purpose                                                                          |
-| --------------------- | -------------------------------------------------------------------------------- |
-| `DATABASE_URL`        | PostgreSQL TCP connection string used by Drizzle (`pg` Pool)                     |
-| `BETTER_AUTH_SECRET`  | Session signing secret (min 32 chars; generate with `openssl rand -base64 32`)   |
-| `BETTER_AUTH_URL`     | App base URL for auth callbacks (e.g. `http://localhost:5173`)                   |
-| `AI_GATEWAY_API_KEY`  | AI Gateway API key (OpenAI-compatible)                                           |
-| `AI_GATEWAY_BASE_URL` | Optional; defaults to `https://ai-gateway.vercel.sh/v1`                          |
-| `REDIS_URL`           | TCP Redis URL for rate limits (`redis://` / `rediss://`)                         |
+| Variable              | Purpose                                                                        |
+| --------------------- | ------------------------------------------------------------------------------ |
+| `DATABASE_URL`        | PostgreSQL TCP connection string used by Drizzle (`pg` Pool)                   |
+| `BETTER_AUTH_SECRET`  | Session signing secret (min 32 chars; generate with `openssl rand -base64 32`) |
+| `BETTER_AUTH_URL`     | App base URL for auth callbacks (e.g. `http://localhost:5173`)                 |
+| `AI_GATEWAY_API_KEY`  | AI Gateway API key (OpenAI-compatible)                                         |
+| `AI_GATEWAY_BASE_URL` | Optional; defaults to `https://ai-gateway.vercel.sh/v1`                        |
+| `REDIS_URL`           | TCP Redis URL for rate limits (`redis://` / `rediss://`)                       |
 
 Model choices are owned by their domains: agent, tutor, question generation,
 grading, and memory. SDK callers use provider/model identifiers directly.
 
 Commonly needed for full functionality:
 
-| Variable                                                                       | Purpose                                                                                           |
-| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
-| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`                                    | Google OAuth                                                                                      |
-| `PUBLIC_GOOGLE_CLIENT_ID`                                                      | Google One Tap on the client                                                                      |
-| `RESEND_API_KEY` / `RESEND_FROM`                                               | Transactional email                                                                               |
-| `S3_ENDPOINT` / `S3_BUCKET` / `S3_REGION` / `S3_ACCESS_KEY_ID` / `S3_SECRET_ACCESS_KEY` | Private Coach image storage (Railway Buckets / S3-compatible)                          |
-| `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` / `AWS_REGION` / `AWS_S3_BUCKET` | Optional legacy S3 import tooling                                                                 |
-| `AWS_SESSION_TOKEN`                                                            | Optional temporary/assumed-role credentials                                                       |
-| `PUBLIC_BASE_URL`                                                              | Canonical site URL                                                                                |
-| `PUBLIC_DESMOS_API_KEY`                                                        | In-app Desmos calculator (runtime public env; hostname-scoped key from desmos.com/my-api)         |
-| `GITHUB_BUG_REPORT_TOKEN`                                                      | GitHub Issues API for in-app bug reports                                                          |
-| `CRON_SECRET`                                                                  | Secures Railway cron routes (`Authorization: Bearer …`); required in production for scheduled jobs |
-| `FLAG_*`                                                                       | Feature flags (`FLAG_FRQ_PRACTICE`, `FLAG_FULL_LENGTH_EXAMS`, `FLAG_STIMULUS_QUESTIONS`)         |
+| Variable                                                                                | Purpose                                                                                            |
+| --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`                                             | Google OAuth                                                                                       |
+| `PUBLIC_GOOGLE_CLIENT_ID`                                                               | Google One Tap on the client                                                                       |
+| `RESEND_API_KEY` / `RESEND_FROM`                                                        | Transactional email                                                                                |
+| `S3_ENDPOINT` / `S3_BUCKET` / `S3_REGION` / `S3_ACCESS_KEY_ID` / `S3_SECRET_ACCESS_KEY` | Private Coach image storage (Railway Buckets / S3-compatible)                                      |
+| `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` / `AWS_REGION` / `AWS_S3_BUCKET`          | Optional legacy S3 import tooling                                                                  |
+| `AWS_SESSION_TOKEN`                                                                     | Optional temporary/assumed-role credentials                                                        |
+| `PUBLIC_BASE_URL`                                                                       | Canonical site URL                                                                                 |
+| `PUBLIC_DESMOS_API_KEY`                                                                 | In-app Desmos calculator (runtime public env; hostname-scoped key from desmos.com/my-api)          |
+| `GITHUB_BUG_REPORT_TOKEN`                                                               | GitHub Issues API for in-app bug reports                                                           |
+| `CRON_SECRET`                                                                           | Secures Railway cron routes (`Authorization: Bearer …`); required in production for scheduled jobs |
+| `FLAG_*`                                                                                | Feature flags (`FLAG_FRQ_PRACTICE`, `FLAG_FULL_LENGTH_EXAMS`, `FLAG_STIMULUS_QUESTIONS`)           |
 
 ### Dickie personalization configuration
 
@@ -195,11 +196,11 @@ These routes require an active Better Auth session:
 
 ### Other
 
-| Method | Route                                    | Description                                               |
-| ------ | ---------------------------------------- | --------------------------------------------------------- |
+| Method | Route                               | Description                                               |
+| ------ | ----------------------------------- | --------------------------------------------------------- |
 | `POST` | `/api/tutor/chat`, `/api/tutor/frq` | AI tutor assistant                                        |
-| `POST` | `/api/bug-report`                        | Submit bug reports as GitHub Issues (rate-limited per IP) |
-| `GET`  | `/health`                                | Health check                                              |
+| `POST` | `/api/bug-report`                   | Submit bug reports as GitHub Issues (rate-limited per IP) |
+| `GET`  | `/health`                           | Health check                                              |
 
 Optional PostHog product analytics load only after a user opts in inside the app.
 
@@ -217,7 +218,7 @@ Deploy to [Railway](https://railway.app/) with `@sveltejs/adapter-node`.
 
 1. Create a Railway project with a web service, Postgres, and Redis. Attach a private bucket for Coach images.
 2. Set production environment variables (at minimum `DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `AI_GATEWAY_API_KEY`, `REDIS_URL`, and `CRON_SECRET`). Use a standard TCP `postgresql://` URL.
-3. Optionally keep GitHub Actions `DATABASE_URL` / `STAGING_DATABASE_URL` secrets so pushes to `main` / `staging` run `pnpm run db:apply` and idempotent backfills. Railway can also run migrations in a release step; pick one authoritative path per environment.
+3. Optionally keep GitHub Actions `DATABASE_URL` / `STAGING_DATABASE_URL` secrets so pushes to `main` / `staging` run `pnpm run db:apply` and idempotent backfills. On `update/2.0.0-canary`, Railway runs `pnpm run db:apply` as the pre-deploy command (`railway.toml`); do not also apply those migrations from GitHub Actions.
 4. Build with `pnpm run build` and start with `node build` (see `railway.toml`).
 5. Add Railway cron services that invoke `/api/cron/*` with `CRON_SECRET`.
 

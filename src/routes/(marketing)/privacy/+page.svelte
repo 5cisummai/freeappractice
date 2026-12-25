@@ -66,17 +66,17 @@
 					<li>
 						<strong>AI interactions:</strong> prompts, written responses, conversation context, and feedback
 						you send to the standard tutor, Coach, or other AI features. Coach may also process your practice
-						data to generate recommendations. Images you attach to Coach are stored in private
-						S3-compatible storage (for example, Railway buckets) tied to that chat and sent to the AI
-						provider when needed to answer your questions.
-						They remain until you delete the chat or your account, including if your Supporter subscription
-						ends. File deletion is queued and retried if storage is temporarily unavailable.
+						data to generate recommendations. Images you attach to Coach are stored in private S3-compatible
+						storage (for example, Railway buckets) tied to that chat and sent to the AI provider when
+						needed to answer your questions. They remain until you delete the chat or your account, including
+						if your Supporter subscription ends. File deletion is queued and retried if storage is temporarily
+						unavailable.
 					</li>
 					<li>
 						<strong>Coach dictation:</strong> If you choose to dictate and grant microphone access, your
 						browser captures a short audio recording. When recording ends, we send the audio through AI
-						Gateway to SpaceXAI’s Grok speech-to-text service to turn it into text. The transcript
-						appears in your draft for you to edit or discard before sending.
+						Gateway to SpaceXAI’s Grok speech-to-text service to turn it into text. The transcript appears
+						in your draft for you to edit or discard before sending.
 					</li>
 					<li>
 						<strong>Supporter conversations:</strong> Coach conversations, tool activity, and approved
@@ -131,9 +131,9 @@
 						client-side errors, and masked session-replay data collected through PostHog
 					</li>
 					<li>
-						Limited cookieless page-view measurement from PostHog when you have not granted analytics
-						consent, and optional browser analytics beacons from Cloudflare Web Analytics when that
-						integration is enabled
+						Limited cookieless page-view measurement from PostHog when you have not granted
+						analytics consent, and optional browser analytics beacons from Cloudflare Web Analytics
+						when that integration is enabled
 					</li>
 				</ul>
 				<h3 class="mt-4 text-lg font-medium">2.3 Information Stored Locally in Your Browser</h3>
@@ -173,12 +173,12 @@
 			<section>
 				<h2>4. Data Storage and Security</h2>
 				<p>
-					We store account, practice, personalization, billing-mirror, and feature data in PostgreSQL.
-					Generated question content and related assets may also be stored
-					in PostgreSQL. Passwords are stored as hashes, not plain text, and OAuth tokens are
-					encrypted by the authentication system. Authentication uses secure HTTP-only session
-					cookies. We use access controls, validation, rate limits, and monitoring appropriate to a
-					personal project, but no method of transmission or storage is completely secure.
+					We store account, practice, personalization, billing-mirror, and feature data in
+					PostgreSQL. Generated question content and related assets may also be stored in
+					PostgreSQL. Passwords are stored as hashes, not plain text, and OAuth tokens are encrypted
+					by the authentication system. Authentication uses secure HTTP-only session cookies. We use
+					access controls, validation, rate limits, and monitoring appropriate to a personal
+					project, but no method of transmission or storage is completely secure.
 				</p>
 			</section>
 
@@ -219,8 +219,8 @@
 				<p class="mt-2">
 					If you accept optional PostHog analytics, PostHog may set first-party cookies and use
 					local storage to remember your device, session, and analytics preferences. We do not use
-					third-party advertising cookies. If you use a shared
-					device, you should sign out when finished.
+					third-party advertising cookies. If you use a shared device, you should sign out when
+					finished.
 				</p>
 			</section>
 
@@ -441,9 +441,9 @@
 					Operator: <strong>Ajay Saravanan</strong><br />
 					Website: <strong>freeappractice.org</strong><br />
 					Email:
-					<a href="mailto:support@freeappractice.org" class="underline underline-offset-4"
-						>support@freeappractice.org</a
-					>
+					<a href="mailto:support@freeappractice.org" class="underline underline-offset-4">
+						support@freeappractice.org
+					</a>
 				</p>
 				<p class="mt-4">
 					See also our

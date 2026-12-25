@@ -34,8 +34,9 @@
 								aria-current={unitPage.slug === page.slug ? 'page' : undefined}
 							>
 								<span class="flex flex-col gap-1 text-sm font-medium group-hover:text-primary">
-									<span class="text-xs text-muted-foreground">{formatUnitShortLabel(unitPage)}</span
-									>
+									<span class="text-xs text-muted-foreground">
+										{formatUnitShortLabel(unitPage)}
+									</span>
 									{formatUnitLabel(unitPage)}
 								</span>
 								<ArrowRightIcon class="size-4 shrink-0 text-muted-foreground" />

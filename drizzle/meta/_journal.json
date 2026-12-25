@@ -75,15 +75,8 @@
     {
       "idx": 10,
       "version": "7",
-      "when": 1798075779871,
+      "when": 1798225802774,
       "tag": "0010_v2",
-      "breakpoints": true
-    },
-    {
-      "idx": 11,
-      "version": "7",
-      "when": 1798076866843,
-      "tag": "0011_remove_study_plans",
       "breakpoints": true
     }
   ]

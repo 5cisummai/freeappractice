@@ -12,10 +12,12 @@ export const load: PageServerLoad = async ({ locals, url, request, setHeaders })
 	const clientId = url.searchParams.get('client_id')?.trim();
 	if (!clientId) error(400, 'Missing client. Start the connection again from your AI client.');
 
-	const client = await auth.api.getOAuthClientPublic({
-		query: { client_id: clientId },
-		headers: request.headers
-	}).catch(() => null);
+	const client = await auth.api
+		.getOAuthClientPublic({
+			query: { client_id: clientId },
+			headers: request.headers
+		})
+		.catch(() => null);
 	if (!client) error(404, 'Unknown client. Start the connection again from your AI client.');
 
 	return {

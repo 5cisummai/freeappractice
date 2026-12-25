@@ -145,9 +145,9 @@
 					hosting and private S3-compatible Coach image storage, AI Gateway for model routing, Redis
 					for short-lived service controls, Polar for payments and taxes, Parallel for optional web
 					search, Cloudflare for optional Web Analytics and asset delivery, Sentry for error and
-					performance monitoring, and Mem0 for optional tutor memory. Those providers may process data
-					according to their own terms and privacy
-					policies. We are not responsible for third-party services that we do not control.
+					performance monitoring, and Mem0 for optional tutor memory. Those providers may process
+					data according to their own terms and privacy policies. We are not responsible for
+					third-party services that we do not control.
 				</p>
 			</section>
 
@@ -163,9 +163,9 @@
 				</p>
 				<p class="mt-2">
 					If you believe content on the Service infringes your rights, contact
-					<a href="mailto:support@freeappractice.org" class="underline underline-offset-4"
-						>support@freeappractice.org</a
-					>
+					<a href="mailto:support@freeappractice.org" class="underline underline-offset-4">
+						support@freeappractice.org
+					</a>
 					with enough information for us to review the concern.
 				</p>
 			</section>
@@ -221,9 +221,9 @@
 					Operator: <strong>Ajay Saravanan</strong><br />
 					Website: <strong>freeappractice.org</strong><br />
 					Email:
-					<a href="mailto:support@freeappractice.org" class="underline underline-offset-4"
-						>support@freeappractice.org</a
-					>
+					<a href="mailto:support@freeappractice.org" class="underline underline-offset-4">
+						support@freeappractice.org
+					</a>
 				</p>
 			</section>
 		</div>

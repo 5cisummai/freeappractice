@@ -123,9 +123,9 @@
 			<Card.Root class="justify-between gap-4 rounded-2xl p-5 shadow-none @xl:p-6">
 				<div class="flex items-center justify-between">
 					<h2 class="font-medium">Last 7 days</h2>
-					<a class="text-sm text-primary hover:underline" href={resolve('app/progress')}
-						>View progress</a
-					>
+					<a class="text-sm text-primary hover:underline" href={resolve('app/progress')}>
+						View progress
+					</a>
 				</div>
 				<div class="flex gap-8 tabular-nums">
 					<div>
@@ -144,8 +144,10 @@
 				{#if data.frqEnabled}
 					<div class="flex justify-between border-t pt-3">
 						<span class="text-muted-foreground">FRQs submitted</span><span
-							class="font-medium tabular-nums">{recent.frqSubmissionsLast7Days}</span
+							class="font-medium tabular-nums"
 						>
+							{recent.frqSubmissionsLast7Days}
+						</span>
 					</div>
 				{/if}
 			</Card.Root>
@@ -176,9 +178,9 @@
 						class="flex-col items-stretch gap-4 p-5"
 					>
 						<div class="flex items-center justify-between">
-							<span class="grid size-10 place-items-center rounded-xl {course.iconClass}"
-								><CourseIcon class="size-5" /></span
-							>
+							<span class="grid size-10 place-items-center rounded-xl {course.iconClass}">
+								<CourseIcon class="size-5" />
+							</span>
 							<ChevronRightIcon
 								class="size-4 text-muted-foreground group-hover:text-primary"
 								aria-hidden="true"

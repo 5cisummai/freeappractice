@@ -393,9 +393,9 @@
 						<Table.Cell>
 							<div class="min-w-36 space-y-1.5">
 								<div class="flex items-center justify-between gap-3 text-xs tabular-nums">
-									<span
-										>{bucket.activeCount.toLocaleString()} / {bucket.target.toLocaleString()}</span
-									>
+									<span>
+										{bucket.activeCount.toLocaleString()} / {bucket.target.toLocaleString()}
+									</span>
 									<span class="text-muted-foreground">{bucket.fillRatio}%</span>
 								</div>
 								<div class="h-1.5 overflow-hidden rounded-full bg-muted">

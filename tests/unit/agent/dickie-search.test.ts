@@ -20,16 +20,14 @@ it('charges only successful searches and respects the remaining balance within a
 			{ toolCallId: 'test', messages: [], context: {} }
 		);
 	const url = 'https://apcentral.collegeboard.org/';
-	search
-		.mockRejectedValueOnce(new Error())
-		.mockResolvedValueOnce({
-			results: [
-				{ url },
-				{ url },
-				{ url: url + 'dates', title: 'Exam dates' },
-				{ url: 'javascript:void(0)' }
-			]
-		});
+	search.mockRejectedValueOnce(new Error()).mockResolvedValueOnce({
+		results: [
+			{ url },
+			{ url },
+			{ url: url + 'dates', title: 'Exam dates' },
+			{ url: 'javascript:void(0)' }
+		]
+	});
 	expect(await run()).toHaveProperty('error');
 	expect(turn.cost).toBe(0);
 	expect(await run()).toHaveProperty('results');

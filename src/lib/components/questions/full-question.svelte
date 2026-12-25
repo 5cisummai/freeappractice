@@ -344,7 +344,13 @@
 {/snippet}
 
 {#snippet questionPrompt(useFlexibleSpacing = false)}
-	<div class={cn('space-y-4', !useFlexibleSpacing && 'mt-4', isCompact && 'motion-safe:animate-[question-fade-in_200ms_ease-out_both]')}>
+	<div
+		class={cn(
+			'space-y-4',
+			!useFlexibleSpacing && 'mt-4',
+			isCompact && 'motion-safe:animate-[question-fade-in_200ms_ease-out_both]'
+		)}
+	>
 		{#if !showSplit && (stem.leftPanel || (stem.materials?.length ?? 0) > 0)}
 			{@render stimulusContent()}
 		{/if}
@@ -371,7 +377,12 @@
 		{#if isCompact}
 			<div aria-hidden="true" class="min-h-5 max-h-9 grow basis-5"></div>
 		{/if}
-		<div class={cn(!isCompact && 'mt-8', isCompact && 'motion-safe:animate-[question-fade-in_200ms_ease-out_60ms_both]')}>
+		<div
+			class={cn(
+				!isCompact && 'mt-8',
+				isCompact && 'motion-safe:animate-[question-fade-in_200ms_ease-out_60ms_both]'
+			)}
+		>
 			<McqAnswerChoices
 				variant={isCompact ? 'default' : 'exam'}
 				{choiceExplanations}
@@ -428,7 +439,6 @@
 			footer={footerActions}
 			split={showSplit && !isReviewStage}
 		>
-
 			{#if isReviewStage}
 				{@render reviewPane()}
 			{:else if showSplit}
@@ -494,7 +504,7 @@
 						<Button
 							variant="ghost"
 							size="icon-sm"
-							aria-label={footerActions ? "Close full screen" : "Leave quiz"}
+							aria-label={footerActions ? 'Close full screen' : 'Leave quiz'}
 							onclick={() => onClose?.()}
 						>
 							<XIcon class="size-4" />
@@ -546,67 +556,67 @@
 					<div class="w-full">{@render footerActions()}</div>
 				</footer>
 			{:else}
-			<footer
-				class="relative flex h-12 shrink-0 items-center justify-between gap-2 border-t border-border bg-background px-3 sm:justify-end sm:px-4"
-			>
-				<div class="z-10 flex justify-center sm:absolute sm:inset-x-0">
-					{#if menuItems.length > 0 && onGoTo}
-						<QuestionNavMenu
-							items={menuItems}
-							{currentIndex}
-							label={isReviewStage ? 'Review' : progressLabel}
-							title={title ?? 'Quiz'}
-							{onGoTo}
-							onEnterReview={isReviewStage ? undefined : onEnterReview}
-							reviewDisabled={reviewPageDisabled}
-						/>
-					{:else if progressLabel}
-						<span class="text-sm text-muted-foreground tabular-nums">
-							{isReviewStage ? 'Review' : progressLabel}
-						</span>
-					{/if}
-				</div>
+				<footer
+					class="relative flex h-12 shrink-0 items-center justify-between gap-2 border-t border-border bg-background px-3 sm:justify-end sm:px-4"
+				>
+					<div class="z-10 flex justify-center sm:absolute sm:inset-x-0">
+						{#if menuItems.length > 0 && onGoTo}
+							<QuestionNavMenu
+								items={menuItems}
+								{currentIndex}
+								label={isReviewStage ? 'Review' : progressLabel}
+								title={title ?? 'Quiz'}
+								{onGoTo}
+								onEnterReview={isReviewStage ? undefined : onEnterReview}
+								reviewDisabled={reviewPageDisabled}
+							/>
+						{:else if progressLabel}
+							<span class="text-sm text-muted-foreground tabular-nums">
+								{isReviewStage ? 'Review' : progressLabel}
+							</span>
+						{/if}
+					</div>
 
-				{#if showFooterNav}
-					<div class="relative z-10 flex items-center gap-2">
-						{#if isReviewStage}
-							<Button
-								variant="default"
-								size="sm"
-								disabled={submitDisabled || submitting || !onSubmit}
-								onclick={() => {
-									if (submitting || submitDisabled || !onSubmit) return;
-									submitting = true;
-									onSubmit();
-								}}
-							>
-								{submitting ? 'Submitting…' : 'Submit quiz'}
-							</Button>
-						{:else}
-							{#if onPrev}
-								<Button
-									variant="outline"
-									size="sm"
-									disabled={prevDisabled}
-									onclick={() => onPrev?.()}
-								>
-									Back
-								</Button>
-							{/if}
-							{#if onNext}
+					{#if showFooterNav}
+						<div class="relative z-10 flex items-center gap-2">
+							{#if isReviewStage}
 								<Button
 									variant="default"
 									size="sm"
-									disabled={nextDisabled}
-									onclick={() => onNext?.()}
+									disabled={submitDisabled || submitting || !onSubmit}
+									onclick={() => {
+										if (submitting || submitDisabled || !onSubmit) return;
+										submitting = true;
+										onSubmit();
+									}}
 								>
-									{nextLabel}
+									{submitting ? 'Submitting…' : 'Submit quiz'}
 								</Button>
+							{:else}
+								{#if onPrev}
+									<Button
+										variant="outline"
+										size="sm"
+										disabled={prevDisabled}
+										onclick={() => onPrev?.()}
+									>
+										Back
+									</Button>
+								{/if}
+								{#if onNext}
+									<Button
+										variant="default"
+										size="sm"
+										disabled={nextDisabled}
+										onclick={() => onNext?.()}
+									>
+										{nextLabel}
+									</Button>
+								{/if}
 							{/if}
-						{/if}
-					</div>
-				{/if}
-			</footer>
+						</div>
+					{/if}
+				</footer>
 			{/if}
 		</div>
 	{/if}

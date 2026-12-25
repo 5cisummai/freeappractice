@@ -41,9 +41,9 @@
 					class="space-y-6 text-base leading-8 text-muted-foreground sm:text-[1.05rem] sm:leading-8"
 				>
 					<p>
-						<strong class="font-semibold text-foreground"
-							>AP prep shouldn't cost hundreds of dollars.</strong
-						>
+						<strong class="font-semibold text-foreground">
+							AP prep shouldn't cost hundreds of dollars.
+						</strong>
 						I started this as a personal project when I saw classmates not getting adequate support due
 						to other learning platforms being paid and realized the real barrier wasn't motivation, it
 						was access.
@@ -60,9 +60,9 @@
 					<p>
 						I'm obsessive about the details: question quality, instant feedback, progress tracking,
 						because I believe
-						<strong class="font-semibold text-foreground"
-							>the little things are what turn studying from a chore into momentum.</strong
-						>
+						<strong class="font-semibold text-foreground">
+							the little things are what turn studying from a chore into momentum.
+						</strong>
 						That focus is how I want to earn students' trust.
 					</p>
 				</div>

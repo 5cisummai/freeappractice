@@ -75,10 +75,7 @@ export function buildHomeCourseCards(
 	return selectedCourses.map((name) => {
 		const answered = answeredByCourse.get(name) ?? 0;
 		const shown = Math.min(answered, SUBJECT_PROGRESS_GOAL);
-		const percent = Math.min(
-			Math.floor((answered / SUBJECT_PROGRESS_GOAL) * 100),
-			100
-		);
+		const percent = Math.min(Math.floor((answered / SUBJECT_PROGRESS_GOAL) * 100), 100);
 		return {
 			...toSelectedCourseEntry(name),
 			answered,

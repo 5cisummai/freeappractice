@@ -58,10 +58,15 @@ async function respondToTutorChat(
 		return Response.json({ error: 'Invalid tutor chat request' }, { status: 400 });
 	}
 
-	const result = (kind === 'frq' ? frqTutorChatRequestSchema : tutorChatRequestSchema).safeParse(body);
+	const result = (kind === 'frq' ? frqTutorChatRequestSchema : tutorChatRequestSchema).safeParse(
+		body
+	);
 	if (!result.success) {
 		return Response.json(
-			{ error: 'Invalid tutor chat request', details: result.error.issues.map((issue) => issue.message) },
+			{
+				error: 'Invalid tutor chat request',
+				details: result.error.issues.map((issue) => issue.message)
+			},
 			{ status: 400 }
 		);
 	}
@@ -138,7 +143,10 @@ async function respondToTutorChat(
 		}
 	});
 
-	const signal = AbortSignal.any([request.signal, AbortSignal.timeout(TUTOR_CHAT_STREAM_TIMEOUT_MS)]);
+	const signal = AbortSignal.any([
+		request.signal,
+		AbortSignal.timeout(TUTOR_CHAT_STREAM_TIMEOUT_MS)
+	]);
 	const operation = kind === 'frq' ? 'chatFrq' : 'chat';
 	const doneAiCall = logger.aiCall(operation, TUTOR_MODEL, {
 		historyLength: result.data.messages.length,
@@ -167,10 +175,10 @@ async function respondToTutorChat(
 
 export function handleTutorChat({ kind }: { kind: TutorKind }): RequestHandler {
 	if (kind === 'frq') {
-		return withAuthedHandler(
-			(event, userId) => respondToTutorChat(event, kind, userId),
-			{ logLabel: 'FRQ tutor chat error', errorMessage: 'Failed to start FRQ tutor chat' }
-		);
+		return withAuthedHandler((event, userId) => respondToTutorChat(event, kind, userId), {
+			logLabel: 'FRQ tutor chat error',
+			errorMessage: 'Failed to start FRQ tutor chat'
+		});
 	}
 	return async (event) => {
 		try {

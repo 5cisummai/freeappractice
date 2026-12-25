@@ -132,21 +132,21 @@
 		<div class="@xl:hidden">{@render courseSelect()}</div>
 	{/if}
 	{#if historyError}
-		<Alert.Root
-			><CircleAlertIcon /><Alert.Title>Recent activity couldn’t load.</Alert.Title>
-			<Alert.Description
-				>Refresh to try again. Your overall scores are still available.</Alert.Description
-			></Alert.Root
-		>
+		<Alert.Root>
+			<CircleAlertIcon /><Alert.Title>Recent activity couldn’t load.</Alert.Title>
+			<Alert.Description>
+				Refresh to try again. Your overall scores are still available.
+			</Alert.Description>
+		</Alert.Root>
 	{/if}
 	{#if !practiced && !historyItems.length && !historyError}
 		<Empty.Root class="rounded-2xl border py-14">
 			<Empty.Header>
 				<Empty.Media variant="icon"><TargetIcon /></Empty.Media>
 				<Empty.Title>See how you’re doing</Empty.Title>
-				<Empty.Description
-					>Answer a few questions to see your scores and find units to review.</Empty.Description
-				>
+				<Empty.Description>
+					Answer a few questions to see your scores and find units to review.
+				</Empty.Description>
 			</Empty.Header>
 			<Button href={practiceHref(all ? '' : selectedCourse)}>Start practicing</Button>
 		</Empty.Root>
@@ -154,9 +154,9 @@
 		<Tabs.Root bind:value={view} class="min-w-0 gap-6">
 			<Tabs.List variant="line" class="w-full justify-start border-b" aria-label="Progress view">
 				<Tabs.Trigger value="overview" class="flex-none px-3">Overview</Tabs.Trigger>
-				<Tabs.Trigger bind:ref={historyTab} value="history" class="flex-none px-3"
-					>Question history</Tabs.Trigger
-				>
+				<Tabs.Trigger bind:ref={historyTab} value="history" class="flex-none px-3">
+					Question history
+				</Tabs.Trigger>
 			</Tabs.List>
 			<Tabs.Content value="overview" class="min-w-0 space-y-8">
 				{#if total || frqs}
@@ -206,15 +206,17 @@
 									historyTab?.scrollIntoView({ block: 'center' });
 								}}
 							>
-								Review {missed.length} missed {missed.length === 1 ? 'MCQ' : 'MCQs'}</Button
-							>
+								Review {missed.length} missed {missed.length === 1 ? 'MCQ' : 'MCQs'}
+							</Button>
 						{/if}
 						<Button
 							href={nextFocus
 								? practiceHref(nextFocus.course, nextFocus.unit)
 								: practiceHref(all ? '' : selectedCourse)}
-							>{nextFocus ? 'Practice this unit' : 'Start practicing'} <ArrowRight /></Button
 						>
+							{nextFocus ? 'Practice this unit' : 'Start practicing'}
+							<ArrowRight />
+						</Button>
 					</div>
 				</Card.Root>
 				<section class="min-w-0 space-y-4">
@@ -225,8 +227,10 @@
 						{#if !all}
 							<button
 								class="text-sm font-medium text-primary hover:underline"
-								onclick={() => handleCourseChange(ALL_COURSES)}>All courses</button
+								onclick={() => handleCourseChange(ALL_COURSES)}
 							>
+								All courses
+							</button>
 						{/if}
 					</div>
 					{#if rows.length}
@@ -245,8 +249,9 @@
 										{const Icon = $derived(meta.icon)}
 										<span
 											class="grid size-9 shrink-0 place-items-center rounded-xl {meta.iconClass}"
-											><Icon class="size-5" /></span
 										>
+											<Icon class="size-5" />
+										</span>
 									{/if}
 									<span class="min-w-0 flex-1 space-y-1">
 										<span class="block font-medium">{row.label || 'Mixed practice'}</span>
@@ -257,10 +262,10 @@
 											{/if}{#if row.frqs}{row.frqs} {row.frqs === 1 ? 'FRQ' : 'FRQs'}{/if}
 										</span>
 										{#if row.delta != null && row.delta !== 0}
-											<span class="block text-xs font-normal text-muted-foreground"
-												>Last 10 MCQs · {row.delta > 0 ? '+' : ''}{row.delta}
-												{Math.abs(row.delta) === 1 ? 'pt' : 'pts'} vs. previous set</span
-											>
+											<span class="block text-xs font-normal text-muted-foreground">
+												Last 10 MCQs · {row.delta > 0 ? '+' : ''}{row.delta}
+												{Math.abs(row.delta) === 1 ? 'pt' : 'pts'} vs. previous set
+											</span>
 										{/if}
 									</span>
 									{#if score != null}
@@ -271,9 +276,9 @@
 										/>
 										<span class="w-24 shrink-0 text-right tabular-nums">
 											<span class="block font-semibold">{Math.round(score)}%</span>
-											<span class="block text-xs font-normal text-muted-foreground"
-												>{row.count ? 'MCQ accuracy' : 'FRQ average'}</span
-											>
+											<span class="block text-xs font-normal text-muted-foreground">
+												{row.count ? 'MCQ accuracy' : 'FRQ average'}
+											</span>
 										</span>
 									{/if}
 									<ChevronRight class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
@@ -305,8 +310,9 @@
 							variant={missedOnly ? 'secondary' : 'outline'}
 							size="sm"
 							onclick={() => (missedOnly = !missedOnly)}
-							>{missedOnly ? 'Show all attempts' : 'Missed MCQs (' + missed.length + ')'}</Button
 						>
+							{missedOnly ? 'Show all attempts' : 'Missed MCQs (' + missed.length + ')'}
+						</Button>
 					</div>
 					{#key [selectedCourse, missedOnly].join(':')}
 						{#if (missedOnly ? missed : courseHistory).length}

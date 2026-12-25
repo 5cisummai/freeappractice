@@ -54,6 +54,4 @@ describe('request policy', () => {
 		expect(shouldSkipSessionLookup('GET', '/app')).toBe(false);
 		expect(shouldSkipSessionLookup('GET', '/login')).toBe(false);
 	});
-
-
 });

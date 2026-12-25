@@ -57,9 +57,9 @@
 					</Empty.Description>
 				</Empty.Header>
 
-				<Empty.Content
-					><Button href={resolve('app/practice')}>Start practicing</Button></Empty.Content
-				>
+				<Empty.Content>
+					<Button href={resolve('app/practice')}>Start practicing</Button>
+				</Empty.Content>
 			</Empty.Root>
 		{:else}
 			<div class="space-y-3">

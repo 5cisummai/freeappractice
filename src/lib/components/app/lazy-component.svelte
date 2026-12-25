@@ -36,8 +36,10 @@
 				<button
 					type="button"
 					class="ml-1 font-medium underline underline-offset-4"
-					onclick={() => (attempt += 1)}>Retry</button
+					onclick={() => (attempt += 1)}
 				>
+					Retry
+				</button>
 			</p>
 		{/if}
 	{/await}

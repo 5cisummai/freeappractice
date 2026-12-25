@@ -192,8 +192,10 @@ Compose shadcn-svelte primitives into higher-level `.svelte` files:
 				onclick={() => {
 					onConfirm?.();
 					open = false;
-				}}>Confirm</AlertDialog.Action
+				}}
 			>
+				Confirm
+			</AlertDialog.Action>
 		</AlertDialog.Footer>
 	</AlertDialog.Content>
 </AlertDialog.Root>

@@ -22,7 +22,8 @@
 			case 404:
 				return {
 					title: 'Page not found',
-					description: 'We couldn’t find this page. It may have moved, or the link may be out of date.'
+					description:
+						'We couldn’t find this page. It may have moved, or the link may be out of date.'
 				};
 			case 503:
 				return {
@@ -33,7 +34,8 @@
 				return status >= 500
 					? {
 							title: 'Something went wrong',
-							description: 'We had trouble loading this page on our end. Please try again in a moment.'
+							description:
+								'We had trouble loading this page on our end. Please try again in a moment.'
 						}
 					: {
 							title: 'We couldn’t open this page',
@@ -126,7 +128,10 @@
 	{#if status >= 500}
 		<p class="mt-6 text-sm text-muted-foreground">
 			Still stuck?
-			<a href="mailto:support@freeappractice.org" class="underline underline-offset-4 hover:text-primary">
+			<a
+				href="mailto:support@freeappractice.org"
+				class="underline underline-offset-4 hover:text-primary"
+			>
 				Contact support
 			</a>
 		</p>

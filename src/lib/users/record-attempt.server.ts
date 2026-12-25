@@ -5,10 +5,7 @@ import {
 } from '#lib/users/attempt-write.server.js';
 import { getQuestionById } from '#lib/question-bank/mcq/repository.server.js';
 import type { IQuestionAttempt } from '#lib/users/records.server.js';
-import {
-	PracticeAccessError,
-	requirePracticeSession
-} from '#lib/users/practice-context.server.js';
+import { PracticeAccessError, requirePracticeSession } from '#lib/users/practice-context.server.js';
 
 const ANSWER_CHOICES = new Set(['A', 'B', 'C', 'D']);
 

@@ -53,8 +53,8 @@
 			: 'translate-y-2 opacity-0'}"
 	>
 		<span class="block text-xl font-semibold tracking-tight sm:text-2xl">{title}</span>
-		<span {id} class="mt-2 block text-sm leading-relaxed text-pretty sm:text-base"
-			>{description}</span
-		>
+		<span {id} class="mt-2 block text-sm leading-relaxed text-pretty sm:text-base">
+			{description}
+		</span>
 	</span>
 </button>

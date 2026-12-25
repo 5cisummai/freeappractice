@@ -48,8 +48,9 @@
 					>
 						<span
 							class="grid size-6 shrink-0 place-items-center rounded-full bg-muted text-xs font-medium"
-							>{letter}</span
 						>
+							{letter}
+						</span>
 						<span class="min-w-0"><RichText text={option} /></span>
 					</Item>
 				{/each}

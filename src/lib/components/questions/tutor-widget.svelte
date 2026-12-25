@@ -440,8 +440,7 @@
 				placeholder="Ask a question…"
 				disabled={isStreaming}
 				class="flex-1 resize-none bg-transparent px-2 text-sm leading-5 text-foreground placeholder:text-muted-foreground focus:outline-none disabled:opacity-50"
-				style="max-height: 80px; overflow-y: auto;"
-			></textarea>
+				style="max-height: 80px; overflow-y: auto;"></textarea>
 			<button
 				onclick={sendMessage}
 				disabled={!inputText.trim() || isStreaming}

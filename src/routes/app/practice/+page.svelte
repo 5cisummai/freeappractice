@@ -122,8 +122,10 @@
 				<p class="mt-2 text-sm text-muted-foreground">{data.sharedQuizError}</p>
 				<a
 					class="mt-4 inline-flex text-sm font-medium text-primary hover:underline"
-					href={resolve('app/practice')}>Start regular practice</a
+					href={resolve('app/practice')}
 				>
+					Start regular practice
+				</a>
 			</div>
 		{:else}
 			{#key runnerKey}

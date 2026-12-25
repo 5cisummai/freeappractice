@@ -14,9 +14,9 @@ export type CoachImageStore = 'blob' | 's3';
 function s3Configured(): boolean {
 	return Boolean(
 		S3_ENDPOINT?.trim() &&
-			S3_ACCESS_KEY_ID?.trim() &&
-			S3_SECRET_ACCESS_KEY?.trim() &&
-			S3_BUCKET?.trim()
+		S3_ACCESS_KEY_ID?.trim() &&
+		S3_SECRET_ACCESS_KEY?.trim() &&
+		S3_BUCKET?.trim()
 	);
 }
 
@@ -26,7 +26,9 @@ function s3() {
 	const secretKey = S3_SECRET_ACCESS_KEY?.trim();
 	const bucket = S3_BUCKET?.trim();
 	if (!endpoint || !accessKey || !secretKey || !bucket) {
-		throw new Error('S3_ENDPOINT, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY, and S3_BUCKET must be configured');
+		throw new Error(
+			'S3_ENDPOINT, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY, and S3_BUCKET must be configured'
+		);
 	}
 	return {
 		client: new S3Client({

@@ -37,8 +37,9 @@
 				variant="outline"
 				size="sm"
 				href={resolve('/(marketing)/profile/[slug]', { slug: settings.username })}
-				>View profile</Button
 			>
+				View profile
+			</Button>
 		{/if}
 	{/snippet}
 
@@ -114,14 +115,15 @@
 						{#each avatars as avatar (avatar)}
 							<label
 								class="cursor-pointer rounded-lg border p-2 text-xl has-checked:border-primary has-checked:bg-muted has-focus-visible:ring-2"
-								><input
+							>
+								<input
 									type="radio"
 									class="sr-only"
 									name="avatar"
 									value={avatar}
 									bind:group={draft.avatar}
-								/>{avatar}</label
-							>
+								/>{avatar}
+							</label>
 						{/each}
 					</div>
 				</fieldset>
@@ -180,9 +182,9 @@
 						</p>{/if}
 					{#if preview.streak !== undefined}<p>{preview.streak}-day streak</p>{/if}
 					{#if preview.activity}<details>
-							<summary class="cursor-pointer"
-								>Daily practice · {preview.activity.length} active days in the last 90 days</summary
-							>
+							<summary class="cursor-pointer">
+								Daily practice · {preview.activity.length} active days in the last 90 days
+							</summary>
 							<div class="max-h-32 overflow-auto">
 								{#each preview.activity as day (day.day)}<p>
 										{day.day} · {day.total} answered
@@ -204,16 +206,16 @@
 					Profile saved.
 				</p>{/if}
 			<div class="flex flex-wrap gap-2">
-				<Button type="submit" name="intent" value="preview" variant="outline" size="sm"
-					>Preview</Button
-				>
-				<Button type="submit" name="intent" value="save" size="sm"
-					>{draft.isPublic !== settings.isPublic
+				<Button type="submit" name="intent" value="preview" variant="outline" size="sm">
+					Preview
+				</Button>
+				<Button type="submit" name="intent" value="save" size="sm">
+					{draft.isPublic !== settings.isPublic
 						? draft.isPublic
 							? 'Publish profile'
 							: 'Make private'
-						: 'Save profile'}</Button
-				>
+						: 'Save profile'}
+				</Button>
 			</div>
 		</fieldset>
 	</form>

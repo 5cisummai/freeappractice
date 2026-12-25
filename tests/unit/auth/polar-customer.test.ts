@@ -38,6 +38,8 @@ describe('deletePolarCustomerForAccount', () => {
 
 	it('rethrows Polar outages so account deletion aborts', async () => {
 		deleteExternal.mockRejectedValue(new Error('polar down'));
-		await expect(deletePolarCustomerForAccount({} as never, 'user-1')).rejects.toThrow('polar down');
+		await expect(deletePolarCustomerForAccount({} as never, 'user-1')).rejects.toThrow(
+			'polar down'
+		);
 	});
 });

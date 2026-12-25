@@ -2,7 +2,12 @@ import { randomUUID } from 'node:crypto';
 import { and, count, desc, eq, gt, gte, inArray, isNotNull, isNull, lte, ne } from 'drizzle-orm';
 import { isDuplicateKeyError } from '#lib/question-bank/util.server.js';
 import { getNeonDatabase } from '#lib/server/neon/db.js';
-import { planGrants, planSubscriptions, superCleanupJobs, tutorProfiles } from '#lib/server/neon/schema.js';
+import {
+	planGrants,
+	planSubscriptions,
+	superCleanupJobs,
+	tutorProfiles
+} from '#lib/server/neon/schema.js';
 import { getPlanAccess } from '#lib/billing/subscriptions.server.js';
 import { isPlan, type Plan } from '#lib/billing/plans.js';
 import {
@@ -118,13 +123,13 @@ export async function getPlanAdminOverview(now = new Date()): Promise<PlanAdminO
 			.select({ total: count() })
 			.from(planGrants)
 			.where(
-				and(lte(planGrants.startsAt, now), gt(planGrants.expiresAt, now), isNull(planGrants.revokedAt))
+				and(
+					lte(planGrants.startsAt, now),
+					gt(planGrants.expiresAt, now),
+					isNull(planGrants.revokedAt)
+				)
 			),
-		db
-			.select()
-			.from(planSubscriptions)
-			.orderBy(desc(planSubscriptions.updatedAt))
-			.limit(100),
+		db.select().from(planSubscriptions).orderBy(desc(planSubscriptions.updatedAt)).limit(100),
 		db
 			.select()
 			.from(superCleanupJobs)

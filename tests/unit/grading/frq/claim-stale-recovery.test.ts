@@ -35,10 +35,7 @@ vi.mock('#lib/users/practice-context.server.js', () => ({
 	getPracticeSessionForUser: vi.fn()
 }));
 
-import {
-	FrqAttemptInProgressError,
-	gradeFrqAttempt
-} from '#lib/grading/frq/attempts.server.js';
+import { FrqAttemptInProgressError, gradeFrqAttempt } from '#lib/grading/frq/attempts.server.js';
 
 const duplicate = Object.assign(new Error('duplicate'), { code: '23505' });
 const request = {

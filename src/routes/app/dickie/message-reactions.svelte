@@ -108,8 +108,10 @@
 						class="rounded-full text-lg aria-pressed:bg-muted"
 						aria-pressed={selected.includes(emoji)}
 						disabled={saving}
-						onclick={() => toggle(emoji)}>{emoji}</Button
+						onclick={() => toggle(emoji)}
 					>
+						{emoji}
+					</Button>
 				{/each}
 			</Popover.Content>
 		</Popover.Root>
@@ -135,8 +137,10 @@
 						class="size-5 rounded-full text-sm disabled:opacity-100"
 						disabled={saving || disabled}
 						aria-label={`Remove ${emoji} reaction`}
-						onclick={() => toggle(emoji)}>{emoji}</Button
+						onclick={() => toggle(emoji)}
 					>
+						{emoji}
+					</Button>
 				</span>
 			{/each}
 		</div>

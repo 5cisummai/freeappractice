@@ -179,7 +179,9 @@
 								{ id: 'C' as const, text: mcqQuestion.optionC },
 								{ id: 'D' as const, text: mcqQuestion.optionD }
 							])}
-							{const diagramSpec = $derived(mcqQuestion.stimulus?.diagramSpec ?? mcqQuestion.diagramSpec)}
+							{const diagramSpec = $derived(
+								mcqQuestion.stimulus?.diagramSpec ?? mcqQuestion.diagramSpec
+							)}
 							{#if mcqQuestion.stimulus || diagramSpec}
 								<div class="space-y-3">
 									<p class="text-xs font-medium tracking-wide text-muted-foreground uppercase">

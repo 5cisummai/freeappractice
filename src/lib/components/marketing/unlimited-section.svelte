@@ -49,9 +49,9 @@
 			/>
 			<div class="mt-auto rounded-t-xl border border-b-0 bg-card p-4 sm:p-7">
 				<div class="flex items-center gap-3 rounded-sm bg-muted pr-3 text-sm font-medium">
-					<span class="grid size-9 place-items-center rounded-sm bg-foreground text-background"
-						>12</span
-					>
+					<span class="grid size-9 place-items-center rounded-sm bg-foreground text-background">
+						12
+					</span>
 					AP Biology · Unit 3
 					<Strikethrough class="ml-auto size-4" /><Maximize class="size-4" />
 				</div>
@@ -72,8 +72,10 @@
 								? step >= 2
 									? 'border-emerald-600 bg-emerald-600 text-white'
 									: 'border-primary bg-primary text-primary-foreground'
-								: ''}">{'ABCD'[i]}</span
+								: ''}"
 						>
+							{'ABCD'[i]}
+						</span>
 						<span class="font-serif sm:text-lg">{choice}</span>
 						{#if selected && step >= 2}<Check
 								class="ml-auto size-5 shrink-0 text-emerald-600"
@@ -85,8 +87,10 @@
 					<span
 						class="rounded-lg bg-primary px-4 py-2 text-primary-foreground {step === 0
 							? 'opacity-50'
-							: ''}">{step >= 3 ? 'Next question' : 'Check answer'}</span
+							: ''}"
 					>
+						{step >= 3 ? 'Next question' : 'Check answer'}
+					</span>
 				</div>
 			</div>
 		</article>
@@ -103,9 +107,11 @@
 				</div>
 				<div class="flex items-center justify-between gap-2 border-t pt-3">
 					<span>Unit 3 · Cellular Energetics</span>
-					<span class="shrink-0 rounded-lg bg-primary px-3 py-2 font-medium text-primary-foreground"
-						>Start quiz</span
+					<span
+						class="shrink-0 rounded-lg bg-primary px-3 py-2 font-medium text-primary-foreground"
 					>
+						Start quiz
+					</span>
 				</div>
 			</div>
 		</article>

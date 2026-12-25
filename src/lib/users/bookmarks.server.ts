@@ -1,4 +1,4 @@
-import { asc, eq, sql } from 'drizzle-orm';
+import { and, asc, eq, isNull, sql } from 'drizzle-orm';
 import {
 	getQuestionsByIds,
 	type StoredQuestion
@@ -10,7 +10,7 @@ export async function getBookmarkedQuestionIds(userId: string): Promise<string[]
 	const rows = await getNeonDatabase()
 		.select({ questionId: bookmarks.questionId })
 		.from(bookmarks)
-		.where(eq(bookmarks.userId, userId));
+		.where(and(eq(bookmarks.userId, userId), isNull(bookmarks.organizationId)));
 	return rows.map((row) => row.questionId);
 }
 
@@ -19,7 +19,7 @@ export async function getBookmarkedQuestions(userId: string): Promise<StoredQues
 	const rows = await getNeonDatabase()
 		.select({ questionId: bookmarks.questionId })
 		.from(bookmarks)
-		.where(eq(bookmarks.userId, userId))
+		.where(and(eq(bookmarks.userId, userId), isNull(bookmarks.organizationId)))
 		.orderBy(asc(bookmarks.createdAt));
 
 	return getQuestionsByIds(rows.map((row) => row.questionId));
@@ -39,6 +39,7 @@ export async function toggleBookmark(userId: string, questionId: string): Promis
 			FROM ${bookmarks}
 			WHERE ${bookmarks.userId} = ${userId}
 				AND ${bookmarks.questionId} = ${questionId}
+				AND ${bookmarks.organizationId} IS NULL
 			LIMIT 1
 			FOR UPDATE
 		),
@@ -46,6 +47,7 @@ export async function toggleBookmark(userId: string, questionId: string): Promis
 			DELETE FROM ${bookmarks}
 			WHERE ${bookmarks.userId} = ${userId}
 				AND ${bookmarks.questionId} = ${questionId}
+				AND ${bookmarks.organizationId} IS NULL
 				AND EXISTS (SELECT 1 FROM existing)
 			RETURNING ${bookmarks.questionId}
 		),
@@ -53,7 +55,7 @@ export async function toggleBookmark(userId: string, questionId: string): Promis
 			INSERT INTO ${bookmarks} (user_id, question_id)
 			SELECT ${userId}, ${questionId}
 			WHERE NOT EXISTS (SELECT 1 FROM existing)
-			ON CONFLICT (user_id, question_id) DO NOTHING
+			ON CONFLICT (user_id, question_id) WHERE organization_id IS NULL DO NOTHING
 			RETURNING ${bookmarks.questionId}
 		)
 		SELECT NOT EXISTS (SELECT 1 FROM existing) AS bookmarked

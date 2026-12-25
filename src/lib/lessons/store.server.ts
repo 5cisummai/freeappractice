@@ -12,18 +12,10 @@ import {
 	type LessonSource,
 	type StudentLessonDocument
 } from './schema.js';
-import {
-	LessonAccessError,
-	LessonNotFoundError,
-	LessonValidationError
-} from './errors.js';
+import { LessonAccessError, LessonNotFoundError, LessonValidationError } from './errors.js';
 import { normalizeLessonDocument } from './normalize.server.js';
 
-export {
-	LessonAccessError,
-	LessonNotFoundError,
-	LessonValidationError
-} from './errors.js';
+export { LessonAccessError, LessonNotFoundError, LessonValidationError } from './errors.js';
 export { normalizeLessonDocument } from './normalize.server.js';
 
 export type LessonSummary = {
@@ -308,9 +300,7 @@ export async function saveProgress(
 		.map((block) => block.id)
 		.filter((blockId) => completed.has(blockId));
 	const allDone = completedBlockIds.length === document.blocks.length;
-	const completedAt = allDone
-		? (existing?.completedAt ?? new Date())
-		: null;
+	const completedAt = allDone ? (existing?.completedAt ?? new Date()) : null;
 
 	const db = getNeonDatabase();
 	await db
@@ -354,11 +344,7 @@ export async function listLessonTitlesForContext(
 			.select({ title: lessons.title, course: lessons.course })
 			.from(lessons)
 			.where(
-				and(
-					eq(lessons.status, 'published'),
-					eq(lessons.source, 'pip'),
-					eq(lessons.userId, userId)
-				)
+				and(eq(lessons.status, 'published'), eq(lessons.source, 'pip'), eq(lessons.userId, userId))
 			)
 			.orderBy(desc(lessons.updatedAt))
 			.limit(limit)

@@ -30,16 +30,17 @@
 		<a
 			href={resolve('/app')}
 			class="flex items-center gap-2 rounded-md p-2 text-sm font-semibold tracking-tight hover:bg-sidebar-accent"
-			><img src="/logo.png" class="size-7 rounded-sm" alt="" /> Free AP Practice</a
 		>
+			<img src="/logo.png" class="size-7 rounded-sm" alt="" /> Free AP Practice
+		</a>
 	</Sidebar.Header>
 	<Sidebar.Content>
 		<div class="space-y-2 px-4 py-3">
 			<p class="text-sm font-semibold">Lesson outline</p>
 			<div class="flex justify-between gap-1 text-xs text-muted-foreground">
-				<span>{completed.size} of {blocks.length} complete</span><span
-					>{lesson.document.estimateMinutes} min</span
-				>
+				<span>{completed.size} of {blocks.length} complete</span><span>
+					{lesson.document.estimateMinutes} min
+				</span>
 			</div>
 			<Progress
 				class="h-1.5 bg-foreground/10"
@@ -79,13 +80,13 @@
 						{#if done}<Check class="size-3 stroke-[3]" />{/if}
 					</span>
 					<span class="sr-only">{done ? 'Completed step' : 'Step'} {i + 1}</span>
-					<span class="line-clamp-2 wrap-anywhere"
-						>{step.type === 'concept'
+					<span class="line-clamp-2 wrap-anywhere">
+						{step.type === 'concept'
 							? step.title
 							: step.type === 'knowledge_check'
 								? step.prompt
-								: labels[step.type]}</span
-					>
+								: labels[step.type]}
+					</span>
 				</Item>
 			{/each}
 		</nav>

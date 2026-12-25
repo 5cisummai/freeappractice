@@ -42,7 +42,9 @@
 		<p class="text-muted-foreground">This connection can stay active when you close this page.</p>
 	{/if}
 	{#if !data.eligible}
-		<p>Verify your email and finish onboarding before connecting. Then restart from your AI client.</p>
+		<p>
+			Verify your email and finish onboarding before connecting. Then restart from your AI client.
+		</p>
 		<Button href={resolve('/app')}>Open Free AP Practice</Button>
 	{/if}
 	<div class="flex gap-2">

@@ -3,6 +3,9 @@ builder = "RAILPACK"
 buildCommand = "pnpm install --frozen-lockfile && pnpm run build"
 
 [deploy]
+# Runs after build and before the new release receives traffic. Uses the
+# service DATABASE_URL on Railway's private network.
+preDeployCommand = ["pnpm run db:apply"]
 startCommand = "node build"
 restartPolicyType = "ON_FAILURE"
 restartPolicyMaxRetries = 10

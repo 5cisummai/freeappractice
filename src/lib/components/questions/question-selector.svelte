@@ -378,8 +378,9 @@
 				>
 					<span
 						class="-rotate-6 [font-family:Caveat,cursive] motion-safe:animate-[practice-write_700ms_ease-in-out_both]"
-						>Try it out</span
 					>
+						Try it out
+					</span>
 					<svg
 						class="size-24! sm:size-28! lg:size-36!"
 						viewBox="0 0 144 144"

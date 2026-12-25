@@ -18,7 +18,10 @@
 	<SectionIntro id="lessons-heading">
 		{#snippet title()}Short lessons on AP exam skills{/snippet}
 		{#snippet description()}
-			<p>Learn how to read a free-response prompt, review a sample answer, and check your understanding.</p>
+			<p>
+				Learn how to read a free-response prompt, review a sample answer, and check your
+				understanding.
+			</p>
 		{/snippet}
 	</SectionIntro>
 
@@ -30,12 +33,16 @@
 			/>
 			<div class="my-auto rounded-xl border bg-card p-4 text-sm sm:p-5">
 				<p class="font-medium text-muted-foreground">Exam technique · 2 of 3 steps complete</p>
-				<h3 class="mt-1 text-lg font-semibold tracking-tight">How to answer an “explain” question</h3>
+				<h3 class="mt-1 text-lg font-semibold tracking-tight">
+					How to answer an “explain” question
+				</h3>
 				<ol class="mt-3 divide-y border-t">
 					{#each steps as label, i (label)}
 						<li class="flex items-center gap-3 pt-3 not-last:pb-3">
 							{#if i < 2}
-								<span class="grid size-5 place-items-center rounded-full bg-primary/10 text-primary">
+								<span
+									class="grid size-5 place-items-center rounded-full bg-primary/10 text-primary"
+								>
 									<Check class="size-3.5" aria-hidden="true" />
 								</span>
 							{:else}
@@ -78,7 +85,12 @@
 						{/if}
 					</div>
 				{/each}
-				<p class="mt-3 text-emerald-700 motion-safe:transition-opacity dark:text-emerald-400 {step < 3 ? 'opacity-0' : ''}">
+				<p
+					class="mt-3 text-emerald-700 motion-safe:transition-opacity dark:text-emerald-400 {step <
+					3
+						? 'opacity-0'
+						: ''}"
+				>
 					Correct! An explanation connects a cause to its effect.
 				</p>
 			</div>

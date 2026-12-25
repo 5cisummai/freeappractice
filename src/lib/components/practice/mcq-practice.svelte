@@ -276,21 +276,27 @@
 							variant="ghost"
 							size="sm"
 							onclick={() => void core.skip()}
-							disabled={core.isLoading}>Skip</Button
+							disabled={core.isLoading}
 						>
+							Skip
+						</Button>
 						<Button
 							variant="ghost"
 							size="sm"
 							class="hidden sm:inline-flex"
 							onclick={() => void core.notLearned()}
-							disabled={core.isLoading}>I haven't learned this yet</Button
+							disabled={core.isLoading}
 						>
+							I haven't learned this yet
+						</Button>
 						<Button
 							variant="ghost"
 							size="sm"
 							class="hidden sm:inline-flex"
-							onclick={handleReportBugAction}>Report a bug</Button
+							onclick={handleReportBugAction}
 						>
+							Report a bug
+						</Button>
 						<Popover.Root bind:open={moreActionsOpen}>
 							<Popover.Trigger>
 								{#snippet child({ props })}
@@ -313,16 +319,20 @@
 									onclick={() => {
 										moreActionsOpen = false;
 										void core.notLearned();
-									}}>I haven't learned this yet</Button
+									}}
 								>
+									I haven't learned this yet
+								</Button>
 								<Button
 									variant="ghost"
 									class="h-9 w-full justify-start px-2 font-normal"
 									onclick={() => {
 										moreActionsOpen = false;
 										handleReportBugAction();
-									}}>Report a bug</Button
+									}}
 								>
+									Report a bug
+								</Button>
 							</Popover.Content>
 						</Popover.Root>
 					</div>
@@ -330,18 +340,21 @@
 				<div class="ml-auto flex flex-wrap gap-2">
 					{#if core.hasCheckedAnswer}
 						{#if core.currentQuestion?.explanation && !core.currentQuestion.choiceExplanations}
-							<Button variant="outline" size="sm" onclick={openExplanation}>Show Explanation</Button
-							>
+							<Button variant="outline" size="sm" onclick={openExplanation}>
+								Show Explanation
+							</Button>
 						{/if}
-						<Button size="sm" onclick={() => void core.next()} disabled={core.isLoading}
-							>Next Question</Button
-						>
+						<Button size="sm" onclick={() => void core.next()} disabled={core.isLoading}>
+							Next Question
+						</Button>
 					{:else}
 						<Button
 							size="sm"
 							disabled={!selectedOption || core.isLoading}
-							onclick={core.checkAnswer}>Check Answer</Button
+							onclick={core.checkAnswer}
 						>
+							Check Answer
+						</Button>
 					{/if}
 				</div>
 			</div>
@@ -383,20 +396,24 @@
 				<Button
 					variant="ghost"
 					size="xs"
-					onclick={() => core.submitQuestionFeedback('answer_incorrect')}>Answer is wrong</Button
+					onclick={() => core.submitQuestionFeedback('answer_incorrect')}
 				>
+					Answer is wrong
+				</Button>
 				<Button
 					variant="ghost"
 					size="xs"
 					onclick={() => core.submitQuestionFeedback('question_unclear')}
-					>Question is unclear</Button
 				>
+					Question is unclear
+				</Button>
 				<Button
 					variant="ghost"
 					size="xs"
 					onclick={() => core.submitQuestionFeedback('explanation_unclear')}
-					>Explanation is unclear</Button
 				>
+					Explanation is unclear
+				</Button>
 			{/if}
 		</div>
 	{/if}
@@ -409,15 +426,18 @@
 			>
 				<Dialog.Header class="gap-2 text-left">
 					{const isCorrect = $derived(core.checkedSelection === core.currentQuestion.correctAnswer)}
-					{const showCorrectAnswer = $derived(Boolean(core.currentQuestion.correctAnswer) && !isCorrect)}
+					{const showCorrectAnswer = $derived(
+						Boolean(core.currentQuestion.correctAnswer) && !isCorrect
+					)}
 					<Dialog.Title>
 						{isCorrect ? 'Correct!' : 'Review Explanation'}
 					</Dialog.Title>
 					{#if showCorrectAnswer}
 						<Dialog.Description>
 							Correct answer:
-							<span class="font-semibold text-foreground">{core.currentQuestion.correctAnswer}</span
-							>
+							<span class="font-semibold text-foreground">
+								{core.currentQuestion.correctAnswer}
+							</span>
 						</Dialog.Description>
 					{:else}
 						<Dialog.Description class="sr-only">
@@ -451,22 +471,25 @@
 								size="xs"
 								class="text-muted-foreground"
 								onclick={() => core.submitQuestionFeedback('answer_incorrect')}
-								>Answer is wrong</Button
 							>
+								Answer is wrong
+							</Button>
 							<Button
 								variant="ghost"
 								size="xs"
 								class="text-muted-foreground"
 								onclick={() => core.submitQuestionFeedback('question_unclear')}
-								>Question is unclear</Button
 							>
+								Question is unclear
+							</Button>
 							<Button
 								variant="ghost"
 								size="xs"
 								class="text-muted-foreground"
 								onclick={() => core.submitQuestionFeedback('explanation_unclear')}
-								>Explanation is unclear</Button
 							>
+								Explanation is unclear
+							</Button>
 						</div>
 					{/if}
 				</div>

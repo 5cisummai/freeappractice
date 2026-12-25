@@ -123,9 +123,13 @@
 	{#each options as option (option.id)}
 		{const struck = $derived(isStruck(option.id))}
 		{const tone = $derived(feedbackTone(option.id))}
-		{const borderColor = $derived(isExam && tone === 'selected' ? 'border-primary' : choiceBorders[tone])}
+		{const borderColor = $derived(
+			isExam && tone === 'selected' ? 'border-primary' : choiceBorders[tone]
+		)}
 		{const selected = $derived(selectedOption === option.id && !struck)}
-		{const showEliminatorButton = $derived(eliminatorActive && Boolean(onToggleStrike) && !hasCheckedAnswer)}
+		{const showEliminatorButton = $derived(
+			eliminatorActive && Boolean(onToggleStrike) && !hasCheckedAnswer
+		)}
 		<div class={cn('flex items-center', showEliminatorButton && 'gap-2')}>
 			<div
 				role="radio"

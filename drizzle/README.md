@@ -8,6 +8,6 @@ Generate and apply:
 
 1. `pnpm run db:generate` — write SQL under `drizzle/` from schema changes.
 2. Review the generated migration.
-3. `pnpm run db:apply` — apply committed SQL to `DATABASE_URL` (locally, on Railway, or via CI on push to `main` / `staging`). CI then runs idempotent data backfills. See [database migrations](../docs/database-migrations.md) for the rewritten-0002 checksum exception.
+3. `pnpm run db:apply` — apply committed SQL to `DATABASE_URL` (locally, or on Railway pre-deploy). Pushes to `main` / `staging` can still apply from CI; `update/2.0.0-canary` verifies migrations in CI and applies them on Railway. See [database migrations](../docs/database-migrations.md) for the rewritten-0002 checksum exception.
 
 The history through release 1.9.4 is consolidated into one generated baseline. See [baseline adoption and recovery](../docs/database-migrations.md) before applying it to an existing database.

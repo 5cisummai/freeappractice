@@ -7,11 +7,7 @@ export const ROOT_LAYOUT_DEPENDENCY = 'fap:root-layout';
 /** Authenticated app shell data (billing). */
 export const APP_LAYOUT_DEPENDENCY = 'fap:app-layout';
 
-export type InvalidateScope =
-	| 'app-layout'
-	| 'authenticated-shell'
-	| 'app-subtree'
-	| '/app/admin';
+export type InvalidateScope = 'app-layout' | 'authenticated-shell' | 'app-subtree' | '/app/admin';
 
 /** Invalidate SvelteKit load data for a known client refresh scope. */
 export function invalidateClientData(scope: InvalidateScope): Promise<void> {

@@ -22,9 +22,7 @@ export const GET = withAuthedHandler(
 			dickie: {
 				allowed: dickieAccess.allowed,
 				planIncludesDickie: planHasFeature(access.plan, 'dickie'),
-				...(dickieAccess.allowed
-					? {}
-					: { code: dickieAccess.code, message: dickieAccess.message })
+				...(dickieAccess.allowed ? {} : { code: dickieAccess.code, message: dickieAccess.message })
 			}
 		});
 	},

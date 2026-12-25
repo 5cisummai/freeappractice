@@ -246,9 +246,11 @@ export async function updateTutorProfile(
 			if (patch.selectedApClasses !== undefined) {
 				await tx.delete(tutorProfileClasses).where(eq(tutorProfileClasses.userId, userId));
 				if (profile.selectedApClasses.length) {
-					await tx.insert(tutorProfileClasses).values(
-						profile.selectedApClasses.map((course, position) => ({ userId, course, position }))
-					);
+					await tx
+						.insert(tutorProfileClasses)
+						.values(
+							profile.selectedApClasses.map((course, position) => ({ userId, course, position }))
+						);
 				}
 			}
 			if (patch.targetDates !== undefined) {

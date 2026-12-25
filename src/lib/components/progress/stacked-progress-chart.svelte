@@ -109,10 +109,10 @@
 				{#if series.length}
 					<div class="mt-2 flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-muted-foreground">
 						{#each series as item (item.key)}
-							<span class="inline-flex items-center gap-1.5"
-								><span class="size-2 shrink-0 rounded-full" style:background-color={item.color}
-								></span>{item.label}</span
-							>
+							<span class="inline-flex items-center gap-1.5">
+								<span class="size-2 shrink-0 rounded-full" style:background-color={item.color}
+								></span>{item.label}
+							</span>
 						{/each}
 					</div>
 				{/if}

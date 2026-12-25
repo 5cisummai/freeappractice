@@ -605,8 +605,15 @@
 		<span class="text-sm font-medium">{quizTitle}</span>
 		<div class="flex items-center gap-3">
 			{#if showTimer || exam.remainingMs != null}
-				{const seconds = $derived(Math.max(0, Math.floor((exam.remainingMs ?? exam.elapsedMs) / 1000)))}
-				<span class="text-sm font-semibold tabular-nums">{String(Math.floor(seconds / 60)).padStart(2, '0')}:{String(seconds % 60).padStart(2, '0')}</span>
+				{const seconds = $derived(
+					Math.max(0, Math.floor((exam.remainingMs ?? exam.elapsedMs) / 1000))
+				)}
+				<span class="text-sm font-semibold tabular-nums">
+					{String(Math.floor(seconds / 60)).padStart(2, '0')}:{String(seconds % 60).padStart(
+						2,
+						'0'
+					)}
+				</span>
 			{/if}
 			<Button variant="ghost" size="sm" onclick={requestExit}>Leave quiz</Button>
 		</div>
@@ -669,9 +676,12 @@
 {#if exam.status === 'idle' && !lastStartFailure && setupControls}
 	<QuestionPlaceholder controls={setupControls} quiz extraShadow={cardShadow} />
 {:else if exam.status === 'idle' || exam.status === 'loading' || exam.status === 'error' || lastStartFailure}
-	{const loading = $derived(exam.status === 'loading' || (exam.status === 'idle' && !lastStartFailure))}
+	{const loading = $derived(
+		exam.status === 'loading' || (exam.status === 'idle' && !lastStartFailure)
+	)}
 	{const canRetry = $derived(
-		lastStartFailure?.reason === 'follow_up_empty' || lastStartFailure?.retryable !== false)}
+		lastStartFailure?.reason === 'follow_up_empty' || lastStartFailure?.retryable !== false
+	)}
 	<QuestionShell
 		label={loading ? 'Loading quiz' : 'Quiz error'}
 		controls={setupControls}
@@ -703,8 +713,15 @@
 {:else if exam.status === 'complete' && examSection}
 	<p class="p-6 text-sm text-muted-foreground">Saving section…</p>
 {:else if exam.status === 'complete'}
-	<QuestionShell label="Quiz results" controls={setupControls} header={statusHeader} extraShadow={cardShadow}>
-		<div class="m-auto w-full max-w-lg space-y-6 text-center motion-safe:animate-[question-fade-in_200ms_ease-out_both]">
+	<QuestionShell
+		label="Quiz results"
+		controls={setupControls}
+		header={statusHeader}
+		extraShadow={cardShadow}
+	>
+		<div
+			class="m-auto w-full max-w-lg space-y-6 text-center motion-safe:animate-[question-fade-in_200ms_ease-out_both]"
+		>
 			<div class="space-y-3">
 				<h2 class="flex items-center justify-center gap-2 text-lg font-semibold">
 					{#if followUpRecap}
@@ -728,11 +745,7 @@
 					<div class="bg-muted-foreground/30" style:flex-grow={exam.unansweredCount}></div>
 				</div>
 				<dl class="grid grid-cols-3 divide-x text-xs text-muted-foreground sm:text-sm">
-					{#each [
-						{ label: 'Correct', count: exam.correctCount, color: 'text-emerald-600 dark:text-emerald-400' },
-						{ label: 'Incorrect', count: exam.incorrectCount, color: 'text-red-600 dark:text-red-400' },
-						{ label: 'Unanswered', count: exam.unansweredCount, color: 'text-foreground' }
-					] as stat (stat.label)}
+					{#each [{ label: 'Correct', count: exam.correctCount, color: 'text-emerald-600 dark:text-emerald-400' }, { label: 'Incorrect', count: exam.incorrectCount, color: 'text-red-600 dark:text-red-400' }, { label: 'Unanswered', count: exam.unansweredCount, color: 'text-foreground' }] as stat (stat.label)}
 						<div class="flex flex-col-reverse items-center gap-1">
 							<dt>{stat.label}</dt>
 							<dd class={['text-xl font-semibold tabular-nums', stat.count && stat.color]}>
@@ -822,9 +835,9 @@
 									>
 										<p class="text-muted-foreground">
 											Your answer:
-											<span class="font-medium text-foreground"
-												>{answer?.selectedAnswer ?? 'Unanswered'}</span
-											>
+											<span class="font-medium text-foreground">
+												{answer?.selectedAnswer ?? 'Unanswered'}
+											</span>
 											· Correct:
 											<span class="font-medium text-foreground">{question.correctAnswer}</span>
 										</p>
@@ -884,7 +897,12 @@
 
 			{#if showSignupPrompt}
 				<p class="text-sm text-muted-foreground">
-					<a class="font-medium text-primary underline-offset-4 hover:underline" href={claimSignupHref}>Sign up</a>
+					<a
+						class="font-medium text-primary underline-offset-4 hover:underline"
+						href={claimSignupHref}
+					>
+						Sign up
+					</a>
 					to save your progress.
 				</p>
 			{/if}
@@ -892,20 +910,18 @@
 		{#snippet footer()}
 			<div class="flex flex-wrap justify-center gap-2">
 				{#if followUpRecap}
-					<Button class="w-full sm:w-auto" onclick={() => startPracticeUnitFromRecap()}
-						>Practice this unit</Button
-					>
+					<Button class="w-full sm:w-auto" onclick={() => startPracticeUnitFromRecap()}>
+						Practice this unit
+					</Button>
 				{:else}
-					<Button class="w-full sm:w-auto" onclick={() => void startQuiz()}
-						>Try another quiz</Button
-					>
+					<Button class="w-full sm:w-auto" onclick={() => void startQuiz()}>
+						Try another quiz
+					</Button>
 				{/if}
 				{#if showFixMyMistakes}
-					<Button
-						variant="secondary"
-						class="w-full sm:w-auto"
-						onclick={() => startFixMyMistakes()}>Fix my mistakes</Button
-					>
+					<Button variant="secondary" class="w-full sm:w-auto" onclick={() => startFixMyMistakes()}>
+						Fix my mistakes
+					</Button>
 				{/if}
 				{#if canShareQuiz || shareUrl}
 					{@render shareMenu('w-full sm:w-auto')}
@@ -917,22 +933,25 @@
 		{/snippet}
 	</QuestionShell>
 {:else if exam.status === 'review'}
-	{const reviewQuestion = $derived(exam.currentQuestion ?? exam.questions.find((question) => question))}
+	{const reviewQuestion = $derived(
+		exam.currentQuestion ?? exam.questions.find((question) => question)
+	)}
 	{#if reviewQuestion}
 		{#snippet compactReviewFooter()}
 			<div class="flex flex-wrap items-center justify-between gap-2">
-				<Button variant="outline" size="sm" onclick={() => exam.exitReviewTo(exam.currentIndex)}
-					>Back to questions</Button
-				>
-				<Button size="sm" disabled={!exam.canSubmit} onclick={() => void exam.submit()}
-					>Submit quiz</Button
-				>
+				<Button variant="outline" size="sm" onclick={() => exam.exitReviewTo(exam.currentIndex)}>
+					Back to questions
+				</Button>
+				<Button size="sm" disabled={!exam.canSubmit} onclick={() => void exam.submit()}>
+					Submit quiz
+				</Button>
 			</div>
 		{/snippet}
 		<FullQuestion
 			class={cardShadow && !expanded && !examSection ? 'shadow-md' : ''}
 			layout={expanded || examSection ? 'fullscreen' : 'compact'}
-			{setupControls} compactHeader={compactQuizHeader}
+			{setupControls}
+			compactHeader={compactQuizHeader}
 			footerActions={expanded || examSection ? undefined : compactReviewFooter}
 			onExpand={() => (expanded = true)}
 			stem={presentedStemFromMcq(reviewQuestion)}
@@ -978,15 +997,29 @@
 				reviewDisabled={!exam.canFinish}
 			/>
 			<div class="flex gap-2 sm:justify-self-end">
-				<Button variant="outline" size="sm" disabled={exam.currentIndex === 0} onclick={() => exam.prev()}>Back</Button>
-				<Button size="sm" disabled={exam.isLastQuestion ? !exam.canFinish : !exam.nextQuestionReady} onclick={() => exam.next()}>{nextLabel}</Button>
+				<Button
+					variant="outline"
+					size="sm"
+					disabled={exam.currentIndex === 0}
+					onclick={() => exam.prev()}
+				>
+					Back
+				</Button>
+				<Button
+					size="sm"
+					disabled={exam.isLastQuestion ? !exam.canFinish : !exam.nextQuestionReady}
+					onclick={() => exam.next()}
+				>
+					{nextLabel}
+				</Button>
 			</div>
 		</div>
 	{/snippet}
 	<FullQuestion
 		class={cardShadow && !expanded && !examSection ? 'shadow-md' : ''}
 		layout={expanded || examSection ? 'fullscreen' : 'compact'}
-		{setupControls} compactHeader={compactQuizHeader}
+		{setupControls}
+		compactHeader={compactQuizHeader}
 		footerActions={expanded || examSection ? undefined : compactQuizFooter}
 		onExpand={() => (expanded = true)}
 		stem={presentedStemFromMcq(exam.currentQuestion)}

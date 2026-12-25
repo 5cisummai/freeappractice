@@ -94,8 +94,10 @@
 			size="sm"
 			variant="outline"
 			disabled={!previous}
-			onclick={() => previous && onSelect(previous.id)}>Previous</Button
+			onclick={() => previous && onSelect(previous.id)}
 		>
+			Previous
+		</Button>
 		<Select.Root type="single" value={id} onValueChange={onSelect}>
 			<Select.Trigger aria-label="Review question" class="max-w-full">
 				{options[index]?.label}
@@ -108,9 +110,9 @@
 				</Select.Group>
 			</Select.Content>
 		</Select.Root>
-		<Button size="sm" variant="outline" disabled={!next} onclick={() => next && onSelect(next.id)}
-			>Next</Button
-		>
+		<Button size="sm" variant="outline" disabled={!next} onclick={() => next && onSelect(next.id)}>
+			Next
+		</Button>
 	</div>
 {/snippet}
 
@@ -124,13 +126,15 @@
 			<section class="flex flex-col gap-2 py-2" aria-labelledby="estimated-score-title">
 				<div class="flex flex-wrap items-baseline justify-between gap-x-3">
 					<h2 id="estimated-score-title" class="text-sm font-medium">
-						Estimated AP score{#if estimatedScore !== null}<sup
-								><a
+						Estimated AP score{#if estimatedScore !== null}<sup>
+								<a
 									href="#score-estimate-note"
 									aria-label="About this estimate"
-									class="ml-0.5 text-muted-foreground hover:underline">*</a
-								></sup
-							>{/if}
+									class="ml-0.5 text-muted-foreground hover:underline"
+								>
+									*
+								</a>
+							</sup>{/if}
 					</h2>
 				</div>
 				{#if estimatedScore !== null}
@@ -155,8 +159,10 @@
 										band === estimatedScore
 											? 'font-semibold text-foreground'
 											: 'text-muted-foreground'
-									]}>{band}</span
+									]}
 								>
+									{band}
+								</span>
 							</div>
 						{/each}
 					</div>
@@ -214,16 +220,18 @@
 								size="sm"
 								variant={filter === value ? 'outline' : 'ghost'}
 								aria-pressed={filter === value}
-								onclick={() => (filter = value)}>{label}</Button
+								onclick={() => (filter = value)}
 							>
+								{label}
+							</Button>
 						{/each}
 					</div>
 				</div>
 				{#if active}
 					{const next = $derived(visible[visible.findIndex((item) => item.id === active.id) + 1])}
-					{const correctOption = $derived(active.question.options.find(
-						(option) => option.id === active.question.correctAnswer
-					))}
+					{const correctOption = $derived(
+						active.question.options.find((option) => option.id === active.question.correctAnswer)
+					)}
 					{#key active.id}
 						<FullQuestion
 							layout="compact"
@@ -275,9 +283,9 @@
 								Question {frq.findIndex((item) => item.id === activeFrq.id) + 1}
 							</Card.Title>
 							{#if result}
-								<span class="text-sm font-medium tabular-nums"
-									>{result.pointsEarned}/{result.pointsAvailable} points</span
-								>
+								<span class="text-sm font-medium tabular-nums">
+									{result.pointsEarned}/{result.pointsAvailable} points
+								</span>
 							{:else}
 								<Button
 									size="sm"
@@ -358,8 +366,10 @@
 				href="https://apcentral.collegeboard.org/media/pdf/ap-biology-practice-exam-2013.pdf"
 				target="_blank"
 				rel="noopener noreferrer"
-				class="underline underline-offset-2">2013 Biology scoring worksheet</a
-			>. Cutoffs vary by exam.
+				class="underline underline-offset-2"
+			>
+				2013 Biology scoring worksheet
+			</a>. Cutoffs vary by exam.
 		</p>
 	{/if}
 </div>

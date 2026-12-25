@@ -150,8 +150,9 @@
 											{item.severity}
 										</Badge>
 									{/if}
-									<span class="text-xs text-muted-foreground">{formatDateTime(item.createdAt)}</span
-									>
+									<span class="text-xs text-muted-foreground">
+										{formatDateTime(item.createdAt)}
+									</span>
 								</div>
 								<p class="text-sm text-muted-foreground">{reporterLabel(item)}</p>
 							</div>

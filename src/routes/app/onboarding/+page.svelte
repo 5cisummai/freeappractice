@@ -328,8 +328,9 @@
 													/>
 													<span
 														class="course-icon flex size-9 shrink-0 items-center justify-center rounded-xl transition-colors {course.iconClass}"
-														><CourseIcon class="size-4" /></span
 													>
+														<CourseIcon class="size-4" />
+													</span>
 													<span class="min-w-0 flex-1 font-medium">{course.name}</span>
 													<CheckIcon
 														class="invisible size-5 shrink-0 group-has-checked:visible"
@@ -412,8 +413,10 @@
 										href={resolve(`login?redirect=${encodeURIComponent('/app/onboarding')}`)}
 										target="_blank"
 										rel="noopener"
-										class="font-medium underline underline-offset-4">Sign in</a
+										class="font-medium underline underline-offset-4"
 									>
+										Sign in
+									</a>
 								{/if}
 							</p>{/if}
 					</div>
@@ -429,8 +432,9 @@
 									variant="ghost"
 									onclick={goBack}
 									disabled={saving || finishing}
-									><ArrowLeftIcon class="size-4" /> Back</Button
-								>{/if}
+								>
+									<ArrowLeftIcon class="size-4" /> Back
+								</Button>{/if}
 						</div>
 						{#if currentStep === 'courses'}
 							<span role="status" class="text-sm text-muted-foreground tabular-nums">

@@ -85,8 +85,9 @@
 		<p class="mt-2 text-muted-foreground">{errorMessage}</p>
 		<div class="mt-8 flex flex-col gap-2">
 			<a href={resolve('login')} class="text-sm underline underline-offset-4">Go to sign in</a>
-			<a href={resolve('signup')} class="text-sm underline underline-offset-4">Create new account</a
-			>
+			<a href={resolve('signup')} class="text-sm underline underline-offset-4">
+				Create new account
+			</a>
 		</div>
 	{/if}
 </div>

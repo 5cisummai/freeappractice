@@ -18,6 +18,8 @@ The runner refuses to continue when an already-applied file's checksum does not 
 
 Pushes to `main` / `staging` apply pending SQL, then run idempotent data backfills (AP Art History works today). Add further backfills in `.github/workflows/ci.yml` below `db:apply`.
 
+On `update/2.0.0-canary`, `.github/workflows/ci-v2.yml` checks that schema changes have committed SQL and applies those files twice to a disposable PostgreSQL 18 database. Production and preview deploys apply the same files with the Railway pre-deploy command `pnpm run db:apply` in `railway.toml`, using the service `DATABASE_URL` on the private network. Do not also apply v2 migrations from GitHub Actions secrets.
+
 ## Empty databases
 
 The runner executes the generated baseline and records its checksum in the same transaction. A second run skips it. An existing schema without a migration ledger is not automatically adopted; the baseline transaction fails on existing objects rather than dropping or replacing them.

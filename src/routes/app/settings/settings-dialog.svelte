@@ -429,15 +429,15 @@
 											document.cookie = `practice_default_mode=${value}; path=/; max-age=31536000; samesite=lax`;
 									}}
 								>
-									<Select.Trigger aria-label="Default practice mode"
-										>{defaultMode === 'frq' ? 'Free response' : 'Multiple choice'}</Select.Trigger
-									>
-									<Select.Content align="end"
-										><Select.Group>
+									<Select.Trigger aria-label="Default practice mode">
+										{defaultMode === 'frq' ? 'Free response' : 'Multiple choice'}
+									</Select.Trigger>
+									<Select.Content align="end">
+										<Select.Group>
 											<Select.Item value="mcq" label="Multiple choice">Multiple choice</Select.Item>
 											<Select.Item value="frq" label="Free response">Free response</Select.Item>
-										</Select.Group></Select.Content
-									>
+										</Select.Group>
+									</Select.Content>
 								</Select.Root>
 							</SettingsItem>
 							<SettingsItem
@@ -452,18 +452,18 @@
 											document.cookie = `practice_quiz_count=${value}; path=/; max-age=31536000; samesite=lax`;
 									}}
 								>
-									<Select.Trigger aria-label="Default quiz length"
-										>{quizCount} questions</Select.Trigger
-									>
-									<Select.Content align="end"
-										><Select.Group>
+									<Select.Trigger aria-label="Default quiz length">
+										{quizCount} questions
+									</Select.Trigger>
+									<Select.Content align="end">
+										<Select.Group>
 											{#each [5, 10, 15, 20, 25, 50] as count (count)}
-												<Select.Item value={String(count)} label={`${count} questions`}
-													>{count} questions</Select.Item
-												>
+												<Select.Item value={String(count)} label={`${count} questions`}>
+													{count} questions
+												</Select.Item>
 											{/each}
-										</Select.Group></Select.Content
-									>
+										</Select.Group>
+									</Select.Content>
 								</Select.Root>
 							</SettingsItem>
 							<SettingsItem
@@ -544,9 +544,9 @@
 																	>
 																		<CourseIcon class="size-4" />
 																	</span>
-																	<span class="min-w-0 flex-1 leading-tight font-medium"
-																		>{course.name}</span
-																	>
+																	<span class="min-w-0 flex-1 leading-tight font-medium">
+																		{course.name}
+																	</span>
 																	<CheckIcon
 																		class="selection-check size-4 shrink-0 text-primary opacity-0"
 																		aria-hidden="true"
@@ -578,8 +578,10 @@
 									type="button"
 									variant="destructive"
 									size="sm"
-									onclick={() => (clearPracticeOpen = true)}>Clear</Button
+									onclick={() => (clearPracticeOpen = true)}
 								>
+									Clear
+								</Button>
 							</SettingsItem>
 						</SettingsSection>
 					</SettingsSection>
@@ -746,8 +748,10 @@
 									type="button"
 									variant="outline"
 									size="sm"
-									href={resolve('app/settings/memory')}>View</Button
+									href={resolve('app/settings/memory')}
 								>
+									View
+								</Button>
 							</SettingsItem>
 						</SettingsSection>
 					</SettingsSection>
@@ -769,8 +773,10 @@
 									type="button"
 									variant="outline"
 									size="sm"
-									href={resolve('app/onboarding?reset=1')}>Reset</Button
+									href={resolve('app/onboarding?reset=1')}
 								>
+									Reset
+								</Button>
 							</SettingsItem>
 						</SettingsSection>
 					</SettingsSection>
@@ -838,8 +844,10 @@
 									type="button"
 									variant="destructive"
 									size="sm"
-									onclick={() => (deleteAccountOpen = true)}>Delete</Button
+									onclick={() => (deleteAccountOpen = true)}
 								>
+									Delete
+								</Button>
 							</SettingsItem>
 						</SettingsSection>
 					</SettingsSection>
@@ -921,19 +929,19 @@
 								<p class="text-sm font-medium text-foreground tabular-nums">{APP_VERSION}</p>
 							</SettingsItem>
 							<SettingsItem title="Privacy Policy" description="How we handle your data.">
-								<Button type="button" variant="outline" size="sm" href={resolve('privacy')}
-									>View</Button
-								>
+								<Button type="button" variant="outline" size="sm" href={resolve('privacy')}>
+									View
+								</Button>
 							</SettingsItem>
 							<SettingsItem title="Terms of Service" description="The rules for using this site.">
-								<Button type="button" variant="outline" size="sm" href={resolve('terms')}
-									>View</Button
-								>
+								<Button type="button" variant="outline" size="sm" href={resolve('terms')}>
+									View
+								</Button>
 							</SettingsItem>
 							<SettingsItem title="Changelog" description="What changed in recent releases.">
-								<Button type="button" variant="outline" size="sm" href={resolve('changelog')}
-									>View</Button
-								>
+								<Button type="button" variant="outline" size="sm" href={resolve('changelog')}>
+									View
+								</Button>
 							</SettingsItem>
 						</SettingsSection>
 					</SettingsSection>

@@ -77,7 +77,7 @@ export async function persistQuestionAttempt(
 				${attemptDelta ? correctDelta * 100 : 0}, ${attemptDelta}, ${correctDelta},
 				${attempt.attemptedAt}, ${attempt.attemptedAt}
 			FROM inserted
-			ON CONFLICT (user_id, course, unit) DO UPDATE SET
+			ON CONFLICT (user_id, course, unit) WHERE organization_id IS NULL DO UPDATE SET
 				total_attempts = ${userProgress.totalAttempts} + EXCLUDED.total_attempts,
 				correct_attempts = ${userProgress.correctAttempts} + EXCLUDED.correct_attempts,
 				mastery = CASE
@@ -97,6 +97,7 @@ export async function persistQuestionAttempt(
 			SELECT mastery, total_attempts, correct_attempts
 			FROM ${userProgress}
 			WHERE user_id = ${userId}
+				AND organization_id IS NULL
 				AND course = ${attempt.course}
 				AND unit = ${attempt.unit}
 				AND NOT EXISTS (SELECT 1 FROM inserted)

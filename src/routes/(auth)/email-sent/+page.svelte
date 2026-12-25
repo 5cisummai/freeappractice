@@ -159,11 +159,9 @@
 				class="size-4 animate-spin rounded-full border-2 border-muted-foreground/30 border-t-primary"
 				aria-hidden="true"
 			></span>
-			<span
-				>{timedOut
-					? 'Still waiting for the email provider...'
-					: 'Sending verification email...'}</span
-			>
+			<span>
+				{timedOut ? 'Still waiting for the email provider...' : 'Sending verification email...'}
+			</span>
 		</div>
 	{:else if displayedError}
 		<p class="text-sm text-destructive" role="alert">{displayedError}</p>
@@ -189,7 +187,9 @@
 	<div class="text-center">
 		<a
 			href={resolve(`login?redirect=${encodeURIComponent(redirectPath)}`)}
-			class="text-sm underline underline-offset-4">Back to sign in</a
+			class="text-sm underline underline-offset-4"
 		>
+			Back to sign in
+		</a>
 	</div>
 </div>

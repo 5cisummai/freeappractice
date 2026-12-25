@@ -87,9 +87,9 @@
 					></span>{/if}
 			</span>
 			<RichText inline text={choice} class="min-w-0 flex-1" />
-			{#if correct}<span class="text-sm font-medium text-emerald-700 dark:text-emerald-400"
-					>Correct</span
-				>{/if}
+			{#if correct}<span class="text-sm font-medium text-emerald-700 dark:text-emerald-400">
+					Correct
+				</span>{/if}
 		</Item>
 	{/each}
 </div>

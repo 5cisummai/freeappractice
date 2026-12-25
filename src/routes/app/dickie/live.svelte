@@ -248,9 +248,9 @@
 		role="status"
 		class="absolute inset-x-4 bottom-full flex items-center justify-between rounded-xl border bg-background px-3 py-1 text-sm shadow-sm"
 	>
-		{notice}<Button type="button" variant="ghost" size="sm" onclick={() => (notice = '')}
-			>Dismiss</Button
-		>
+		{notice}<Button type="button" variant="ghost" size="sm" onclick={() => (notice = '')}>
+			Dismiss
+		</Button>
 	</div>
 {/if}
 {#if !calling}
@@ -262,8 +262,10 @@
 		aria-label="Start Dickie Live"
 		title="Dickie Live"
 		{disabled}
-		onclick={() => dialog?.showModal()}><Wave class="size-5" /></Button
+		onclick={() => dialog?.showModal()}
 	>
+		<Wave class="size-5" />
+	</Button>
 	<dialog
 		bind:this={dialog}
 		aria-label="Dickie Live"
@@ -282,17 +284,19 @@
 			OpenAI receives your audio, study context and recent messages. Dickie saves a recap in this
 			chat.
 		</p>
-		{#if voices.length > 1}<label class="mb-4 flex items-center justify-between gap-2 text-sm"
-				>Voice<select class="min-w-0 rounded-lg border bg-background p-2" bind:value={voice}
-					>{#each voices as name, i (i)}<option value={i}>{name}</option>{/each}</select
-				></label
-			>{/if}
+		{#if voices.length > 1}<label class="mb-4 flex items-center justify-between gap-2 text-sm">
+				Voice<select class="min-w-0 rounded-lg border bg-background p-2" bind:value={voice}>
+					{#each voices as name, i (i)}<option value={i}>{name}</option>{/each}
+				</select>
+			</label>{/if}
 		<div class="flex justify-center gap-2">
 			<Button type="button" variant="ghost" onclick={() => dialog?.close()}>Cancel</Button><Button
 				type="button"
 				{disabled}
-				onclick={start}>Start call</Button
+				onclick={start}
 			>
+				Start call
+			</Button>
 		</div>
 	</dialog>
 {:else if status === 'saving' || status === 'retry' || status === 'ending'}
@@ -300,16 +304,16 @@
 		role="status"
 		class="flex items-center justify-center gap-2 rounded-full border bg-background p-3 text-sm shadow-md"
 	>
-		{#if status === 'retry'}Recap didn’t save.<Button type="button" size="sm" onclick={save}
-				>Retry</Button
-			><Button type="button" size="sm" variant="ghost" onclick={reset}>Discard</Button>
+		{#if status === 'retry'}Recap didn’t save.<Button type="button" size="sm" onclick={save}>
+				Retry
+			</Button><Button type="button" size="sm" variant="ghost" onclick={reset}>Discard</Button>
 		{:else}{status === 'ending' ? 'Ending call…' : 'Saving call recap…'}{/if}
 	</div>
 {:else}
 	{#if panel === 'settings'}
 		<div class="mb-2 rounded-2xl border bg-background p-4 text-sm shadow-md">
-			<label class="flex items-center gap-3"
-				>Volume<input
+			<label class="flex items-center gap-3">
+				Volume<input
 					type="range"
 					min="0"
 					max="1"
@@ -319,8 +323,8 @@
 						if (audio) audio.volume = Number(e.currentTarget.value);
 					}}
 					class="min-w-0 flex-1 accent-foreground"
-				/></label
-			>
+				/>
+			</label>
 			<p class="mt-2 text-xs text-muted-foreground">
 				{voices[voice]} · After 10 seconds of silence, speak to resume. The timer keeps running.
 			</p>
@@ -349,17 +353,17 @@
 						style:height={height + 'px'}
 					></span>{/each}
 			</div>
-			<span class="text-[10px] whitespace-nowrap text-muted-foreground tabular-nums"
-				>{status === 'connecting'
+			<span class="text-[10px] whitespace-nowrap text-muted-foreground tabular-nums">
+				{status === 'connecting'
 					? 'Connecting'
 					: muted
 						? 'Muted'
 						: standby
 							? 'Standby'
 							: 'Live'}{#if remaining > 0}<span class="hidden min-[380px]:inline">
-						· {Math.floor(remaining / 60)}:{String(remaining % 60).padStart(2, '0')}</span
-					>{/if}</span
-			>
+						· {Math.floor(remaining / 60)}:{String(remaining % 60).padStart(2, '0')}
+					</span>{/if}
+			</span>
 		</div>
 		<Button
 			type="button"
@@ -369,8 +373,9 @@
 			aria-label="Call settings"
 			aria-pressed={panel === 'settings'}
 			onclick={() => (panel = panel === 'settings' ? null : 'settings')}
-			><Settings class="size-5" /></Button
 		>
+			<Settings class="size-5" />
+		</Button>
 		<Button
 			type="button"
 			variant="ghost"
@@ -381,8 +386,10 @@
 			onclick={() => {
 				panel = panel === 'captions' ? null : 'captions';
 				void tick().then(() => captions?.scrollTo({ top: captions.scrollHeight }));
-			}}><Messages class="size-5" /></Button
+			}}
 		>
+			<Messages class="size-5" />
+		</Button>
 		<Button
 			type="button"
 			variant="ghost"
@@ -394,14 +401,17 @@
 				muted = !muted;
 				microphone?.getAudioTracks().forEach((track) => (track.enabled = !muted));
 			}}
-			>{#if muted}<MicOff class="size-5" />{:else}<Mic class="size-5" />{/if}</Button
 		>
+			{#if muted}<MicOff class="size-5" />{:else}<Mic class="size-5" />{/if}
+		</Button>
 		<Button
 			type="button"
 			size="icon"
 			class="size-10 shrink-0 rounded-full bg-red-500 text-white hover:bg-red-600 sm:size-11"
 			aria-label="End call"
-			onclick={end}><Hangup class="size-5" /></Button
+			onclick={end}
 		>
+			<Hangup class="size-5" />
+		</Button>
 	</div>
 {/if}

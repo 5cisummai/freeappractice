@@ -15,8 +15,7 @@ type NeonGlobal = typeof globalThis & {
 const BUILD_PLACEHOLDER_URL = 'postgresql://build:placeholder@127.0.0.1:5432/build';
 
 function resolveDatabaseUrl(): string {
-	const url =
-		DATABASE_URL?.trim() || (building ? BUILD_PLACEHOLDER_URL : undefined);
+	const url = DATABASE_URL?.trim() || (building ? BUILD_PLACEHOLDER_URL : undefined);
 	if (!url) {
 		throw new Error('DATABASE_URL is required for the PostgreSQL database');
 	}

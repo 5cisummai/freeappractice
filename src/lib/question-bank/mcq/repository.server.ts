@@ -415,10 +415,7 @@ export async function findCachedQuestionsByPool(input: {
 			.orderBy(mcqQuestions.randomKey)
 			.limit(input.limit);
 
-	const [afterRows, beforeRows] = await Promise.all([
-		createQuery('after'),
-		createQuery('before')
-	]);
+	const [afterRows, beforeRows] = await Promise.all([createQuery('after'), createQuery('before')]);
 	return [...afterRows, ...beforeRows]
 		.slice(0, input.limit)
 		.map((row) => poolQuestionFromRow(row as McqPoolQuestionRow));

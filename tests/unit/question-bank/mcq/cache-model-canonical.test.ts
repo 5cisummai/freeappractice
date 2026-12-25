@@ -92,8 +92,9 @@ describe('canonical MCQ persistence', () => {
 
 		const registry = mocks.tx.insert.mock.results[0]?.value as ReturnType<typeof makeInsertBuilder>;
 		const mcq = mocks.tx.insert.mock.results[1]?.value as ReturnType<typeof makeInsertBuilder>;
-		const recentTopic = mocks.tx.insert.mock.results[2]
-			?.value as ReturnType<typeof makeInsertBuilder>;
+		const recentTopic = mocks.tx.insert.mock.results[2]?.value as ReturnType<
+			typeof makeInsertBuilder
+		>;
 
 		expect(registry.table).toEqual({
 			name: 'questionRegistry',

@@ -95,9 +95,11 @@
 <section class="mx-auto w-full max-w-7xl space-y-6" aria-labelledby="aspiring-students-heading">
 	<SectionIntro id="aspiring-students-heading">
 		{#snippet title()}
-			Used by students <span class="underline decoration-primary/70 decoration-2 underline-offset-4"
-				>earning 5s</span
+			Used by students <span
+				class="underline decoration-primary/70 decoration-2 underline-offset-4"
 			>
+				earning 5s
+			</span>
 		{/snippet}
 	</SectionIntro>
 

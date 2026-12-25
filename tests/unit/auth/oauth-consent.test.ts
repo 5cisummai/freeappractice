@@ -41,7 +41,9 @@ describe('assertOAuthConsentEligible', () => {
 		getSessionFromCtx.mockResolvedValue({
 			user: { id: 'u1', emailVerified: false }
 		});
-		await expect(assertOAuthConsentEligible(ctx({ accept: true }))).rejects.toBeInstanceOf(APIError);
+		await expect(assertOAuthConsentEligible(ctx({ accept: true }))).rejects.toBeInstanceOf(
+			APIError
+		);
 	});
 
 	it('rejects accept when age is unconfirmed', async () => {
@@ -49,7 +51,9 @@ describe('assertOAuthConsentEligible', () => {
 			user: { id: 'u1', emailVerified: true }
 		});
 		getAgeConfirmedAt.mockResolvedValue(null);
-		await expect(assertOAuthConsentEligible(ctx({ accept: true }))).rejects.toBeInstanceOf(APIError);
+		await expect(assertOAuthConsentEligible(ctx({ accept: true }))).rejects.toBeInstanceOf(
+			APIError
+		);
 	});
 
 	it('allows accept when verified and age-confirmed', async () => {

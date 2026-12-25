@@ -2,11 +2,7 @@ export const EMAIL_DELIVERY_HEADER = 'x-email-delivery-id';
 export const EMAIL_DELIVERY_TAG = 'delivery_id';
 
 export type EmailDeliveryType =
-	| 'verification'
-	| 'password_reset'
-	| 'email_change'
-	| 'account_deletion'
-	| 'existing_signup';
+	'verification' | 'password_reset' | 'email_change' | 'account_deletion' | 'existing_signup';
 
 export type EmailDeliveryStatus = 'pending' | 'sent' | 'failed';
 

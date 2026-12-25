@@ -118,12 +118,9 @@
 		<div class="grid gap-1.5">
 			{#each visibleSeries as item, i (item.key + i)}
 				{const key = $derived(`${nameKey || item.key || item.label || 'value'}`)}
-				{const itemConfig = $derived(getPayloadConfigFromPayload(
-					chart.config,
-					item,
-					key,
-					chartCtx.tooltip.data
-				))}
+				{const itemConfig = $derived(
+					getPayloadConfigFromPayload(chart.config, item, key, chartCtx.tooltip.data)
+				)}
 				{const indicatorColor = $derived(color || item.config?.color || item.color)}
 				<div
 					class={cn(

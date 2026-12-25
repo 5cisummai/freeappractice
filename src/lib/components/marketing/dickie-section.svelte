@@ -75,9 +75,9 @@
 						{#each tasks as [task, duration] (task)}
 							<li class="flex items-center gap-3 py-3 text-sm sm:text-base">
 								<span class="size-4 shrink-0 rounded-full border border-muted-foreground/50"
-								></span>{task}<span class="ml-auto shrink-0 text-sm text-muted-foreground"
-									>{duration}</span
-								>
+								></span>{task}<span class="ml-auto shrink-0 text-sm text-muted-foreground">
+									{duration}
+								</span>
 							</li>
 						{/each}
 					</ul>

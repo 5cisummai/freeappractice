@@ -29,7 +29,9 @@
 	description="Review the learning memories currently stored for your Tutor."
 >
 	<div class="space-y-5">
-		<Button href={resolve('app?settings=dickie')} variant="outline" size="sm">Back to settings</Button>
+		<Button href={resolve('app?settings=dickie')} variant="outline" size="sm">
+			Back to settings
+		</Button>
 
 		{#if data.accessCode === 'plan_required'}
 			<SuperRequired feature="memory" />

@@ -18,7 +18,9 @@ vi.mock('ai', async (original) => ({
 	streamText: ({ abortSignal }: { abortSignal: AbortSignal }) => ({
 		fullStream: (async function* () {
 			yield { type: 'text-delta', text: 'First, consider' };
-			await new Promise((resolve) => abortSignal.addEventListener('abort', resolve, { once: true }));
+			await new Promise((resolve) =>
+				abortSignal.addEventListener('abort', resolve, { once: true })
+			);
 			yield { type: 'abort' };
 		})()
 	})

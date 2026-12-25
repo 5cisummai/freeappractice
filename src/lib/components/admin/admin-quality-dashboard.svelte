@@ -8,7 +8,6 @@
 	} from '#lib/question-bank/quality/types.js';
 	import RichText from '#lib/components/content/rich-text.svelte';
 
-
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
@@ -224,26 +223,29 @@
 				<div class="space-y-4 rounded-2xl border border-border bg-background p-4 sm:p-6">
 					<div class="flex flex-wrap items-start justify-between gap-3">
 						<div class="flex flex-wrap items-center gap-2">
-							<span class="rounded-full bg-muted px-3 py-1 text-xs font-medium"
-								>{lookup.course ?? 'Unknown AP class'}</span
-							>
+							<span class="rounded-full bg-muted px-3 py-1 text-xs font-medium">
+								{lookup.course ?? 'Unknown AP class'}
+							</span>
 							{#if lookup.unit}<span class="text-xs text-muted-foreground">{lookup.unit}</span>{/if}
-							<span class="rounded-full bg-muted px-3 py-1 text-xs font-medium uppercase"
-								>{lookup.kind}</span
-							>
+							<span class="rounded-full bg-muted px-3 py-1 text-xs font-medium uppercase">
+								{lookup.kind}
+							</span>
 							<span
 								class={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${verdictClasses(lookup.finalVerdict)}`}
-								>{lookup.finalVerdict ?? 'unlabeled'}</span
 							>
+								{lookup.finalVerdict ?? 'unlabeled'}
+							</span>
 							{#if !lookup.active}
 								<span
 									class="rounded-full border border-destructive/20 bg-destructive/10 px-2.5 py-0.5 text-xs font-medium text-destructive"
-									>inactive</span
 								>
+									inactive
+								</span>
 							{/if}
 						</div>
-						<span class="font-mono text-xs text-muted-foreground">{shortId(lookup.questionId)}</span
-						>
+						<span class="font-mono text-xs text-muted-foreground">
+							{shortId(lookup.questionId)}
+						</span>
 					</div>
 
 					{#if lookup.kind === 'mcq'}
@@ -266,8 +268,7 @@
 							id="quality-notes"
 							class="min-h-20 w-full resize-y rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
 							placeholder="Optional context"
-							bind:value={notes}
-						></textarea>
+							bind:value={notes}></textarea>
 					</div>
 
 					<div class="flex justify-end gap-3">
@@ -342,8 +343,10 @@
 										size="sm"
 										variant="outline"
 										onclick={() => void lookupQuestion(item.questionId)}
-										disabled={!!busyAction}>Open</Button
+										disabled={!!busyAction}
 									>
+										Open
+									</Button>
 									<Button
 										size="sm"
 										variant="outline"
@@ -369,9 +372,9 @@
 						</Table.Row>
 					{:else}
 						<Table.Row>
-							<Table.Cell colspan={3} class="h-24 text-center text-muted-foreground"
-								>No unlabeled student reports.</Table.Cell
-							>
+							<Table.Cell colspan={3} class="h-24 text-center text-muted-foreground">
+								No unlabeled student reports.
+							</Table.Cell>
 						</Table.Row>
 					{/each}
 				</Table.Body>

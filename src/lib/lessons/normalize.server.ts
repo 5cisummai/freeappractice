@@ -1,9 +1,5 @@
 import { sanitizeGeneratedSvg } from '#lib/diagrams/svg.server.js';
-import {
-	lessonDocumentSchema,
-	type LessonDocument,
-	type LessonSource
-} from './schema.js';
+import { lessonDocumentSchema, type LessonDocument, type LessonSource } from './schema.js';
 import { LessonValidationError } from './errors.js';
 
 /** Sanitize diagram SVGs and drop widgets when Dickie authors the document. */

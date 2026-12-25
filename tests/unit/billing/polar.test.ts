@@ -271,12 +271,8 @@ describe('syncPolarSubscription', () => {
 
 	it('throws when provider timestamps are missing or invalid', async () => {
 		await expect(
-			syncPolarSubscription(
-				baseSubscription({ modified_at: null, created_at: 'not-a-date' }),
-				now
-			)
+			syncPolarSubscription(baseSubscription({ modified_at: null, created_at: 'not-a-date' }), now)
 		).rejects.toThrow(/modified_at\/created_at/);
 		expect(mocks.insert).not.toHaveBeenCalled();
 	});
 });
-

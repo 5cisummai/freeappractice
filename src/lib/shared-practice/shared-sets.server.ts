@@ -187,9 +187,7 @@ export async function resolveSharedQuiz(slug: string): Promise<SharedQuizResolve
 	return quiz ? { status: 'ready', quiz } : { status: 'unavailable' };
 }
 
-export async function getSharedQuizForCompletion(
-	slug: string
-): Promise<
+export async function getSharedQuizForCompletion(slug: string): Promise<
 	| {
 			status: 'ready';
 			id: string;

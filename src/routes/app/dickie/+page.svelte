@@ -565,12 +565,12 @@
 						<div class="flex flex-col gap-3 p-3">
 							<p class="text-sm">Clear this chat and start over? Memories and lessons stay.</p>
 							<div class="flex justify-end gap-2">
-								<Button variant="ghost" size="sm" onclick={() => (confirmingNew = false)}
-									>Cancel</Button
-								>
-								<Button size="sm" disabled={calling || clearing} onclick={startNew}
-									>{clearing ? 'Clearing…' : 'Start new'}</Button
-								>
+								<Button variant="ghost" size="sm" onclick={() => (confirmingNew = false)}>
+									Cancel
+								</Button>
+								<Button size="sm" disabled={calling || clearing} onclick={startNew}>
+									{clearing ? 'Clearing…' : 'Start new'}
+								</Button>
 							</div>
 						</div>
 					{:else}
@@ -620,15 +620,19 @@
 					{/if}
 					{#each timeline as { message, stamp }, index (message.id)}
 						{const outgoing = $derived(message.role === 'user')}
-						{const followsSameRole = $derived(!stamp && timeline[index - 1]?.message.role === message.role)}
+						{const followsSameRole = $derived(
+							!stamp && timeline[index - 1]?.message.role === message.role
+						)}
 						{const precedesSameRole = $derived(
-							!timeline[index + 1]?.stamp && timeline[index + 1]?.message.role === message.role)}
+							!timeline[index + 1]?.stamp && timeline[index + 1]?.message.role === message.role
+						)}
 						{#if stamp}
 							<time
 								datetime={message.metadata?.createdAt}
 								class="mt-4 mb-1 self-center [font-family:system-ui] text-xs font-normal text-neutral-600 dark:text-neutral-400"
-								>{stamp}</time
 							>
+								{stamp}
+							</time>
 						{/if}
 						<MessageReactions
 							id={outgoing ? (message.metadata?.clientId ?? message.id) : message.id}
@@ -700,8 +704,9 @@
 										<span
 											class="col-start-1 row-start-1 text-sm leading-4"
 											transition:fade={{ duration: prefersReducedMotion.current ? 0 : 180 }}
-											>{activity[0]}</span
 										>
+											{activity[0]}
+										</span>
 									{/key}
 								{/if}
 							</span>
@@ -734,13 +739,13 @@
 											· {proposal.lesson.unit}{/if} · {proposal.lesson.estimateMinutes} min
 									</p>
 								{:else}
-									<strong
-										>{proposal.change.action === 'forget'
+									<strong>
+										{proposal.change.action === 'forget'
 											? 'Forget this memory?'
 											: proposal.change.action === 'update'
 												? 'Update this memory?'
-												: 'Remember this?'}</strong
-									>
+												: 'Remember this?'}
+									</strong>
 									{#if proposal.previous}<p class="text-muted-foreground">
 											{proposal.previous}
 										</p>{/if}
@@ -750,11 +755,13 @@
 									<Confirmation.Action
 										variant="ghost"
 										disabled={deciding}
-										onclick={() => decide(false)}>Skip</Confirmation.Action
+										onclick={() => decide(false)}
 									>
-									<Confirmation.Action disabled={deciding} onclick={() => decide(true)}
-										>Confirm</Confirmation.Action
-									>
+										Skip
+									</Confirmation.Action>
+									<Confirmation.Action disabled={deciding} onclick={() => decide(true)}>
+										Confirm
+									</Confirmation.Action>
 								</Confirmation.Actions>
 							</Confirmation.Root>
 						{/if}
@@ -801,15 +808,16 @@
 			class="mx-auto mb-auto max-w-md px-5 pb-3 text-center text-sm text-muted-foreground"
 		>
 			{notice}
-			{#if access === 'age_required'}<a class="block underline" href={resolve('app/confirm-age')}
-					>Confirm age</a
-				>
+			{#if access === 'age_required'}<a class="block underline" href={resolve('app/confirm-age')}>
+					Confirm age
+				</a>
 			{:else if access === 'assistant_disabled'}
-				<a class="block underline" data-sveltekit-reset="false" href={settingsHref()}
-					>Open settings</a
-				>
-			{:else}<button class="mx-auto block underline" onclick={() => loadHistory()}>Retry</button
-				>{/if}
+				<a class="block underline" data-sveltekit-reset="false" href={settingsHref()}>
+					Open settings
+				</a>
+			{:else}<button class="mx-auto block underline" onclick={() => loadHistory()}>
+					Retry
+				</button>{/if}
 		</div>
 	{/if}
 	{#if !locked && (ready || loading)}

@@ -60,21 +60,21 @@
 		<Card.Root>
 			<Card.Header>
 				<Card.Title>Free AP Practice is for students 13 and older</Card.Title>
-				<Card.Description
-					>Confirm once to continue using your account. We store only the confirmation timestamp,
-					not your birth date.</Card.Description
-				>
+				<Card.Description>
+					Confirm once to continue using your account. We store only the confirmation timestamp, not
+					your birth date.
+				</Card.Description>
 			</Card.Header>
 
 			<Card.Content class="flex flex-wrap gap-3">
-				<Button onclick={confirmAge} disabled={saving}
-					>{saving ? 'Saving…' : 'I am at least 13'}</Button
-				>
+				<Button onclick={confirmAge} disabled={saving}>
+					{saving ? 'Saving…' : 'I am at least 13'}
+				</Button>
 				<Button href={resolve('app')} variant="outline">Go back</Button>
 
-				<Button variant="ghost" onclick={deleteUnder13Account} disabled={deleting}
-					>{deleting ? 'Starting deletion…' : 'I am under 13'}</Button
-				>
+				<Button variant="ghost" onclick={deleteUnder13Account} disabled={deleting}>
+					{deleting ? 'Starting deletion…' : 'I am under 13'}
+				</Button>
 			</Card.Content>
 
 			<p class="mt-4 text-sm text-muted-foreground">

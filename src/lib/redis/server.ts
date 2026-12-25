@@ -24,8 +24,7 @@ export function getRedisClient(): Redis | null {
 export function redisNamespace(): string {
 	const environment = APP_ENV || VERCEL_ENV;
 
-	const env =
-		environment === 'production' ? 'prod' : environment === 'preview' ? 'preview' : 'dev';
+	const env = environment === 'production' ? 'prod' : environment === 'preview' ? 'preview' : 'dev';
 	return `fap:${env}`;
 }
 

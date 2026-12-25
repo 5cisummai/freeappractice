@@ -70,9 +70,9 @@
 							@{profile.username}
 						</p>{/if}
 				</div>
-				<Button size="sm" variant="outline" aria-label="Copy profile link" onclick={copyLink}
-					><LinkIcon /><span class="hidden sm:inline">Copy link</span></Button
-				>
+				<Button size="sm" variant="outline" aria-label="Copy profile link" onclick={copyLink}>
+					<LinkIcon /><span class="hidden sm:inline">Copy link</span>
+				</Button>
 			</div>
 			{#if profile.bio}<p class="mt-5 leading-relaxed wrap-anywhere whitespace-pre-line">
 					{profile.bio}
@@ -92,9 +92,9 @@
 					{#each profile.courses as course (course)}
 						{const { icon: Icon, iconClass } = $derived(getCoursePresentation(course))}
 						<li class="flex items-center gap-2 rounded-lg border py-1.5 pr-3 pl-1.5 font-medium">
-							<span class={['grid size-7 shrink-0 place-items-center rounded-md', iconClass]}
-								><Icon class="size-4" /></span
-							>{course}
+							<span class={['grid size-7 shrink-0 place-items-center rounded-md', iconClass]}>
+								<Icon class="size-4" />
+							</span>{course}
 						</li>
 					{/each}
 				</ul>
@@ -137,7 +137,8 @@
 								{#each Array(days[0].weekday) as _, i (i)}<span></span>{/each}
 								{#each days as day (day.label)}
 									{const label = $derived(
-										day.label + ' · ' + day.total + (day.total === 1 ? ' question' : ' questions'))}
+										day.label + ' · ' + day.total + (day.total === 1 ? ' question' : ' questions')
+									)}
 									<span
 										title={label}
 										class={[
@@ -153,15 +154,19 @@
 																? 1
 																: 0
 											]
-										]}><span class="sr-only">{label}</span></span
+										]}
 									>
+										<span class="sr-only">{label}</span>
+									</span>
 								{/each}
 							</div>
 							<div class="mt-2 flex items-center justify-between text-xs text-muted-foreground">
-								<span>{days[0].label} – {days[89].label}</span><span class="flex items-center gap-1"
-									>Less {#each shades as shade (shade)}<span class={['size-2.5 rounded-xs', shade]}
-										></span>{/each} More</span
+								<span>{days[0].label} – {days[89].label}</span><span
+									class="flex items-center gap-1"
 								>
+									Less {#each shades as shade (shade)}<span class={['size-2.5 rounded-xs', shade]}
+										></span>{/each} More
+								</span>
 							</div>
 						</figure>
 					{/if}

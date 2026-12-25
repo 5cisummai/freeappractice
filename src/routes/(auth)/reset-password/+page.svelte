@@ -65,9 +65,9 @@
 		<div class="space-y-4">
 			<p class="text-sm text-destructive">This reset link is missing or invalid.</p>
 
-			<a href={resolve('forgot-password')} class="text-sm underline underline-offset-4"
-				>Request a new link</a
-			>
+			<a href={resolve('forgot-password')} class="text-sm underline underline-offset-4">
+				Request a new link
+			</a>
 		</div>
 	{:else}
 		<form onsubmit={handleSubmit}>

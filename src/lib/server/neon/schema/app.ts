@@ -17,7 +17,7 @@ import { sql } from 'drizzle-orm';
 import type { ExamSection } from '#lib/exams/session.js';
 import type { LessonDocument, LessonProgressAnswers } from '#lib/lessons/schema.js';
 import type { FrqGrade } from '#lib/question-bank/frq/types.js';
-import { authUsers } from './auth';
+import { authOrganizations, authUsers } from './auth';
 import { createdAt, updatedAt } from './common';
 
 export const appSchema = pgSchema('app');
@@ -36,7 +36,7 @@ export const emailDeliveries = appSchema.table(
 	(table) => [
 		check(
 			'email_deliveries_email_type_check',
-			sql`${table.emailType} IN ('verification', 'password_reset', 'email_change', 'account_deletion', 'existing_signup')`
+			sql`${table.emailType} IN ('verification', 'password_reset', 'email_change', 'account_deletion', 'existing_signup', 'organization_invitation')`
 		),
 		check('email_deliveries_status_check', sql`${table.status} IN ('pending', 'sent', 'failed')`),
 		uniqueIndex('email_deliveries_resend_email_id_uq').on(table.resendEmailId),
@@ -153,6 +153,9 @@ export const practiceSessions = appSchema.table(
 		userId: text('user_id')
 			.notNull()
 			.references(() => authUsers.id, { onDelete: 'cascade' }),
+		organizationId: text('organization_id').references(() => authOrganizations.id, {
+			onDelete: 'cascade'
+		}),
 		mode: text('mode').notNull(),
 		course: text('course'),
 		status: text('status').notNull().default('open'),
@@ -171,7 +174,8 @@ export const practiceSessions = appSchema.table(
 			'practice_sessions_status_check',
 			sql`${table.status} IN ('open', 'completed', 'cancelled')`
 		),
-		index('practice_sessions_user_started_idx').on(table.userId, table.startedAt)
+		index('practice_sessions_user_started_idx').on(table.userId, table.startedAt),
+		index('practice_sessions_org_started_idx').on(table.organizationId, table.startedAt)
 	]
 );
 
@@ -182,6 +186,9 @@ export const mcqAttempts = appSchema.table(
 		userId: text('user_id')
 			.notNull()
 			.references(() => authUsers.id, { onDelete: 'cascade' }),
+		organizationId: text('organization_id').references(() => authOrganizations.id, {
+			onDelete: 'cascade'
+		}),
 		practiceSessionId: text('practice_session_id').references(() => practiceSessions.id, {
 			onDelete: 'set null'
 		}),
@@ -196,6 +203,7 @@ export const mcqAttempts = appSchema.table(
 	},
 	(table) => [
 		index('mcq_attempts_user_attempted_idx').on(table.userId, table.attemptedAt),
+		index('mcq_attempts_org_attempted_idx').on(table.organizationId, table.attemptedAt),
 		index('mcq_attempts_session_idx').on(table.practiceSessionId),
 		index('mcq_attempts_question_idx').on(table.questionId),
 		index('mcq_attempts_user_course_unit_idx').on(table.userId, table.course, table.unit)
@@ -209,6 +217,9 @@ export const examAttempts = appSchema.table(
 		userId: text('user_id')
 			.notNull()
 			.references(() => authUsers.id, { onDelete: 'cascade' }),
+		organizationId: text('organization_id').references(() => authOrganizations.id, {
+			onDelete: 'cascade'
+		}),
 		practiceSessionId: text('practice_session_id').references(() => practiceSessions.id, {
 			onDelete: 'set null'
 		}),
@@ -231,6 +242,7 @@ export const examAttempts = appSchema.table(
 	},
 	(table) => [
 		check('exam_attempts_status_check', sql`${table.status} IN ('in_progress', 'submitted')`),
+		index('exam_attempts_org_started_idx').on(table.organizationId, table.startedAt),
 		index('exam_attempts_session_idx').on(table.practiceSessionId),
 		index('exam_attempts_user_started_idx').on(table.userId, table.startedAt)
 	]
@@ -243,6 +255,9 @@ export const quizAttempts = appSchema.table(
 		userId: text('user_id')
 			.notNull()
 			.references(() => authUsers.id, { onDelete: 'cascade' }),
+		organizationId: text('organization_id').references(() => authOrganizations.id, {
+			onDelete: 'cascade'
+		}),
 		practiceSessionId: text('practice_session_id').references(() => practiceSessions.id, {
 			onDelete: 'set null'
 		}),
@@ -264,6 +279,7 @@ export const quizAttempts = appSchema.table(
 	},
 	(table) => [
 		index('quiz_attempts_user_completed_idx').on(table.userId, table.completedAt),
+		index('quiz_attempts_org_completed_idx').on(table.organizationId, table.completedAt),
 		index('quiz_attempts_session_idx').on(table.practiceSessionId),
 		index('quiz_attempts_user_course_unit_idx').on(table.userId, table.course, table.unit)
 	]
@@ -277,6 +293,9 @@ export const sharedPracticeSets = appSchema.table(
 		kind: text('kind').notNull().default('quiz'),
 		creatorUserId: text('creator_user_id').references(() => authUsers.id, {
 			onDelete: 'set null'
+		}),
+		organizationId: text('organization_id').references(() => authOrganizations.id, {
+			onDelete: 'cascade'
 		}),
 		title: text('title').notNull(),
 		course: text('course').notNull(),
@@ -292,7 +311,8 @@ export const sharedPracticeSets = appSchema.table(
 		check('shared_practice_sets_status_check', sql`${table.status} IN ('active', 'revoked')`),
 		uniqueIndex('shared_practice_sets_slug_uq').on(table.slug),
 		index('shared_practice_sets_status_expiry_idx').on(table.status, table.expiresAt),
-		index('shared_practice_sets_creator_idx').on(table.creatorUserId, table.createdAt)
+		index('shared_practice_sets_creator_idx').on(table.creatorUserId, table.createdAt),
+		index('shared_practice_sets_org_idx').on(table.organizationId, table.createdAt)
 	]
 );
 
@@ -344,6 +364,9 @@ export const userProgress = appSchema.table(
 		userId: text('user_id')
 			.notNull()
 			.references(() => authUsers.id, { onDelete: 'cascade' }),
+		organizationId: text('organization_id').references(() => authOrganizations.id, {
+			onDelete: 'cascade'
+		}),
 		course: text('course').notNull(),
 		unit: text('unit').notNull(),
 		completed: boolean('completed').notNull().default(false),
@@ -355,7 +378,12 @@ export const userProgress = appSchema.table(
 		updatedAt: updatedAt()
 	},
 	(table) => [
-		uniqueIndex('user_progress_user_course_unit_uq').on(table.userId, table.course, table.unit),
+		uniqueIndex('user_progress_personal_uq')
+			.on(table.userId, table.course, table.unit)
+			.where(sql`${table.organizationId} IS NULL`),
+		uniqueIndex('user_progress_classroom_uq')
+			.on(table.organizationId, table.userId, table.course, table.unit)
+			.where(sql`${table.organizationId} IS NOT NULL`),
 		check('user_progress_mastery_range', sql`${table.mastery} >= 0 AND ${table.mastery} <= 100`)
 	]
 );
@@ -369,10 +397,20 @@ export const bookmarks = appSchema.table(
 		userId: text('user_id')
 			.notNull()
 			.references(() => authUsers.id, { onDelete: 'cascade' }),
+		organizationId: text('organization_id').references(() => authOrganizations.id, {
+			onDelete: 'cascade'
+		}),
 		questionId: text('question_id').notNull(),
 		createdAt: createdAt()
 	},
-	(table) => [uniqueIndex('bookmarks_user_question_uq').on(table.userId, table.questionId)]
+	(table) => [
+		uniqueIndex('bookmarks_personal_uq')
+			.on(table.userId, table.questionId)
+			.where(sql`${table.organizationId} IS NULL`),
+		uniqueIndex('bookmarks_classroom_uq')
+			.on(table.organizationId, table.userId, table.questionId)
+			.where(sql`${table.organizationId} IS NOT NULL`)
+	]
 );
 
 export const frqAttempts = appSchema.table(
@@ -382,6 +420,9 @@ export const frqAttempts = appSchema.table(
 		userId: text('user_id')
 			.notNull()
 			.references(() => authUsers.id, { onDelete: 'cascade' }),
+		organizationId: text('organization_id').references(() => authOrganizations.id, {
+			onDelete: 'cascade'
+		}),
 		practiceSessionId: text('practice_session_id').references(() => practiceSessions.id, {
 			onDelete: 'set null'
 		}),
@@ -402,7 +443,13 @@ export const frqAttempts = appSchema.table(
 		updatedAt: updatedAt()
 	},
 	(table) => [
-		uniqueIndex('frq_attempts_user_submission_uq').on(table.userId, table.submissionId),
+		uniqueIndex('frq_attempts_personal_submission_uq')
+			.on(table.userId, table.submissionId)
+			.where(sql`${table.organizationId} IS NULL`),
+		uniqueIndex('frq_attempts_classroom_submission_uq')
+			.on(table.organizationId, table.userId, table.submissionId)
+			.where(sql`${table.organizationId} IS NOT NULL`),
+		index('frq_attempts_org_created_idx').on(table.organizationId, table.createdAt),
 		index('frq_attempts_user_created_idx').on(table.userId, table.createdAt),
 		index('frq_attempts_user_course_unit_idx').on(table.userId, table.course, table.unit)
 	]
@@ -478,8 +525,20 @@ export const planSubscriptions = appSchema.table(
 		periodStart: timestamp('period_start', { withTimezone: true, mode: 'date' }),
 		periodEnd: timestamp('period_end', { withTimezone: true, mode: 'date' }),
 		cancelAtPeriodEnd: boolean('cancel_at_period_end').notNull().default(false),
+		cancelAt: timestamp('cancel_at', { withTimezone: true, mode: 'date' }),
 		pastDueSince: timestamp('past_due_since', { withTimezone: true, mode: 'date' }),
 		endedAt: timestamp('ended_at', { withTimezone: true, mode: 'date' }),
+		billingIssue: text('billing_issue'),
+		billingIssueAt: timestamp('billing_issue_at', { withTimezone: true, mode: 'date' }),
+		lastStripeEventId: text('last_stripe_event_id'),
+		lastStripeEventCreated: timestamp('last_stripe_event_created', {
+			withTimezone: true,
+			mode: 'date'
+		}),
+		lastBillingEventCreated: timestamp('last_billing_event_created', {
+			withTimezone: true,
+			mode: 'date'
+		}),
 		createdAt: createdAt(),
 		updatedAt: updatedAt()
 	},
@@ -530,6 +589,38 @@ export const usageRollups = appSchema.table(
 		updatedAt: updatedAt()
 	},
 	(table) => [primaryKey({ columns: [table.userId, table.month] })]
+);
+
+export const studyPlans = appSchema.table(
+	'study_plans',
+	{
+		id: text('id').primaryKey(),
+		userId: text('user_id')
+			.notNull()
+			.references(() => authUsers.id, { onDelete: 'cascade' }),
+		startsOn: date('starts_on', { mode: 'date' }).notNull(),
+		createdAt: createdAt(),
+		updatedAt: updatedAt()
+	},
+	(table) => [uniqueIndex('study_plans_user_uq').on(table.userId)]
+);
+
+export const studyTasks = appSchema.table(
+	'study_tasks',
+	{
+		id: text('id').primaryKey(),
+		planId: text('plan_id')
+			.notNull()
+			.references(() => studyPlans.id, { onDelete: 'cascade' }),
+		course: text('course').notNull(),
+		unit: text('unit').notNull(),
+		mode: text('mode').notNull(),
+		taskDate: date('task_date', { mode: 'date' }).notNull(),
+		durationMinutes: integer('duration_minutes').notNull(),
+		status: text('status').notNull().default('todo'),
+		practiceHref: text('practice_href')
+	},
+	(table) => [index('study_tasks_plan_date_idx').on(table.planId, table.taskDate)]
 );
 
 export const coachAudits = appSchema.table(
@@ -641,6 +732,9 @@ export const seenQuestions = appSchema.table(
 		userId: text('user_id')
 			.notNull()
 			.references(() => authUsers.id, { onDelete: 'cascade' }),
+		organizationId: text('organization_id').references(() => authOrganizations.id, {
+			onDelete: 'cascade'
+		}),
 		contentHash: text('content_hash').notNull(),
 		questionType: text('question_type').notNull(),
 		course: text('course').notNull(),
@@ -649,7 +743,132 @@ export const seenQuestions = appSchema.table(
 	},
 	(table) => [
 		index('seen_questions_user_seen_idx').on(table.userId, table.seenAt),
+		index('seen_questions_org_seen_idx').on(table.organizationId, table.seenAt),
 		index('seen_questions_user_hash_idx').on(table.userId, table.contentHash)
+	]
+);
+
+export const organizationActivityPreferences = appSchema.table(
+	'organization_activity_preferences',
+	{
+		organizationId: text('organization_id')
+			.notNull()
+			.references(() => authOrganizations.id, { onDelete: 'cascade' }),
+		userId: text('user_id')
+			.notNull()
+			.references(() => authUsers.id, { onDelete: 'cascade' }),
+		enabled: boolean('enabled').notNull().default(false),
+		createdAt: createdAt(),
+		updatedAt: updatedAt()
+	},
+	(table) => [
+		primaryKey({ columns: [table.organizationId, table.userId] }),
+		index('organization_activity_preferences_user_idx').on(table.userId)
+	]
+);
+
+export const practiceActivityEvents = appSchema.table(
+	'practice_activity_events',
+	{
+		id: text('id').primaryKey(),
+		userId: text('user_id')
+			.notNull()
+			.references(() => authUsers.id, { onDelete: 'cascade' }),
+		sourceType: text('source_type').notNull(),
+		sourceId: text('source_id').notNull(),
+		course: text('course').notNull(),
+		unit: text('unit').notNull(),
+		scorePercent: integer('score_percent'),
+		questionsAnswered: integer('questions_answered').notNull(),
+		correctQuestions: integer('correct_questions').notNull(),
+		completedAt: timestamp('completed_at', { withTimezone: true, mode: 'date' }).notNull(),
+		createdAt: createdAt()
+	},
+	(table) => [
+		check(
+			'practice_activity_events_source_type_check',
+			sql`${table.sourceType} IN ('quiz', 'exam', 'frq')`
+		),
+		uniqueIndex('practice_activity_events_source_uq').on(table.sourceType, table.sourceId),
+		index('practice_activity_events_completed_idx').on(table.completedAt)
+	]
+);
+
+export const practiceActivityAudiences = appSchema.table(
+	'practice_activity_audiences',
+	{
+		eventId: text('event_id')
+			.notNull()
+			.references(() => practiceActivityEvents.id, { onDelete: 'cascade' }),
+		organizationId: text('organization_id')
+			.notNull()
+			.references(() => authOrganizations.id, { onDelete: 'cascade' }),
+		createdAt: createdAt()
+	},
+	(table) => [
+		primaryKey({ columns: [table.eventId, table.organizationId] }),
+		index('practice_activity_audiences_org_idx').on(table.organizationId, table.createdAt)
+	]
+);
+
+export const classroomCreationGrants = appSchema.table(
+	'classroom_creation_grants',
+	{
+		userId: text('user_id')
+			.notNull()
+			.references(() => authUsers.id, { onDelete: 'cascade' }),
+		grantedBy: text('granted_by').notNull(),
+		grantedAt: timestamp('granted_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
+		revokedAt: timestamp('revoked_at', { withTimezone: true, mode: 'date' }),
+		createdAt: createdAt(),
+		updatedAt: updatedAt()
+	},
+	(table) => [
+		primaryKey({ columns: [table.userId] }),
+		index('classroom_creation_grants_active_idx')
+			.on(table.userId)
+			.where(sql`${table.revokedAt} IS NULL`)
+	]
+);
+
+export const classroomCourses = appSchema.table(
+	'classroom_courses',
+	{
+		organizationId: text('organization_id')
+			.notNull()
+			.references(() => authOrganizations.id, { onDelete: 'cascade' }),
+		course: text('course').notNull(),
+		position: integer('position').notNull().default(0),
+		createdAt: createdAt()
+	},
+	(table) => [
+		primaryKey({ columns: [table.organizationId, table.course] }),
+		index('classroom_courses_order_idx').on(table.organizationId, table.position)
+	]
+);
+
+export const classroomEnrollmentHistory = appSchema.table(
+	'classroom_enrollment_history',
+	{
+		id: text('id').primaryKey(),
+		organizationId: text('organization_id')
+			.notNull()
+			.references(() => authOrganizations.id, { onDelete: 'cascade' }),
+		userId: text('user_id')
+			.notNull()
+			.references(() => authUsers.id, { onDelete: 'cascade' }),
+		role: text('role').notNull(),
+		joinedAt: timestamp('joined_at', { withTimezone: true, mode: 'date' }).notNull(),
+		leftAt: timestamp('left_at', { withTimezone: true, mode: 'date' }),
+		createdAt: createdAt()
+	},
+	(table) => [
+		check(
+			'classroom_enrollment_history_role_check',
+			sql`${table.role} IN ('owner', 'admin', 'member')`
+		),
+		index('classroom_enrollment_history_org_user_idx').on(table.organizationId, table.userId),
+		index('classroom_enrollment_history_org_left_idx').on(table.organizationId, table.leftAt)
 	]
 );
 
