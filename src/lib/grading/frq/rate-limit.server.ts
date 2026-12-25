@@ -1,9 +1,8 @@
-import { Ratelimit } from '@upstash/ratelimit';
-import { getRedisClient, redisNamespace, withRedisTimeout } from '#lib/redis/server.js';
+import { limitWithSlidingWindow } from '#lib/server/memory-rate-limit.server.js';
 
-const USER_WINDOW = '10 m' as const;
+const USER_WINDOW_MS = 10 * 60 * 1_000;
 const USER_LIMIT = 8;
-const QUESTION_WINDOW = '5 m' as const;
+const QUESTION_WINDOW_MS = 5 * 60 * 1_000;
 const QUESTION_LIMIT = 2;
 
 export type FrqGradeRateLimitDecision = {
@@ -20,47 +19,27 @@ export async function limitFrqGrading(
 	userId: string,
 	questionId: string
 ): Promise<FrqGradeRateLimitDecision> {
-	try {
-		const redis = getRedisClient();
-		if (!redis) return { allowed: false, retryAt: null, degraded: true };
-
-		const userLimiter = new Ratelimit({
-			redis,
-			limiter: Ratelimit.slidingWindow(USER_LIMIT, USER_WINDOW),
-			prefix: `${redisNamespace()}:rate:frq-grade:user`,
-			analytics: false,
-			timeout: 500
-		});
-		const userResult = await withRedisTimeout(userLimiter.limit(`user:${userId}`), 750);
-		if (userResult.reason === 'timeout') {
-			return { allowed: false, retryAt: null, degraded: true };
-		}
-		if (!userResult.success) {
-			return { allowed: false, retryAt: userResult.reset, degraded: false };
-		}
-
-		const questionLimiter = new Ratelimit({
-			redis,
-			limiter: Ratelimit.slidingWindow(QUESTION_LIMIT, QUESTION_WINDOW),
-			prefix: `${redisNamespace()}:rate:frq-grade:question`,
-			analytics: false,
-			timeout: 500
-		});
-		const questionResult = await withRedisTimeout(
-			questionLimiter.limit(`user:${userId}:q:${questionId}`),
-			750
-		);
-		if (questionResult.reason === 'timeout') {
-			return { allowed: false, retryAt: null, degraded: true };
-		}
-		return {
-			allowed: questionResult.success,
-			retryAt: questionResult.success ? null : questionResult.reset,
-			degraded: false
-		};
-	} catch {
-		return { allowed: false, retryAt: null, degraded: true };
+	const userResult = limitWithSlidingWindow({
+		prefix: 'rate:frq-grade:user',
+		identifier: `user:${userId}`,
+		limit: USER_LIMIT,
+		windowMs: USER_WINDOW_MS
+	});
+	if (!userResult.success) {
+		return { allowed: false, retryAt: userResult.reset, degraded: false };
 	}
+
+	const questionResult = limitWithSlidingWindow({
+		prefix: 'rate:frq-grade:question',
+		identifier: `user:${userId}:q:${questionId}`,
+		limit: QUESTION_LIMIT,
+		windowMs: QUESTION_WINDOW_MS
+	});
+	return {
+		allowed: questionResult.success,
+		retryAt: questionResult.success ? null : questionResult.reset,
+		degraded: false
+	};
 }
 
 export function frqGradeRateLimitedResponse(retryAt: number | null): Response {

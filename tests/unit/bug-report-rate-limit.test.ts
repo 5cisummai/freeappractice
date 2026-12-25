@@ -1,40 +1,28 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
-	getRedisClient: vi.fn(),
 	hashRedisIdentifier: vi.fn(),
-	withRedisTimeout: vi.fn(),
-	limit: vi.fn(),
-	slidingWindow: vi.fn()
+	limitWithSlidingWindow: vi.fn()
 }));
 
-vi.mock('@upstash/ratelimit', () => ({
-	Ratelimit: class {
-		static slidingWindow = mocks.slidingWindow;
-		limit = mocks.limit;
-	}
+vi.mock('#lib/server/memory-rate-limit.server.js', () => ({
+	limitWithSlidingWindow: mocks.limitWithSlidingWindow
 }));
 
 vi.mock('#lib/redis/server.js', () => ({
-	getRedisClient: mocks.getRedisClient,
-	hashRedisIdentifier: mocks.hashRedisIdentifier,
-	redisNamespace: () => 'fap:test',
-	withRedisTimeout: mocks.withRedisTimeout
+	hashRedisIdentifier: mocks.hashRedisIdentifier
 }));
 
 import { limitBugReports } from '#lib/bug-report/rate-limit.server.js';
 
-describe('distributed bug-report rate limit', () => {
+describe('bug-report rate limit', () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
-		mocks.getRedisClient.mockReturnValue({});
 		mocks.hashRedisIdentifier.mockReturnValue('hashed-ip');
-		mocks.slidingWindow.mockReturnValue({});
-		mocks.withRedisTimeout.mockImplementation((promise) => promise);
 	});
 
-	it('uses a hashed client identifier in the shared Redis limiter', async () => {
-		mocks.limit.mockResolvedValue({ success: false, reset: 123_000 });
+	it('uses a hashed client identifier in the in-memory limiter', async () => {
+		mocks.limitWithSlidingWindow.mockReturnValue({ success: false, reset: 123_000 });
 
 		await expect(limitBugReports('203.0.113.8')).resolves.toEqual({
 			allowed: false,
@@ -42,11 +30,15 @@ describe('distributed bug-report rate limit', () => {
 			degraded: false
 		});
 		expect(mocks.hashRedisIdentifier).toHaveBeenCalledWith('203.0.113.8');
-		expect(mocks.limit).toHaveBeenCalledWith('hashed-ip');
+		expect(mocks.limitWithSlidingWindow).toHaveBeenCalledWith(
+			expect.objectContaining({ identifier: 'hashed-ip', prefix: 'rate:bug-report' })
+		);
 	});
 
-	it('fails open explicitly when Redis is unavailable', async () => {
-		mocks.getRedisClient.mockReturnValue(null);
+	it('fails open when identifier hashing is unavailable', async () => {
+		mocks.hashRedisIdentifier.mockImplementation(() => {
+			throw new Error('REDIS_IDENTIFIER_SECRET is not set');
+		});
 
 		await expect(limitBugReports('203.0.113.8')).resolves.toEqual({
 			allowed: true,

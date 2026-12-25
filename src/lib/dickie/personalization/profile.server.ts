@@ -1,6 +1,5 @@
 import { randomUUID } from 'node:crypto';
 import { and, asc, eq, isNull } from 'drizzle-orm';
-import type { BatchItem } from 'drizzle-orm/batch';
 import type {
 	TutorProfileUpdate,
 	TutorProfileView,
@@ -201,22 +200,11 @@ export async function updateTutorProfile(
 ): Promise<TutorProfileView> {
 	const profile = await ensureTutorProfile(userId);
 	const db = getNeonDatabase();
-	const writes: BatchItem<'pg'>[] = [];
 
 	if (patch.selectedApClasses !== undefined) {
 		profile.selectedApClasses = [...new Set(patch.selectedApClasses.map((value) => value.trim()))]
 			.filter(Boolean)
 			.slice(0, MAX_SELECTED_CLASSES);
-		writes.push(db.delete(tutorProfileClasses).where(eq(tutorProfileClasses.userId, userId)));
-		if (profile.selectedApClasses.length) {
-			writes.push(
-				db
-					.insert(tutorProfileClasses)
-					.values(
-						profile.selectedApClasses.map((course, position) => ({ userId, course, position }))
-					)
-			);
-		}
 	}
 	if (patch.targetDates !== undefined) {
 		profile.targetDates = patch.targetDates
@@ -226,14 +214,6 @@ export async function updateTutorProfile(
 			}))
 			.filter((target) => target.course && Number.isFinite(target.targetDate.getTime()))
 			.slice(0, MAX_TARGET_DATES);
-		writes.push(db.delete(tutorTargetDates).where(eq(tutorTargetDates.userId, userId)));
-		if (profile.targetDates.length) {
-			writes.push(
-				db
-					.insert(tutorTargetDates)
-					.values(profile.targetDates.map((target) => ({ userId, ...target })))
-			);
-		}
 	}
 	if (patch.studyAvailability !== undefined) {
 		profile.studyAvailability = patch.studyAvailability.trim().slice(0, 500);
@@ -241,15 +221,17 @@ export async function updateTutorProfile(
 	if (patch.teachingStyle !== undefined) profile.teachingStyle = patch.teachingStyle;
 	if (patch.memoryEnabled !== undefined) profile.memoryEnabled = patch.memoryEnabled;
 
-	if (
-		writes.length > 0 ||
+	const shouldWrite =
+		patch.selectedApClasses !== undefined ||
+		patch.targetDates !== undefined ||
 		patch.studyAvailability !== undefined ||
 		patch.teachingStyle !== undefined ||
-		patch.memoryEnabled !== undefined
-	) {
+		patch.memoryEnabled !== undefined;
+
+	if (shouldWrite) {
 		profile.updatedAt = new Date();
-		writes.unshift(
-			db
+		await db.transaction(async (tx) => {
+			await tx
 				.update(tutorProfiles)
 				.set({
 					...(patch.studyAvailability !== undefined && {
@@ -259,11 +241,25 @@ export async function updateTutorProfile(
 					...(patch.memoryEnabled !== undefined && { memoryEnabled: profile.memoryEnabled }),
 					updatedAt: profile.updatedAt
 				})
-				.where(eq(tutorProfiles.userId, userId))
-		);
-	}
-	if (writes.length) {
-		await db.batch(writes as [BatchItem<'pg'>, ...BatchItem<'pg'>[]]);
+				.where(eq(tutorProfiles.userId, userId));
+
+			if (patch.selectedApClasses !== undefined) {
+				await tx.delete(tutorProfileClasses).where(eq(tutorProfileClasses.userId, userId));
+				if (profile.selectedApClasses.length) {
+					await tx.insert(tutorProfileClasses).values(
+						profile.selectedApClasses.map((course, position) => ({ userId, course, position }))
+					);
+				}
+			}
+			if (patch.targetDates !== undefined) {
+				await tx.delete(tutorTargetDates).where(eq(tutorTargetDates.userId, userId));
+				if (profile.targetDates.length) {
+					await tx
+						.insert(tutorTargetDates)
+						.values(profile.targetDates.map((target) => ({ userId, ...target })));
+				}
+			}
+		});
 	}
 	return toTutorProfileView(profile);
 }

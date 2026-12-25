@@ -14,20 +14,20 @@ The goal is straightforward: make AP prep feel faster, more personalized, and mo
 - Public generation stats at `/stats` (backed by `/api/question/generation-stats`).
 - Better Auth for email/password and Google sign-in (including Google One Tap when configured).
 - SvelteKit API routes for questions, signed-in user data, tutoring, and bug reports.
-- Markdown blog posts in `src/content/blog/`; question content is stored in Neon PostgreSQL for practice, bookmarks, and history.
+- Markdown blog posts in `src/content/blog/`; question content is stored in PostgreSQL for practice, bookmarks, and history.
 
 ## Tech stack
 
 - SvelteKit + Svelte 5
 - TypeScript
 - Tailwind CSS
-- Neon PostgreSQL + Drizzle ORM (`@neondatabase/serverless` HTTPS driver)
+- PostgreSQL + Drizzle ORM (`pg` Pool / node-postgres over TCP)
 - [Better Auth](https://www.better-auth.com/) for sessions, email flows, and OAuth
-- [Vercel AI SDK](https://sdk.vercel.ai/) with an OpenAI-compatible API for question generation and tutor responses (OpenAI or [LM Studio](https://lmstudio.ai/) locally)
+- [AI SDK](https://sdk.vercel.ai/) with an OpenAI-compatible gateway for question generation and tutor responses (OpenAI or [LM Studio](https://lmstudio.ai/) locally)
 - Resend for transactional email
-- AWS S3-compatible storage for one-time legacy question imports
-- Plan grants and a provider-agnostic subscription mirror for Super, Mem0 for optional tutor memory, and Upstash Redis for short-lived AI controls
-- Vercel for deployment (`@sveltejs/adapter-vercel`)
+- S3-compatible storage for Coach images (Railway buckets) and optional legacy imports
+- Plan grants and a provider-agnostic subscription mirror for Super, Mem0 for optional tutor memory, and TCP Redis for short-lived AI controls
+- Railway for deployment (`@sveltejs/adapter-node`)
 
 ## Getting started
 
@@ -35,7 +35,7 @@ The goal is straightforward: make AP prep feel faster, more personalized, and mo
 
 - Node.js 20+
 - [Bun](https://bun.sh/)
-- A Neon PostgreSQL project/branch for the environment you are running
+- PostgreSQL (local Compose or Railway Postgres) and optional Redis
 
 ### Setup
 
@@ -57,10 +57,9 @@ The goal is straightforward: make AP prep feel faster, more personalized, and mo
    docker compose up -d
    ```
 
-   The deployed app uses the Neon `DATABASE_URL`. The local PostgreSQL service is
-   available at `postgresql://postgres:password@localhost:5432/freeappractice` for
-   SQL inspection and migration work; the runtime must use a Neon branch URL so
-   `@neondatabase/serverless` can send requests over HTTPS.
+   Point `DATABASE_URL` at the Compose Postgres service:
+   `postgresql://postgres:password@127.0.0.1:5432/freeappractice`. Production uses
+   the Railway Postgres plugin URL (same TCP `postgresql://` shape).
 
 4. Start the dev server:
 
@@ -80,8 +79,9 @@ The goal is straightforward: make AP prep feel faster, more personalized, and mo
    bun run db:apply
    ```
 
-   Point `DATABASE_URL` at the intended Neon branch before running. On push to
-   `main` or `staging`, CI applies migrations before Vercel deploys.
+   Point `DATABASE_URL` at the intended database before running. On push to
+   `main` or `staging`, CI can apply migrations when `DATABASE_URL` /
+   `STAGING_DATABASE_URL` secrets are set.
 
 7. Run the unit test suite:
 
@@ -102,12 +102,12 @@ The goal is straightforward: make AP prep feel faster, more personalized, and mo
 
 ### Useful scripts
 
-| Command                   | Purpose                                    |
-| ------------------------- | ------------------------------------------ |
-| `bun check`               | Type-check with `svelte-check`             |
-| `bun test:unit`           | Run Vitest unit tests                      |
-| `bun run db:apply`        | Apply committed Drizzle migrations to Neon |
-| `bun lint` / `bun format` | Oxlint and Prettier                        |
+| Command                   | Purpose                                         |
+| ------------------------- | ----------------------------------------------- |
+| `bun check`               | Type-check with `svelte-check`                  |
+| `bun test:unit`           | Run Vitest unit tests                           |
+| `bun run db:apply`        | Apply committed Drizzle migrations to Postgres  |
+| `bun lint` / `bun format` | Oxlint and Prettier                             |
 
 ## Environment variables
 
@@ -115,11 +115,12 @@ Copy `.env.example` to `.env`. Required for a working local setup:
 
 | Variable              | Purpose                                                                          |
 | --------------------- | -------------------------------------------------------------------------------- |
-| `DATABASE_URL`        | Neon PostgreSQL connection string used by Drizzle over HTTPS                     |
+| `DATABASE_URL`        | PostgreSQL TCP connection string used by Drizzle (`pg` Pool)                     |
 | `BETTER_AUTH_SECRET`  | Session signing secret (min 32 chars; generate with `openssl rand -base64 32`)   |
 | `BETTER_AUTH_URL`     | App base URL for auth callbacks (e.g. `http://localhost:5173`)                   |
-| `AI_GATEWAY_API_KEY`  | Vercel AI Gateway API key (or use `VERCEL_OIDC_TOKEN` on linked Vercel projects) |
+| `AI_GATEWAY_API_KEY`  | AI Gateway API key (OpenAI-compatible)                                           |
 | `AI_GATEWAY_BASE_URL` | Optional; defaults to `https://ai-gateway.vercel.sh/v1`                          |
+| `REDIS_URL`           | TCP Redis URL for rate limits (`redis://` / `rediss://`)                         |
 
 Model choices are owned by their domains: agent, tutor, question generation,
 grading, and memory. SDK callers use provider/model identifiers directly.
@@ -131,37 +132,38 @@ Commonly needed for full functionality:
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`                                    | Google OAuth                                                                                      |
 | `PUBLIC_GOOGLE_CLIENT_ID`                                                      | Google One Tap on the client                                                                      |
 | `RESEND_API_KEY` / `RESEND_FROM`                                               | Transactional email                                                                               |
+| `COACH_IMAGE_S3_*`                                                             | Private Coach image storage (S3-compatible / Railway buckets)                                     |
 | `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` / `AWS_REGION` / `AWS_S3_BUCKET` | Optional legacy S3 import tooling                                                                 |
 | `AWS_SESSION_TOKEN`                                                            | Optional temporary/assumed-role credentials                                                       |
 | `PUBLIC_BASE_URL`                                                              | Canonical site URL                                                                                |
 | `PUBLIC_DESMOS_API_KEY`                                                        | In-app Desmos calculator (runtime public env; hostname-scoped key from desmos.com/my-api)         |
 | `GITHUB_BUG_REPORT_TOKEN`                                                      | GitHub Issues API for in-app bug reports                                                          |
-| `CRON_SECRET`                                                                  | Secures Vercel cron routes (`Authorization: Bearer …`); required in production for scheduled jobs |
+| `CRON_SECRET`                                                                  | Secures Railway cron routes (`Authorization: Bearer …`); required in production for scheduled jobs |
+| `FLAG_*`                                                                       | Feature flags (`FLAG_FRQ_PRACTICE`, `FLAG_FULL_LENGTH_EXAMS`, `FLAG_STIMULUS_QUESTIONS`)         |
 
 ### Dickie personalization configuration
 
 Dickie and tutor memory are available to signed-in students aged 13 or older.
-Configure `DATABASE_URL`, `AI_GATEWAY_API_KEY` (or OIDC), `KV_REST_API_URL`, `KV_REST_API_TOKEN`, and
-`REDIS_IDENTIFIER_SECRET` in Vercel. Enable the pgvector extension and apply the Drizzle migrations to
-each Neon database before enabling memory.
+Configure `DATABASE_URL`, `AI_GATEWAY_API_KEY`, `REDIS_URL`, and
+`REDIS_IDENTIFIER_SECRET`. Enable the pgvector extension and apply the Drizzle migrations to
+each database before enabling memory.
 
-Tutor memory uses the Mem0 OSS SDK with AI Gateway extraction/embeddings and Neon pgvector storage. The app
+Tutor memory uses the Mem0 OSS SDK with AI Gateway extraction/embeddings and pgvector storage. The app
 keeps Development, Preview, and Production memories isolated with deployment-scoped table names and metadata.
 
-Upstash Redis supports disposable rate limits. Question-selection and grading logic do not
-use Redis. For local Redis testing, run an
-Upstash-compatible Serverless Redis HTTP proxy in front of a local Redis server and point the same
-`KV_REST_API_URL` and `KV_REST_API_TOKEN` variables at that proxy.
+Redis (TCP via `REDIS_URL`) supports disposable rate limits. Question-selection and grading logic do not
+use Redis. For local Redis testing, point `REDIS_URL` at a local Redis server
+(for example `redis://127.0.0.1:6379`).
 
 Pool fill targets, leases, and daily LLM budget are coded in `src/lib/question-bank/pool-constants.ts` (not env). See `docs/question-pool-runbook.md`.
 
-Dickie is offline. Existing conversations, audit records, and image metadata remain in Neon.
-Keep private Blob storage connected for account deletion and orphaned attachment cleanup.
+Dickie is offline. Existing conversations, audit records, and image metadata remain in Postgres.
+Configure `COACH_IMAGE_S3_*` for account deletion and orphaned attachment cleanup.
 
 ### AI Gateway
 
-Model traffic goes through [Vercel AI Gateway](https://vercel.com/docs/ai-gateway). Set
-`AI_GATEWAY_API_KEY` locally (or pull OIDC via `vercel env pull`). Model slugs live alongside each domain’s implementation as `provider/model` strings (for example `openai/gpt-6-luna`).
+Model traffic goes through an OpenAI-compatible AI Gateway. Set
+`AI_GATEWAY_API_KEY` (and optionally `AI_GATEWAY_BASE_URL`). Model slugs live alongside each domain’s implementation as `provider/model` strings (for example `openai/gpt-6-luna`).
 
 ## API overview
 
@@ -199,7 +201,7 @@ These routes require an active Better Auth session:
 | `POST` | `/api/bug-report`                        | Submit bug reports as GitHub Issues (rate-limited per IP) |
 | `GET`  | `/health`                                | Health check                                              |
 
-Optional Vercel Analytics and Speed Insights load only after a user opts in inside the app.
+Optional PostHog product analytics load only after a user opts in inside the app.
 
 ## Bug reports
 
@@ -211,14 +213,15 @@ The in-app bug report form creates GitHub Issues in this repository via the GitH
 
 ## Deployment
 
-Deploy to [Vercel](https://vercel.com/) as a SvelteKit app:
+Deploy to [Railway](https://railway.app/) with `@sveltejs/adapter-node`.
 
-1. Connect the repository to Vercel.
-2. Set production environment variables (at minimum `DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, and `AI_GATEWAY_API_KEY` or rely on Vercel OIDC). Runtime only — the Vercel build does not need database access.
-3. Add `DATABASE_URL` (and `STAGING_DATABASE_URL` if you use the `staging` branch) as GitHub Actions secrets. Pushes to `main` / `staging` run `bun run db:apply` and then idempotent data backfills (including AP Art History works) in CI. Vercel still builds independently; a failed migrate job is visible in GitHub Actions and must be fixed before production schema is current.
-4. Vercel runs `bun run build` (`vite build`) via the default SvelteKit integration.
+1. Create a Railway project with a web service, Postgres, and Redis. Attach a private bucket for Coach images.
+2. Set production environment variables (at minimum `DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `AI_GATEWAY_API_KEY`, `REDIS_URL`, and `CRON_SECRET`). Use a standard TCP `postgresql://` URL.
+3. Optionally keep GitHub Actions `DATABASE_URL` / `STAGING_DATABASE_URL` secrets so pushes to `main` / `staging` run `bun run db:apply` and idempotent backfills. Railway can also run migrations in a release step; pick one authoritative path per environment.
+4. Build with `bun run build` and start with `node build` (see `railway.toml`).
+5. Add Railway cron services that invoke `/api/cron/*` with `CRON_SECRET`.
 
-`BETTER_AUTH_URL` and `PUBLIC_BASE_URL` must match your production domain. If you change hosting, update the SvelteKit adapter and these notes together.
+`BETTER_AUTH_URL` and `PUBLIC_BASE_URL` must match your production domain. Railway may also inject `RAILWAY_PUBLIC_DOMAIN` for trusted origins.
 
 ## Branding & usage
 

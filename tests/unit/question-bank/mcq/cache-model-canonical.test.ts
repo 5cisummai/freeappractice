@@ -3,7 +3,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({
 	database: {
 		insert: vi.fn(),
-		batch: vi.fn()
+		transaction: vi.fn()
+	},
+	tx: {
+		insert: vi.fn()
 	}
 }));
 
@@ -45,54 +48,52 @@ function makeInsertBuilder(table: unknown) {
 	};
 	builder.values.mockReturnValue(builder);
 	builder.onConflictDoUpdate.mockReturnValue(builder);
-	builder.returning.mockReturnValue({ kind: 'returning', source: builder });
+	builder.returning.mockResolvedValue([
+		{
+			questionId: sampleQuestion.questionId,
+			data: {
+				course: sampleQuestion.course,
+				unit: sampleQuestion.unit,
+				topicsCovered: 'Cell signaling',
+				question: sampleQuestion.question,
+				diagramSpec: null,
+				hasDiagram: false,
+				optionA: sampleQuestion.optionA,
+				optionB: sampleQuestion.optionB,
+				optionC: sampleQuestion.optionC,
+				optionD: sampleQuestion.optionD,
+				correctAnswer: sampleQuestion.correctAnswer,
+				explanation: sampleQuestion.explanation
+			},
+			contentHash: sampleQuestion.contentHash,
+			randomKey: sampleQuestion.randomKey,
+			active: sampleQuestion.active,
+			createdAt: new Date('2026-01-01T00:00:00.000Z'),
+			updatedAt: new Date('2026-01-01T00:00:00.000Z')
+		}
+	]);
 	return builder;
 }
 
 describe('canonical MCQ persistence', () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
-		mocks.database.insert.mockImplementation((table: unknown) => makeInsertBuilder(table));
-		mocks.database.batch.mockResolvedValue([
-			[],
-			[
-				{
-					questionId: sampleQuestion.questionId,
-					data: {
-						course: sampleQuestion.course,
-						unit: sampleQuestion.unit,
-						topicsCovered: 'Cell signaling',
-						question: sampleQuestion.question,
-						diagramSpec: null,
-						hasDiagram: false,
-						optionA: sampleQuestion.optionA,
-						optionB: sampleQuestion.optionB,
-						optionC: sampleQuestion.optionC,
-						optionD: sampleQuestion.optionD,
-						correctAnswer: sampleQuestion.correctAnswer,
-						explanation: sampleQuestion.explanation
-					},
-					contentHash: sampleQuestion.contentHash,
-					randomKey: sampleQuestion.randomKey,
-					active: sampleQuestion.active,
-					createdAt: new Date('2026-01-01T00:00:00.000Z'),
-					updatedAt: new Date('2026-01-01T00:00:00.000Z')
-				}
-			],
-			[]
-		]);
+		mocks.tx.insert.mockImplementation((table: unknown) => makeInsertBuilder(table));
+		mocks.database.transaction.mockImplementation(async (fn: (tx: unknown) => Promise<unknown>) =>
+			fn(mocks.tx)
+		);
 	});
 
-	it('writes registry, MCQ, and non-empty recent topic in one batch', async () => {
+	it('writes registry, MCQ, and non-empty recent topic in one transaction', async () => {
 		const result = await createCanonicalMcqQuestion(sampleQuestion);
 
-		expect(mocks.database.batch).toHaveBeenCalledOnce();
-		const [queries] = mocks.database.batch.mock.calls[0] as [unknown[]];
-		expect(queries).toHaveLength(3);
+		expect(mocks.database.transaction).toHaveBeenCalledOnce();
+		expect(mocks.tx.insert).toHaveBeenCalledTimes(3);
 
-		const registry = queries[0] as ReturnType<typeof makeInsertBuilder>;
-		const mcqReturning = queries[1] as { source: ReturnType<typeof makeInsertBuilder> };
-		const recentTopic = queries[2] as ReturnType<typeof makeInsertBuilder>;
+		const registry = mocks.tx.insert.mock.results[0]?.value as ReturnType<typeof makeInsertBuilder>;
+		const mcq = mocks.tx.insert.mock.results[1]?.value as ReturnType<typeof makeInsertBuilder>;
+		const recentTopic = mocks.tx.insert.mock.results[2]
+			?.value as ReturnType<typeof makeInsertBuilder>;
 
 		expect(registry.table).toEqual({
 			name: 'questionRegistry',
@@ -101,7 +102,7 @@ describe('canonical MCQ persistence', () => {
 		expect(registry.values).toHaveBeenCalledWith(
 			expect.objectContaining({ questionId: 'mcq-1', kind: 'mcq', contentLength: 20 })
 		);
-		expect(mcqReturning.source.values).toHaveBeenCalledWith(
+		expect(mcq.values).toHaveBeenCalledWith(
 			expect.objectContaining({
 				questionId: 'mcq-1',
 				data: expect.objectContaining({
@@ -123,19 +124,17 @@ describe('canonical MCQ persistence', () => {
 		expect(result).toMatchObject({ questionId: 'mcq-1' });
 	});
 
-	it('keeps blank recent topics out of the batch', async () => {
+	it('keeps blank recent topics out of the transaction', async () => {
 		await createCanonicalMcqQuestion({ ...sampleQuestion, topicsCovered: '   ' });
 
-		const [queries] = mocks.database.batch.mock.calls[0] as [unknown[]];
-		expect(queries).toHaveLength(2);
-		expect(mocks.database.insert).toHaveBeenCalledTimes(2);
+		expect(mocks.tx.insert).toHaveBeenCalledTimes(2);
 	});
 
-	it('propagates a duplicate failure from the atomic batch', async () => {
+	it('propagates a duplicate failure from the atomic transaction', async () => {
 		const duplicate = { code: '23505' };
-		mocks.database.batch.mockRejectedValueOnce(duplicate);
+		mocks.database.transaction.mockRejectedValueOnce(duplicate);
 
 		await expect(createCanonicalMcqQuestion(sampleQuestion)).rejects.toBe(duplicate);
-		expect(mocks.database.batch).toHaveBeenCalledOnce();
+		expect(mocks.database.transaction).toHaveBeenCalledOnce();
 	});
 });

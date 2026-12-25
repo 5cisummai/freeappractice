@@ -1,10 +1,10 @@
 import type { TutorProfileView } from '#lib/dickie/personalization/types.js';
 export const MEM0_EMBEDDING_MODEL = 'openai/text-embedding-3-small';
 export const MEM0_LLM_MODEL = 'openai/gpt-6-luna';
-import { neon } from '@neondatabase/serverless';
 import { Memory as Mem0Memory } from 'mem0ai/oss';
 import { createHmac } from 'node:crypto';
 import {
+	APP_ENV,
 	VERCEL_ENV,
 	DATABASE_URL,
 	AI_GATEWAY_BASE_URL as AI_GATEWAY_BASE_URL_OVERRIDE
@@ -16,7 +16,7 @@ import {
 	requireGatewayCredential
 } from '#lib/server/gateway-credentials.server.js';
 import { getMem0UserId, getTutorProfileView } from '#lib/dickie/personalization/profile.server.js';
-import { installNeonHttpPGVector } from '#lib/dickie/memory/neon-http-pgvector.server.js';
+import { getPgPool } from '#lib/server/neon/db.js';
 
 let memoryClient: Mem0Memory | null | undefined;
 let clientCredential: string | undefined;
@@ -36,14 +36,11 @@ export type TutorMemory = {
 };
 
 function getTutorMemoryEnvironment(): 'development' | 'preview' | 'production' {
-	return VERCEL_ENV === 'production'
-		? 'production'
-		: VERCEL_ENV === 'preview'
-			? 'preview'
-			: 'development';
+	const env = APP_ENV || VERCEL_ENV;
+	return env === 'production' ? 'production' : env === 'preview' ? 'preview' : 'development';
 }
 
-/** Keep local, preview, and production memories isolated in Neon. */
+/** Keep local, preview, and production memories isolated. */
 function getTutorMemoryScope(): string {
 	return `tutor:${getTutorMemoryEnvironment()}`;
 }
@@ -96,7 +93,6 @@ function getMemoryClient(): Mem0Memory | null {
 	const apiKey = isTutorMemoryConfigured() ? requireGatewayCredential() : undefined;
 	if (memoryClient !== undefined && apiKey === clientCredential) return memoryClient;
 	const databaseUrl = DATABASE_URL?.trim();
-	if (apiKey) installNeonHttpPGVector();
 
 	const gatewayBaseUrl = AI_GATEWAY_BASE_URL_OVERRIDE?.trim() || AI_GATEWAY_BASE_URL;
 	memoryClient = apiKey
@@ -115,7 +111,6 @@ function getMemoryClient(): Mem0Memory | null {
 				vectorStore: {
 					provider: 'pgvector',
 					config: {
-						transport: 'neon-http',
 						collectionName: getTutorMemoryTable(),
 						dimension: TUTOR_MEMORY_DIMENSION,
 						embeddingModelDims: TUTOR_MEMORY_DIMENSION,
@@ -134,11 +129,6 @@ function getMemoryClient(): Mem0Memory | null {
 		: null;
 	clientCredential = apiKey;
 	return memoryClient;
-}
-
-function getMemorySql() {
-	const databaseUrl = DATABASE_URL?.trim();
-	return databaseUrl ? neon(databaseUrl) : null;
 }
 
 export function isTutorMemoryConfigured(): boolean {
@@ -219,15 +209,14 @@ export async function addTutorMemoryExchange(
 
 export async function listTutorMemories(userId: string): Promise<TutorMemory[]> {
 	const mem0UserId = await getMem0UserId(userId);
-	const sql = getMemorySql();
-	if (!sql) return [];
+	if (!DATABASE_URL?.trim()) return [];
 
-	const rows = (await sql.query(
+	const result = await getPgPool().query<{ id: string; payload: Record<string, unknown> }>(
 		`SELECT id, payload FROM ${getTutorMemoryTable()} WHERE payload->>'user_id' = $1 ORDER BY payload->>'createdAt' DESC`,
 		[mem0UserId]
-	)) as Array<{ id: string; payload: Record<string, unknown> }>;
+	);
 
-	return rows
+	return result.rows
 		.map((row) => toTutorMemory({ id: row.id, metadata: row.payload }))
 		.filter((memory): memory is TutorMemory => memory !== null);
 }
@@ -237,22 +226,30 @@ export async function deleteTutorMemory(userId: string, memoryId: string): Promi
 	if (!memories.some((memory) => memory.id === memoryId)) {
 		throw new Error('Tutor memory was not found');
 	}
-	const sql = getMemorySql();
-	if (!sql) throw new Error('Tutor memory is not configured');
-	await sql.query(
+	if (!DATABASE_URL?.trim()) throw new Error('Tutor memory is not configured');
+	await getPgPool().query(
 		`DELETE FROM ${getTutorMemoryTable()} WHERE id = $1 AND payload->>'user_id' = $2`,
 		[memoryId, await getMem0UserId(userId)]
 	);
 }
 
 export async function deleteAllTutorMemoriesById(mem0UserId: string): Promise<void> {
-	const sql = getMemorySql();
-	if (!sql) throw new Error('Tutor memory is not configured');
+	if (!DATABASE_URL?.trim()) throw new Error('Tutor memory is not configured');
 	const table = getTutorMemoryTable();
-	await sql.transaction([
-		sql.query(`DELETE FROM ${table}_entities WHERE payload->>'user_id' = $1`, [mem0UserId]),
-		sql.query(`DELETE FROM ${table} WHERE payload->>'user_id' = $1`, [mem0UserId])
-	]);
+	const client = await getPgPool().connect();
+	try {
+		await client.query('BEGIN');
+		await client.query(`DELETE FROM ${table}_entities WHERE payload->>'user_id' = $1`, [
+			mem0UserId
+		]);
+		await client.query(`DELETE FROM ${table} WHERE payload->>'user_id' = $1`, [mem0UserId]);
+		await client.query('COMMIT');
+	} catch (error) {
+		await client.query('ROLLBACK');
+		throw error;
+	} finally {
+		client.release();
+	}
 }
 
 export async function deleteAllTutorMemories(userId: string): Promise<void> {

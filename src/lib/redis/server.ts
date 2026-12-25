@@ -1,64 +1,32 @@
 import { createHmac } from 'node:crypto';
-import { Redis } from '@upstash/redis';
-import { dev } from '$app/env';
+import Redis from 'ioredis';
 
-import {
-	KV_REST_API_URL,
-	KV_REST_API_TOKEN,
-	VERCEL_ENV,
-	REDIS_IDENTIFIER_SECRET
-} from '$app/env/private';
+import { REDIS_URL, APP_ENV, VERCEL_ENV, REDIS_IDENTIFIER_SECRET } from '$app/env/private';
 
 let redisClient: Redis | null | undefined;
 
 export function getRedisClient(): Redis | null {
 	if (redisClient !== undefined) return redisClient;
 
-	const url = KV_REST_API_URL?.trim();
-	const token = KV_REST_API_TOKEN?.trim();
-
-	redisClient =
-		url && token
-			? new Redis({
-					url,
-					token,
-					// Abort the transport as well as bounding callers with withRedisTimeout.
-					// A fresh signal is required for each request on this shared client.
-					signal: () => AbortSignal.timeout(750),
-					retry: false
-				})
-			: null;
-	// The local HTTP proxy uses standard Redis, which does not support Upstash's
-	// script flag. Keep the same Lua rate limiter and remove only that flag locally.
-	if (
-		dev &&
-		redisClient &&
-		url &&
-		['localhost', '127.0.0.1', '::1', '[::1]'].includes(new URL(url).hostname)
-	) {
-		redisClient = new Proxy(redisClient, {
-			get(target, property, receiver) {
-				if (property === 'eval') {
-					return (script: string, keys: string[], args: unknown[]) =>
-						target.eval(script.replace(/^#!lua flags=allow-key-locking\r?\n/, ''), keys, args);
-				}
-				return Reflect.get(target, property, receiver);
-			}
-		});
-	}
+	const url = REDIS_URL?.trim();
+	redisClient = url
+		? new Redis(url, {
+				maxRetriesPerRequest: 1,
+				enableReadyCheck: false,
+				lazyConnect: true,
+				connectTimeout: 750,
+				commandTimeout: 750
+			})
+		: null;
 	return redisClient;
 }
 
 export function redisNamespace(): string {
-	const vercelEnvironment = VERCEL_ENV;
+	const environment = APP_ENV || VERCEL_ENV;
 
-	const environment =
-		vercelEnvironment === 'production'
-			? 'prod'
-			: vercelEnvironment === 'preview'
-				? 'preview'
-				: 'dev';
-	return `fap:${environment}`;
+	const env =
+		environment === 'production' ? 'prod' : environment === 'preview' ? 'preview' : 'dev';
+	return `fap:${env}`;
 }
 
 export function hashRedisIdentifier(value: string): string {

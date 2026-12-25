@@ -4,9 +4,9 @@
 
 Free AP Practice is an AP exam preparation platform with MCQs, FRQs, progress tracking, Coach, tutoring, study plans, and Super features.
 
-- **Stack:** TypeScript, Bun, SvelteKit, Tailwind CSS, Neon PostgreSQL, Drizzle
-- **Deployment:** Vercel serverless
-- **Tooling:** Oxlint, Prettier, Svelte MCP, Vercel Flags
+- **Stack:** TypeScript, Bun, SvelteKit, Tailwind CSS, PostgreSQL, Drizzle (`pg` Pool)
+- **Deployment:** Railway (`@sveltejs/adapter-node`)
+- **Tooling:** Oxlint, Prettier, Svelte MCP, env feature flags (`FLAG_*`)
 
 ### Repository Map
 
@@ -19,7 +19,7 @@ Free AP Practice is an AP exam preparation platform with MCQs, FRQs, progress tr
 - `src/lib/server/neon` — Database schema and client
 - `scripts` — Operations and maintenance
 
-Neon is the only application database. Domain functions access Drizzle directly. Do not introduce unnecessary architectural layers.
+PostgreSQL is the only application database. Domain functions access Drizzle directly. Do not introduce unnecessary architectural layers.
 
 ## Engineering Philosophy
 
@@ -58,8 +58,8 @@ Use the configured models when available. Otherwise, choose the closest suitable
 - **Testing:** Do not install Playwright, Cypress, or similar browser testing frameworks. Use Cursor/Codex native browser tools for UI verification.
 - **Styling:** Tailwind utilities only. No `<style>` blocks in Svelte components. Shared styles, prose variants, and global keyframes belong in `src/routes/layout.css`. Inline styles are reserved for dynamic runtime values.
 - **Interactive rows and cards:** Use the shared `Item` from `#lib/components/ui/item/index.js` for clickable rows and navigation cards. Use `default` for borderless rows, `outline` for bordered cards, and `muted` for subtle filled links. Pass `href` for navigation or `onclick` for in-place interactions. Keep hover and keyboard focus feedback without press scaling. Keep secondary controls outside the item. Use `Button` for standalone actions and `Card` for content containers.
-- **Flags:** Use existing Vercel Flags, not environment variables as feature-flag substitutes.
-- **Serverless:** Do not assume persistent processes, shared memory, or durable local storage across requests.
+- **Flags:** Use `FLAG_*` env vars in `src/lib/flags.ts`, not ad-hoc feature-flag mechanisms.
+- **Process model:** Railway runs a long-lived Node process; still do not rely on durable local disk or shared memory across deploys/restarts. Persist coordination in Postgres or Redis.
 - **Security:** Validate untrusted input, enforce authorization, and never expose secrets or server-only data.
 - **Sync Scan:** Run only after substantial or difficult changes.
 
@@ -108,7 +108,7 @@ Skip unnecessary documentation lookups for straightforward changes following exi
 
 ## Browser and External Services
 
-For account-bound browser tasks (Neon, Vercel, integrations), use `.agents/skills/aside-browser/SKILL.md` when available. This connects to the browser I use on this computer.
+For account-bound browser tasks (Railway, integrations), use `.agents/skills/aside-browser/SKILL.md` when available. This connects to the browser I use on this computer.
 
 Prefer CLI/API tools for routine operations. Verify external changes.
 

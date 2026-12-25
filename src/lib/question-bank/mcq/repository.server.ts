@@ -285,7 +285,7 @@ function fromRow(row: typeof mcqQuestions.$inferSelect): IQuestion {
 	return { ...parseMcqQuestionPayload(data), ...metadata };
 }
 
-/** Insert a generated MCQ and its serving metadata in one Neon batch. */
+/** Insert a generated MCQ and its serving metadata in one transaction. */
 export async function createCanonicalMcqQuestion(input: CanonicalMcqInput): Promise<IQuestion> {
 	const questionId = input.questionId.trim();
 	if (!questionId) throw new Error('MCQ question requires questionId');
@@ -316,51 +316,49 @@ export async function createCanonicalMcqQuestion(input: CanonicalMcqInput): Prom
 		stimulusQuestionCount: input.stimulusQuestionCount ?? null
 	};
 	const db = getNeonDatabase();
-	const registryInsert = db
-		.insert(questionRegistry)
-		.values({
-			questionId,
-			kind: 'mcq',
-			course: input.course,
-			unit,
-			contentHash: input.contentHash,
-			contentLength: input.question.length
-		})
-		.onConflictDoUpdate({
-			target: questionRegistry.questionId,
-			set: {
+	const row = await db.transaction(async (tx) => {
+		await tx
+			.insert(questionRegistry)
+			.values({
+				questionId,
 				kind: 'mcq',
 				course: input.course,
 				unit,
 				contentHash: input.contentHash,
 				contentLength: input.question.length
-			}
-		});
-	const mcqInsert = db
-		.insert(mcqQuestions)
-		.values({
-			questionId,
-			data,
-			contentHash: input.contentHash,
-			randomKey: input.randomKey ?? newPoolRandomKey(),
-			active: input.active ?? true
-		})
-		.returning();
-	const recentTopicInsert = topicsCovered
-		? db.insert(questionRecentTopics).values({
+			})
+			.onConflictDoUpdate({
+				target: questionRegistry.questionId,
+				set: {
+					kind: 'mcq',
+					course: input.course,
+					unit,
+					contentHash: input.contentHash,
+					contentLength: input.question.length
+				}
+			});
+		const [inserted] = await tx
+			.insert(mcqQuestions)
+			.values({
+				questionId,
+				data,
+				contentHash: input.contentHash,
+				randomKey: input.randomKey ?? newPoolRandomKey(),
+				active: input.active ?? true
+			})
+			.returning();
+		if (topicsCovered) {
+			await tx.insert(questionRecentTopics).values({
 				id: randomUUID(),
 				kind: 'mcq',
 				course: input.course,
 				unit,
 				topicsCovered,
 				questionId
-			})
-		: null;
-
-	const results = recentTopicInsert
-		? await db.batch([registryInsert, mcqInsert, recentTopicInsert])
-		: await db.batch([registryInsert, mcqInsert]);
-	const row = (results[1] as Array<typeof mcqQuestions.$inferSelect>)[0];
+			});
+		}
+		return inserted;
+	});
 	if (!row) throw new Error('PostgreSQL MCQ insert returned no row');
 	return fromRow(row);
 }
@@ -385,7 +383,7 @@ export async function findCachedQuestionByPool(input: {
 	return rows[0] ? poolQuestionFromRow(rows[0]) : null;
 }
 
-/** Select a batch around one random pivot in a single Neon HTTP batch. */
+/** Select a batch around one random pivot with parallel read-only queries. */
 export async function findCachedQuestionsByPool(input: {
 	course: string;
 	unit: string;
@@ -417,7 +415,10 @@ export async function findCachedQuestionsByPool(input: {
 			.orderBy(mcqQuestions.randomKey)
 			.limit(input.limit);
 
-	const [afterRows, beforeRows] = await db.batch([createQuery('after'), createQuery('before')]);
+	const [afterRows, beforeRows] = await Promise.all([
+		createQuery('after'),
+		createQuery('before')
+	]);
 	return [...afterRows, ...beforeRows]
 		.slice(0, input.limit)
 		.map((row) => poolQuestionFromRow(row as McqPoolQuestionRow));

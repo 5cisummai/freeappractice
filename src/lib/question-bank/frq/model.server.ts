@@ -1,7 +1,6 @@
 import { findSubtopic } from '#lib/catalog/subtopics.js';
 import { randomUUID } from 'node:crypto';
 import { and, eq, gte, inArray, lt, ne, notInArray, sql } from 'drizzle-orm';
-import type { BatchItem } from 'drizzle-orm/batch';
 import { frqStoredPoolFilter } from '#lib/question-bank/frq/practice.js';
 import { FrqQuestionSchema, type FrqQuestion } from '#lib/question-bank/frq/types.js';
 import { getNeonDatabase } from '#lib/server/neon/db.js';
@@ -166,69 +165,65 @@ export async function createFrqQuestion(
 		unit: input.unit
 	});
 
-	const registryInsert = db
-		.insert(questionRegistry)
-		.values({
-			questionId,
-			kind: 'frq',
-			course: input.course,
-			unit: input.unit,
-			contentHash: input.contentHash,
-			questionCreatedAt: createdAt,
-			contentLength: String(input.prompt ?? '').length,
-			createdAt,
-			updatedAt
-		})
-		.onConflictDoUpdate({
-			target: questionRegistry.questionId,
-			set: {
+	// Keep the registry, question, and recent-topic writes atomic.
+	await db.transaction(async (tx) => {
+		await tx
+			.insert(questionRegistry)
+			.values({
+				questionId,
 				kind: 'frq',
 				course: input.course,
 				unit: input.unit,
 				contentHash: input.contentHash,
+				questionCreatedAt: createdAt,
+				contentLength: String(input.prompt ?? '').length,
+				createdAt,
 				updatedAt
-			}
-		});
-	const questionInsert = db
-		.insert(frqQuestions)
-		.values({
-			questionId,
-			data,
-			contentHash: input.contentHash,
-			randomKey: input.randomKey ?? newFrqPoolRandomKey(),
-			active: input.active ?? true,
-			createdAt,
-			updatedAt
-		})
-		.onConflictDoUpdate({
-			target: frqQuestions.questionId,
-			set: {
+			})
+			.onConflictDoUpdate({
+				target: questionRegistry.questionId,
+				set: {
+					kind: 'frq',
+					course: input.course,
+					unit: input.unit,
+					contentHash: input.contentHash,
+					updatedAt
+				}
+			});
+		await tx
+			.insert(frqQuestions)
+			.values({
+				questionId,
 				data,
 				contentHash: input.contentHash,
 				randomKey: input.randomKey ?? newFrqPoolRandomKey(),
 				active: input.active ?? true,
+				createdAt,
 				updatedAt
-			}
-		});
+			})
+			.onConflictDoUpdate({
+				target: frqQuestions.questionId,
+				set: {
+					data,
+					contentHash: input.contentHash,
+					randomKey: input.randomKey ?? newFrqPoolRandomKey(),
+					active: input.active ?? true,
+					updatedAt
+				}
+			});
 
-	// Keep the registry, question, and recent-topic writes atomic in Neon.
-	const writes: [BatchItem<'pg'>, ...BatchItem<'pg'>[]] = [registryInsert, questionInsert];
-
-	const topicsCovered = input.topicsCovered.trim();
-	if (topicsCovered) {
-		writes.push(
-			db.insert(questionRecentTopics).values({
+		const topicsCovered = input.topicsCovered.trim();
+		if (topicsCovered) {
+			await tx.insert(questionRecentTopics).values({
 				id: randomUUID(),
 				kind: 'frq',
 				course: input.course,
 				unit: input.unit,
 				topicsCovered,
 				questionId
-			})
-		);
-	}
-
-	await db.batch(writes);
+			});
+		}
+	});
 
 	const rows = await db
 		.select()

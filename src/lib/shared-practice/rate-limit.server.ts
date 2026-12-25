@@ -1,12 +1,7 @@
-import { Ratelimit } from '@upstash/ratelimit';
-import {
-	getRedisClient,
-	hashRedisIdentifier,
-	redisNamespace,
-	withRedisTimeout
-} from '#lib/redis/server.js';
+import { hashRedisIdentifier } from '#lib/redis/server.js';
+import { limitWithSlidingWindow } from '#lib/server/memory-rate-limit.server.js';
 
-const WINDOW = '10 m' as const;
+const WINDOW_MS = 10 * 60 * 1_000;
 const ANONYMOUS_LIMIT = 12;
 const SIGNED_IN_LIMIT = 30;
 
@@ -29,19 +24,13 @@ export async function limitSharedPracticeSetCreation(
 	userId?: string
 ): Promise<SharedPracticeRateLimitDecision> {
 	try {
-		const redis = getRedisClient();
-		if (!redis) return { allowed: true, retryAt: null, degraded: true };
-
-		const limiter = new Ratelimit({
-			redis,
-			limiter: Ratelimit.slidingWindow(userId ? SIGNED_IN_LIMIT : ANONYMOUS_LIMIT, WINDOW),
-			prefix: `${redisNamespace()}:rate:shared-practice-set`,
-			analytics: false,
-			timeout: 500
-		});
 		const identifier = userId ? `user:${userId}` : `ip:${hashRedisIdentifier(clientIp(request))}`;
-		const result = await withRedisTimeout(limiter.limit(identifier), 750);
-		if (result.reason === 'timeout') return { allowed: true, retryAt: null, degraded: true };
+		const result = limitWithSlidingWindow({
+			prefix: 'rate:shared-practice-set',
+			identifier,
+			limit: userId ? SIGNED_IN_LIMIT : ANONYMOUS_LIMIT,
+			windowMs: WINDOW_MS
+		});
 		return {
 			allowed: result.success,
 			retryAt: result.success ? null : result.reset,

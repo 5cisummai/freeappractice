@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { drizzleAdapter } from '@better-auth/drizzle-adapter';
-import { drizzle } from 'drizzle-orm/neon-http';
+import { drizzle } from 'drizzle-orm/node-postgres';
 import { betterAuthSchema } from '#lib/server/neon/schema.js';
 
 const authAdapterOptions = {
@@ -19,7 +19,7 @@ async function compileAdapterJoin(
 	const adapter = drizzleAdapter(db, {
 		provider: 'pg',
 		schema: betterAuthSchema,
-		transaction: false
+		transaction: true
 	})(authAdapterOptions);
 	const queryModel =
 		baseModel === 'user'

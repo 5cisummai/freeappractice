@@ -1,25 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
-	getRedisClient: vi.fn(),
 	hashRedisIdentifier: vi.fn(),
-	withRedisTimeout: vi.fn(),
-	limit: vi.fn(),
-	slidingWindow: vi.fn()
+	limitWithSlidingWindow: vi.fn()
 }));
 
-vi.mock('@upstash/ratelimit', () => ({
-	Ratelimit: class {
-		static slidingWindow = mocks.slidingWindow;
-		limit = mocks.limit;
-	}
+vi.mock('#lib/server/memory-rate-limit.server.js', () => ({
+	limitWithSlidingWindow: mocks.limitWithSlidingWindow
 }));
 
 vi.mock('#lib/redis/server.js', () => ({
-	getRedisClient: mocks.getRedisClient,
-	hashRedisIdentifier: mocks.hashRedisIdentifier,
-	redisNamespace: () => 'fap:test',
-	withRedisTimeout: mocks.withRedisTimeout
+	hashRedisIdentifier: mocks.hashRedisIdentifier
 }));
 
 import { limitGenericTutor } from '#lib/tutor/rate-limit.server.js';
@@ -27,38 +18,43 @@ import { limitGenericTutor } from '#lib/tutor/rate-limit.server.js';
 describe('limitGenericTutor', () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
-		mocks.getRedisClient.mockReturnValue({});
 		mocks.hashRedisIdentifier.mockReturnValue('hashed-ip');
-		mocks.slidingWindow.mockReturnValue({});
-		mocks.withRedisTimeout.mockImplementation((promise) => promise);
-		mocks.limit.mockResolvedValue({ success: true, reset: 0 });
+		mocks.limitWithSlidingWindow.mockReturnValue({ success: true, reset: 0 });
 	});
 
-	it('fails closed for anonymous callers and open for signed-in when Redis is down', async () => {
-		mocks.getRedisClient.mockReturnValue(null);
+	it('fails closed for anonymous callers when IP hashing is unavailable', () => {
+		mocks.hashRedisIdentifier.mockImplementation(() => {
+			throw new Error('REDIS_IDENTIFIER_SECRET is not set');
+		});
 		const request = new Request('https://app.test/api/tutor/chat');
 
-		await expect(limitGenericTutor(request, undefined)).resolves.toEqual({
+		expect(limitGenericTutor(request, undefined)).toEqual({
 			allowed: false,
 			retryAt: null,
 			degraded: true
 		});
-		await expect(limitGenericTutor(request, 'user-1')).resolves.toEqual({
+		// Signed-in identifiers do not hash the IP, so the limiter still runs.
+		expect(limitGenericTutor(request, 'user-1')).toEqual({
 			allowed: true,
 			retryAt: null,
-			degraded: true
+			degraded: false
 		});
 	});
 
-	it('fails closed for anonymous callers on Redis timeout', async () => {
-		mocks.withRedisTimeout.mockResolvedValue({ reason: 'timeout' });
+	it('applies the anonymous IP window when signed out', () => {
+		mocks.limitWithSlidingWindow.mockReturnValue({ success: false, reset: 99_000 });
 
-		await expect(
-			limitGenericTutor(new Request('https://app.test/api/tutor/chat'), undefined)
-		).resolves.toEqual({
+		expect(limitGenericTutor(new Request('https://app.test/api/tutor/chat'), undefined)).toEqual({
 			allowed: false,
-			retryAt: null,
-			degraded: true
+			retryAt: 99_000,
+			degraded: false
 		});
+		expect(mocks.limitWithSlidingWindow).toHaveBeenCalledWith(
+			expect.objectContaining({
+				prefix: 'rate:tutor',
+				identifier: 'ip:hashed-ip',
+				limit: 12
+			})
+		);
 	});
 });

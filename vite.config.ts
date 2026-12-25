@@ -1,17 +1,16 @@
 import 'dotenv/config';
-import adapter from '@sveltejs/adapter-vercel';
+import adapter from '@sveltejs/adapter-node';
 import { sentrySvelteKit } from '@sentry/sveltekit/vite';
 import path, { relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import tailwindcss from '@tailwindcss/vite';
 import { sveltekit } from '@sveltejs/kit/vite';
-import { vercelToolbar } from '@vercel/toolbar/plugins/vite';
 import { defineConfig } from 'vitest/config';
 
 const rootDir = path.dirname(fileURLToPath(import.meta.url));
 const isVitest = Boolean(process.env.VITEST);
 
-export default defineConfig(({ command }) => ({
+export default defineConfig({
 	plugins: [
 		...(isVitest
 			? []
@@ -27,7 +26,7 @@ export default defineConfig(({ command }) => ({
 
 		sveltekit({
 			compilerOptions: {
-				// defaults to rune mode for the project, execept for `node_modules`. Can be removed in svelte 6.
+				// defaults to rune mode for the project, except for `node_modules`. Can be removed in svelte 6.
 				runes: ({ filename }) => {
 					const relativePath = relative(import.meta.dirname, filename);
 					const pathSegments = relativePath.toLowerCase().split(sep);
@@ -36,7 +35,10 @@ export default defineConfig(({ command }) => ({
 					return isExternalLibrary ? undefined : true;
 				}
 			},
-			adapter: adapter(),
+			adapter: adapter({
+				out: 'build',
+				precompress: true
+			}),
 			paths: { relative: false },
 			csp: {
 				// 'auto' uses hashes for prerendered pages and nonces for SSR pages.
@@ -50,7 +52,6 @@ export default defineConfig(({ command }) => ({
 						'self',
 						'https://accounts.google.com',
 						'https://static.cloudflareinsights.com',
-						'https://va.vercel-scripts.com',
 						'https://www.desmos.com',
 						'unsafe-inline',
 						'https://t.freeappractice.org',
@@ -85,7 +86,6 @@ export default defineConfig(({ command }) => ({
 						'https://accounts.google.com',
 						'https://cloudflareinsights.com',
 						'https://static.cloudflareinsights.com',
-						'https://va.vercel-scripts.com',
 						'https://t.freeappractice.org',
 						'https://us.posthog.com',
 						'https://o4511759649472512.ingest.us.sentry.io',
@@ -107,9 +107,7 @@ export default defineConfig(({ command }) => ({
 				}
 			},
 			tracing: { server: true }
-		}),
-		// The toolbar opens a local HTTP server that would keep `svelte-kit sync` and builds from exiting.
-		...(command === 'serve' && !isVitest ? [vercelToolbar()] : [])
+		})
 	],
 	resolve: {
 		// shadcn-svelte only exports ./tailwind.css under the "style" condition,
@@ -121,4 +119,4 @@ export default defineConfig(({ command }) => ({
 		}
 	},
 	test: { include: ['tests/unit/**/*.test.ts'] }
-}));
+});

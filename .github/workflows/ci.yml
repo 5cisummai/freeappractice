@@ -74,7 +74,7 @@ jobs:
 
   # Applies migrations to the DATABASE_URL / STAGING_DATABASE_URL secret target.
   # On Railway you may instead run db:apply in a release step; keep one path
-  # authoritative per environment. See docs/railway.md.
+  # authoritative per environment.
   migrate:
     name: Apply Postgres migrations
     if: github.event_name == 'push'

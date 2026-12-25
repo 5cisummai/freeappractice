@@ -140,13 +140,13 @@
 				<h2>9. Third-Party Services</h2>
 				<p>
 					The Service depends on third-party providers, including OpenAI for AI operations and
-					Dickie Live audio, Google for sign-in and Google One Tap, Neon-hosted PostgreSQL for
-					database storage, Resend for transactional emails, PostHog for optional product analytics,
-					Vercel for hosting, infrastructure, AI Gateway, and private Blob storage, Polar for
-					payments and taxes, Parallel for optional web search, Cloudflare for optional Web
-					Analytics and asset delivery, Sentry for error and performance monitoring, Mem0 for
-					optional tutor memory, and Upstash for short-lived service controls and vector memory
-					storage. Those providers may process data according to their own terms and privacy
+					Dickie Live audio, Google for sign-in and Google One Tap, PostgreSQL for database storage,
+					Resend for transactional emails, PostHog for optional product analytics, Railway for
+					hosting and private S3-compatible Coach image storage, AI Gateway for model routing, Redis
+					for short-lived service controls, Polar for payments and taxes, Parallel for optional web
+					search, Cloudflare for optional Web Analytics and asset delivery, Sentry for error and
+					performance monitoring, and Mem0 for optional tutor memory. Those providers may process data
+					according to their own terms and privacy
 					policies. We are not responsible for third-party services that we do not control.
 				</p>
 			</section>

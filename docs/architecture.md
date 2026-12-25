@@ -93,9 +93,9 @@ Schema definitions are under `src/lib/server/neon/schema/`. Do not assume a data
 
 ## Deployment and maintenance
 
-Railway runs a long-lived Bun process. Still do not rely on durable local disk or shared memory across deploys/restarts. Persist coordination and retry state in the database or Redis. Use the background-task helpers for request-lifetime work, and durable jobs for work that must survive a failed invocation.
+Railway runs a long-lived Node process. Still do not rely on durable local disk or shared memory across deploys/restarts. Persist coordination and retry state in the database or Redis. Use the background-task helpers for request-lifetime work, and durable jobs for work that must survive a failed invocation.
 
-Railway cron services invoke question-pool processing hourly and Super maintenance daily at 03:30 UTC (see [railway.md](railway.md)). Maintenance handles retention and pending account cleanup. Cron handlers own authentication and execution bounds.
+Railway cron services invoke question-pool processing hourly and Super maintenance daily at 03:30 UTC. Maintenance handles retention and pending account cleanup. Cron handlers own authentication and execution bounds.
 
 [CI](../.github/workflows/ci.yml) runs quality/build checks and can apply migrations on the configured main/staging delivery paths, followed by idempotent data backfills. The AP Art History CSV under `docs/research/` is an operational input and must remain available. Follow the [database migration guide](database-migrations.md) for baseline adoption and schema changes.
 

@@ -20,6 +20,7 @@ vi.mock('$app/env/private', async (importOriginal) => ({
 }));
 
 import {
+	AI_GATEWAY_BASE_URL,
 	isGatewayCredentialConfigured,
 	requireGatewayCredential
 } from '#lib/server/gateway-credentials.server.js';
@@ -31,7 +32,7 @@ describe('AI Gateway wiring', () => {
 		env.AI_GATEWAY_BASE_URL = undefined;
 	});
 
-	it('requires a Gateway API key or OIDC token', () => {
+	it('requires a Gateway API key', () => {
 		expect(isGatewayCredentialConfigured()).toBe(false);
 		expect(() => requireGatewayCredential()).toThrow(/AI_GATEWAY_API_KEY/);
 		env.AI_GATEWAY_API_KEY = 'test-key';
@@ -39,8 +40,12 @@ describe('AI Gateway wiring', () => {
 		expect(requireGatewayCredential()).toBe('test-key');
 	});
 
-	it('accepts VERCEL_OIDC_TOKEN when no API key is set', () => {
+	it('accepts VERCEL_OIDC_TOKEN as a last-resort fallback', () => {
 		env.VERCEL_OIDC_TOKEN = 'oidc-token';
 		expect(requireGatewayCredential()).toBe('oidc-token');
+	});
+
+	it('defaults the base URL when AI_GATEWAY_BASE_URL is unset', () => {
+		expect(AI_GATEWAY_BASE_URL).toBe('https://ai-gateway.vercel.sh/v1');
 	});
 });

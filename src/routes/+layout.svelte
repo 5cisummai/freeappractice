@@ -8,7 +8,6 @@
 	import { invalidateAppSubtree } from '#lib/client/invalidate-data.js';
 	import { DEFAULT_THEME } from '#lib/client/theme.svelte.js';
 	import { ModeWatcher } from 'mode-watcher';
-	import { mountVercelToolbar } from '@vercel/toolbar/vite';
 	import { onMount } from 'svelte';
 	import {
 		parseTimezone,
@@ -23,12 +22,8 @@
 	import { ACCOUNT_DELETED_QUERY } from '#lib/auth/urls.js';
 	import { Toaster } from '#lib/components/ui/sonner/index.js';
 	import { toast } from 'svelte-sonner';
-	import { inject } from '@vercel/analytics';
-	import { injectSpeedInsights } from '@vercel/speed-insights';
 
 	let { children } = $props();
-	let speedInsightsLoaded = false;
-	let speedInsights: ReturnType<typeof injectSpeedInsights> = null;
 	const isDesmosSandbox = $derived(page.url.pathname.startsWith('/desmos-sandbox'));
 
 	beforeNavigate(({ from, shallow, type }) => {
@@ -38,20 +33,6 @@
 
 	afterNavigate(({ to, shallow, type }) => {
 		if (shallow && type === 'goto') return;
-
-		// Use the generic SDKs: the installed SvelteKit integrations still import $app/stores.
-		if (!speedInsightsLoaded) {
-			const options = {
-				framework: 'sveltekit',
-				basePath: import.meta.env.VITE_VERCEL_OBSERVABILITY_BASEPATH
-			};
-			const config = import.meta.env.VITE_VERCEL_OBSERVABILITY_CLIENT_CONFIG;
-			speedInsights = injectSpeedInsights({ ...options, route: to?.route.id }, config);
-			speedInsightsLoaded = true;
-		}
-		if (to?.route.id) {
-			speedInsights?.setRoute(to.route.id);
-		}
 		capturePostHogPageview(to?.url.href);
 	});
 
@@ -69,14 +50,6 @@
 	}
 
 	onMount(() => {
-		inject(
-			{
-				framework: 'sveltekit',
-				disableAutoTrack: false,
-				basePath: import.meta.env.VITE_VERCEL_OBSERVABILITY_BASEPATH
-			},
-			import.meta.env.VITE_VERCEL_OBSERVABILITY_CLIENT_CONFIG
-		);
 		notifyAccountDeletedIfNeeded();
 		privacy.init();
 
@@ -94,8 +67,6 @@
 				void invalidateAppSubtree();
 			}
 		}
-
-		if (import.meta.env.DEV) mountVercelToolbar();
 	});
 </script>
 

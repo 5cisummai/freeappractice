@@ -1,10 +1,5 @@
-import { Ratelimit } from '@upstash/ratelimit';
-import {
-	getRedisClient,
-	hashRedisIdentifier,
-	redisNamespace,
-	withRedisTimeout
-} from '#lib/redis/server.js';
+import { hashRedisIdentifier } from '#lib/redis/server.js';
+import { limitWithSlidingWindow } from '#lib/server/memory-rate-limit.server.js';
 
 export type FeedbackRateLimitDecision = {
 	allowed: boolean;
@@ -12,23 +7,15 @@ export type FeedbackRateLimitDecision = {
 	degraded: boolean;
 };
 
-/** Limit app feedback submissions across all serverless instances. */
+/** Limit app feedback submissions without storing raw IP addresses. */
 export async function limitFeedback(clientIp: string): Promise<FeedbackRateLimitDecision> {
 	try {
-		const redis = getRedisClient();
-		if (!redis) return { allowed: true, retryAt: null, degraded: true };
-
-		const limiter = new Ratelimit({
-			redis,
-			limiter: Ratelimit.slidingWindow(3, '10 m'),
-			prefix: `${redisNamespace()}:rate:app-feedback`,
-			analytics: false,
-			timeout: 500
+		const result = limitWithSlidingWindow({
+			prefix: 'rate:app-feedback',
+			identifier: hashRedisIdentifier(clientIp),
+			limit: 3,
+			windowMs: 10 * 60 * 1_000
 		});
-		const result = await withRedisTimeout(limiter.limit(hashRedisIdentifier(clientIp)), 750);
-		if (result.reason === 'timeout') {
-			return { allowed: true, retryAt: null, degraded: true };
-		}
 		return {
 			allowed: result.success,
 			retryAt: result.success ? null : result.reset,

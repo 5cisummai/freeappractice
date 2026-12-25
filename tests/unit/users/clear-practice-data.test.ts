@@ -1,13 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
-	batch: vi.fn(),
+	transaction: vi.fn(),
 	delete: vi.fn(),
 	where: vi.fn()
 }));
 
 vi.mock('#lib/server/neon/db.js', () => ({
-	getNeonDatabase: () => ({ batch: mocks.batch, delete: mocks.delete })
+	getNeonDatabase: () => ({ transaction: mocks.transaction, delete: mocks.delete })
 }));
 
 import { clearPracticeDataForUser } from '#lib/users/clear-practice-data.server.js';
@@ -25,13 +25,17 @@ describe('clearPracticeDataForUser', () => {
 			.mockReturnValueOnce({ kind: 'frq-attempts' })
 			.mockReturnValueOnce({ kind: 'practice-sessions' })
 			.mockReturnValueOnce({ kind: 'seen-questions' });
-		mocks.batch.mockResolvedValue([]);
+		mocks.transaction.mockImplementation(async (fn: (tx: unknown) => Promise<void>) => {
+			await fn({ delete: mocks.delete });
+		});
 	});
 
-	it('clears personal practice tables in one database batch', async () => {
+	it('clears personal practice tables in one database transaction', async () => {
 		await clearPracticeDataForUser('student-1');
 
-		expect(mocks.batch).toHaveBeenCalledWith([
+		expect(mocks.transaction).toHaveBeenCalledOnce();
+		expect(mocks.delete).toHaveBeenCalledTimes(8);
+		expect(mocks.where.mock.results.map((result) => result.value)).toEqual([
 			{ kind: 'progress' },
 			{ kind: 'mcq-attempts' },
 			{ kind: 'quiz-attempts' },

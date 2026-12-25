@@ -9,7 +9,7 @@ import {
 
 const mocks = vi.hoisted(() => ({
 	db: {
-		batch: vi.fn(),
+		transaction: vi.fn(),
 		insert: vi.fn(),
 		update: vi.fn(),
 		delete: vi.fn(),
@@ -74,7 +74,13 @@ function builder(kind: string, table: unknown) {
 
 function configureDatabase() {
 	mocks.queries.length = 0;
-	mocks.db.batch.mockResolvedValue(undefined);
+	mocks.db.transaction.mockImplementation(async (fn: (tx: unknown) => Promise<void>) => {
+		await fn({
+			insert: mocks.db.insert,
+			update: mocks.db.update,
+			delete: mocks.db.delete
+		});
+	});
 	mocks.db.insert.mockImplementation((table: unknown) => builder('insert', table));
 	mocks.db.update.mockImplementation((table: unknown) => builder('update', table));
 	mocks.db.delete.mockImplementation((table: unknown) => builder('delete', table));
@@ -129,10 +135,11 @@ describe('direct FRQ persistence', () => {
 		configureDatabase();
 	});
 
-	it('writes the registry and complete JSONB question in one Drizzle batch', async () => {
+	it('writes the registry and complete JSONB question in one Drizzle transaction', async () => {
 		const result = await createFrqQuestion(input);
-		const [writes] = mocks.db.batch.mock.calls[0] as [Array<Record<string, unknown>>];
+		const writes = mocks.queries.filter((query) => query.kind === 'insert');
 
+		expect(mocks.db.transaction).toHaveBeenCalledOnce();
 		expect(writes).toHaveLength(3);
 		expect(writes.slice(0, 2).map((query) => query.table)).toEqual([
 			questionRegistry,
@@ -162,7 +169,7 @@ describe('direct FRQ persistence', () => {
 		};
 		await updateFrqAttemptGrade(attempt, grade, 'model-1');
 
-		expect(mocks.db.batch).not.toHaveBeenCalled();
+		expect(mocks.db.transaction).not.toHaveBeenCalled();
 		expect(mocks.db.update).toHaveBeenCalledWith(frqAttempts);
 		const update = mocks.queries.find(
 			(query) => query.kind === 'update' && query.table === frqAttempts

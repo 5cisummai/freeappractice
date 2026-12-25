@@ -1,11 +1,11 @@
 import { PostHog } from 'posthog-node';
-import { waitUntil } from '@vercel/functions';
 import { building, dev } from '$app/env';
 
 import { POSTHOG_PERSONAL_API_KEY, POSTHOG_PROJECT_ID, POSTHOG_API_HOST } from '$app/env/private';
 
 import { PUBLIC_POSTHOG_PROJECT_TOKEN, PUBLIC_POSTHOG_HOST } from '$app/env/public';
 import { hasAnalyticsConsent } from '#lib/server/analytics-consent.js';
+import { scheduleBackgroundTask } from '#lib/server/background-task.server.js';
 
 const posthogEnabled = !dev && !building;
 let posthogClient: PostHog | null = null;
@@ -25,8 +25,7 @@ function getPostHogClient() {
 			host: PUBLIC_POSTHOG_HOST,
 			flushAt: 1,
 			flushInterval: 0,
-			// These captures run through Vercel waitUntil. Keep a provider outage
-			// from consuming the request's entire serverless duration.
+			// Keep a provider outage from stalling request handling.
 			requestTimeout: 1000,
 			fetchRetryCount: 0
 		});
@@ -35,14 +34,8 @@ function getPostHogClient() {
 }
 
 function scheduleCapture(capture: Promise<void>) {
-	const safeCapture = capture.catch(() => undefined);
-	try {
-		waitUntil(safeCapture);
-	} catch {
-		void safeCapture;
-	}
+	scheduleBackgroundTask(capture.catch(() => undefined));
 }
-
 export function capturePostHogServerEvent(request: Request, event: ServerCaptureEvent) {
 	if (!posthogEnabled || !hasAnalyticsConsent(request)) return;
 

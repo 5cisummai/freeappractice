@@ -1,0 +1,8 @@
+[build]
+builder = "RAILPACK"
+buildCommand = "bun install --frozen-lockfile && bun run build"
+
+[deploy]
+startCommand = "node build"
+restartPolicyType = "ON_FAILURE"
+restartPolicyMaxRetries = 10

@@ -1,100 +1,36 @@
-import { flag } from 'flags/sveltekit';
-import type { Adapter } from 'flags';
-import { vercelAdapter } from '@flags-sdk/vercel';
+import {
+	FLAG_FRQ_PRACTICE,
+	FLAG_FULL_LENGTH_EXAMS,
+	FLAG_STIMULUS_QUESTIONS
+} from '$app/env/private';
 
-type BooleanVercelAdapter = Adapter<boolean, Record<string, unknown>>;
-
-/**
- * Defer `vercelAdapter()` until first evaluation so an empty `FLAGS` key
- * cannot crash module load. Definition caching is handled by flags-core.
- */
-function lazyVercelAdapter(): BooleanVercelAdapter {
-	let inner: BooleanVercelAdapter | undefined;
-	const getInner = (): BooleanVercelAdapter => {
-		inner ??= vercelAdapter<boolean, Record<string, unknown>>();
-		return inner;
-	};
-
-	return {
-		get adapterId() {
-			return getInner().adapterId;
-		},
-		get origin() {
-			return getInner().origin;
-		},
-		config: { reportValue: false },
-		decide: (params) => getInner().decide(params),
-		bulkDecide: (params) => {
-			const bulkDecide = getInner().bulkDecide;
-			if (!bulkDecide) {
-				throw new Error('flags: Vercel adapter is missing bulkDecide');
-			}
-			return bulkDecide(params);
-		}
-	} as BooleanVercelAdapter;
-}
-
-function vercelFlag(key: string, description: string, defaultValue: boolean) {
-	return flag<boolean>({
-		key,
-		description,
-		adapter: lazyVercelAdapter(),
-		defaultValue,
-		options: [
-			{ value: true, label: 'On' },
-			{ value: false, label: 'Off' }
-		]
-	});
+/** Parse optional env flag strings (`true`/`1`/`false`/`0`); default when unset. */
+function parseEnvFlag(value: string | undefined, defaultValue: boolean): boolean {
+	if (value === undefined || value.trim() === '') return defaultValue;
+	const normalized = value.trim().toLowerCase();
+	if (normalized === 'true' || normalized === '1') return true;
+	if (normalized === 'false' || normalized === '0') return false;
+	return defaultValue;
 }
 
 /**
  * Authenticated FRQ practice pilot.
- * Managed in the Vercel Flags dashboard (`frq-practice`).
- * Default off until you flip it there — no env var.
+ * Set `FLAG_FRQ_PRACTICE=true` to enable. Default off.
  */
-export const frqPracticeEnabled = vercelFlag(
-	'frq-practice',
-	'Enable authenticated written-response practice for pilot courses',
-	false
-);
-
 export async function isFrqPracticeEnabled(): Promise<boolean> {
-	try {
-		return Boolean(await frqPracticeEnabled());
-	} catch {
-		return false;
-	}
+	return parseEnvFlag(FLAG_FRQ_PRACTICE, false);
 }
 
-export const fullLengthExamsEnabled = vercelFlag(
-	'full-length-exams',
-	'Allow starting new full-length practice exams',
-	false
-);
-
+/** Allow starting new full-length practice exams. Set `FLAG_FULL_LENGTH_EXAMS=true`. */
 export async function isFullLengthExamsEnabled(): Promise<boolean> {
-	try {
-		return Boolean(await fullLengthExamsEnabled());
-	} catch {
-		return false;
-	}
+	return parseEnvFlag(FLAG_FULL_LENGTH_EXAMS, false);
 }
 
 /**
  * Unified stimulus-question pilot, including semantic Examfig diagrams.
- * Managed in the Vercel Flags dashboard (`stimulus-questions`).
- * Cached history remains readable; the flag controls generation and random serving.
+ * Set `FLAG_STIMULUS_QUESTIONS=true`. Cached history remains readable;
+ * the flag controls generation and random serving.
  */
-export const stimulusQuestionsEnabled = vercelFlag(
-	'stimulus-questions',
-	'Enable original MCQ stimuli and Examfig diagrams during generation and random serving',
-	false
-);
-
 export async function isStimulusQuestionsEnabled(): Promise<boolean> {
-	try {
-		return Boolean(await stimulusQuestionsEnabled());
-	} catch {
-		return false;
-	}
+	return parseEnvFlag(FLAG_STIMULUS_QUESTIONS, false);
 }

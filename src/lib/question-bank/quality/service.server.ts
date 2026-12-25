@@ -78,8 +78,8 @@ export async function labelQuestion(opts: {
 
 	const now = new Date();
 	const active = opts.verdict === 'good';
-	await db.batch([
-		db
+	await db.transaction(async (tx) => {
+		await tx
 			.insert(questionQuality)
 			.values({
 				questionId,
@@ -96,10 +96,10 @@ export async function labelQuestion(opts: {
 					reviewerId: opts.reviewerId,
 					finalizedAt: now
 				}
-			}),
-		db.update(mcqQuestions).set({ active }).where(eq(mcqQuestions.questionId, questionId)),
-		db.update(frqQuestions).set({ active }).where(eq(frqQuestions.questionId, questionId))
-	]);
+			});
+		await tx.update(mcqQuestions).set({ active }).where(eq(mcqQuestions.questionId, questionId));
+		await tx.update(frqQuestions).set({ active }).where(eq(frqQuestions.questionId, questionId));
+	});
 }
 
 export async function lookupQuestion(questionId: string): Promise<QualityLookupResult | null> {

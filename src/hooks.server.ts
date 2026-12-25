@@ -5,14 +5,7 @@ import { logger } from '#lib/server/logger.js';
 import { getAllowedOrigins } from '#lib/auth/trusted-origins.server.js';
 import { capturePostHogServerEvent } from '#lib/server/posthog.js';
 import { createPostHogProxyRequestInit } from '#lib/server/posthog-proxy.js';
-import { FLAGS_SECRET } from '$app/env/private';
 import { building, dev } from '$app/env';
-import { createHandle } from 'flags/sveltekit';
-import {
-	stimulusQuestionsEnabled,
-	frqPracticeEnabled,
-	fullLengthExamsEnabled
-} from '#lib/flags.js';
 import { isIgnoredSentryError } from '#lib/sentry-ignore.js';
 import { isAccountSurface, isAgeGateExempt } from '#lib/auth/account-surface.server.js';
 import { getAgeConfirmedAtForRequest } from '#lib/dickie/access.server.js';
@@ -70,12 +63,11 @@ function postProcessResponse(
 
 	if (event.url.pathname === '/' || event.url.pathname === '') {
 		// The homepage is public and identical for authenticated and anonymous users;
-		// authentication only redirects client-side. Cache it at Vercel's CDN.
+		// authentication only redirects client-side. Cache at the edge/CDN.
 		if (event.request.method === 'GET' && response.status === 200) {
-			response.headers.set('Cache-Control', 'public, max-age=0');
 			response.headers.set(
-				'Vercel-CDN-Cache-Control',
-				'public, s-maxage=60, stale-while-revalidate=60'
+				'Cache-Control',
+				'public, max-age=0, s-maxage=60, stale-while-revalidate=60'
 			);
 		}
 	}
@@ -257,23 +249,7 @@ const appHandle: Handle = async ({ event, resolve }) => {
 	return response;
 };
 
-export const handle = sequence(
-	Sentry.sentryHandle(),
-	...(!building && FLAGS_SECRET
-		? [
-				createHandle({
-					secret: FLAGS_SECRET,
-					flags: {
-						frqPracticeEnabled,
-						fullLengthExamsEnabled,
-						stimulusQuestionsEnabled
-					}
-				}) as Handle
-			]
-		: []),
-	posthogProxyHandle,
-	appHandle
-);
+export const handle = sequence(Sentry.sentryHandle(), posthogProxyHandle, appHandle);
 
 export const handleError: HandleServerError = Sentry.handleErrorWithSentry(
 	async ({ kind, error, event }) => {

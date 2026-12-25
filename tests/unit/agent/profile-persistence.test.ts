@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { tutorProfileClasses, tutorProfiles, tutorTargetDates } from '#lib/server/neon/schema.js';
 
 const mocks = vi.hoisted(() => ({
-	batch: vi.fn(),
+	transaction: vi.fn(),
 	select: vi.fn(),
 	update: vi.fn(),
 	delete: vi.fn(),
@@ -13,7 +13,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('#lib/server/neon/db.js', () => ({
 	getNeonDatabase: () => ({
-		batch: mocks.batch,
+		transaction: mocks.transaction,
 		select: mocks.select,
 		update: mocks.update,
 		delete: mocks.delete,
@@ -82,18 +82,24 @@ describe('tutor profile persistence', () => {
 			};
 			return result;
 		});
-		mocks.batch.mockResolvedValue([]);
+		mocks.transaction.mockImplementation(async (fn: (tx: unknown) => Promise<void>) => {
+			await fn({
+				update: mocks.update,
+				delete: mocks.delete,
+				insert: mocks.insert
+			});
+		});
 	});
 
-	it('updates the parent and replaces both relation sets in one batch', async () => {
+	it('updates the parent and replaces both relation sets in one transaction', async () => {
 		const result = await updateTutorProfile('user-1', {
 			selectedApClasses: ['AP Biology', 'AP Chemistry'],
 			targetDates: [{ course: 'AP Biology', targetDate: '2027-05-10' }],
 			studyAvailability: 'Weeknights'
 		});
 
-		const [writes] = mocks.batch.mock.calls[0] as [Array<Record<string, unknown>>];
-		expect(writes.map((write) => write.table)).toEqual([
+		expect(mocks.transaction).toHaveBeenCalledOnce();
+		expect(mocks.writes.map((write) => write.table)).toEqual([
 			tutorProfiles,
 			tutorProfileClasses,
 			tutorProfileClasses,

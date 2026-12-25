@@ -1,38 +1,34 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('$app/env/private', async (importOriginal) => ({
-	...(await importOriginal<Record<string, unknown>>()),
-	KV_REST_API_URL: 'https://redis.test',
-	KV_REST_API_TOKEN: 'test-token'
+const env = vi.hoisted(() => ({
+	REDIS_URL: undefined as string | undefined
 }));
 
-import { getRedisClient } from '#lib/redis/server.js';
+vi.mock('$app/env/private', async (importOriginal) => ({
+	...(await importOriginal<Record<string, unknown>>()),
+	get REDIS_URL() {
+		return env.REDIS_URL;
+	}
+}));
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+	vi.resetModules();
+	env.REDIS_URL = undefined;
+});
 
 describe('shared Redis transport', () => {
-	it('aborts stalled HTTP work and can reuse the client after a timeout', async () => {
-		const signals: AbortSignal[] = [];
-		const fetchMock = vi.fn((_url: unknown, options: RequestInit) => {
-			const signal = options.signal!;
-			signals.push(signal);
-			return new Promise<Response>((_resolve, reject) => {
-				signal.addEventListener('abort', () => reject(signal.reason), { once: true });
-			});
-		});
-		vi.stubGlobal('fetch', fetchMock);
-		const redis = getRedisClient()!;
+	it('returns null when REDIS_URL is unset', async () => {
+		env.REDIS_URL = undefined;
+		const { getRedisClient } = await import('#lib/redis/server.js');
+		expect(getRedisClient()).toBeNull();
+	});
 
-		await expect(redis.get('stalled')).rejects.toHaveProperty('name', 'TimeoutError');
-		expect(fetchMock).toHaveBeenCalledTimes(1);
-		expect(signals[0].aborted).toBe(true);
-
-		fetchMock.mockImplementationOnce(async (_url, options) => {
-			expect(options.signal).not.toBe(signals[0]);
-			expect(options.signal?.aborted).toBe(false);
-			return Response.json([{ result: 'recovered' }]);
-		});
-		await expect(redis.get('healthy')).resolves.toBe('recovered');
+	it('creates a reusable ioredis client from REDIS_URL', async () => {
+		env.REDIS_URL = 'redis://127.0.0.1:6379';
+		const { getRedisClient } = await import('#lib/redis/server.js');
+		const redis = getRedisClient();
+		expect(redis).not.toBeNull();
 		expect(getRedisClient()).toBe(redis);
+		redis?.disconnect();
 	});
 });

@@ -66,15 +66,16 @@
 					<li>
 						<strong>AI interactions:</strong> prompts, written responses, conversation context, and feedback
 						you send to the standard tutor, Coach, or other AI features. Coach may also process your practice
-						data to generate recommendations. Images you attach to Coach are stored in private Vercel
-						Blob storage tied to that chat and sent to the AI provider when needed to answer your questions.
+						data to generate recommendations. Images you attach to Coach are stored in private
+						S3-compatible storage (for example, Railway buckets) tied to that chat and sent to the AI
+						provider when needed to answer your questions.
 						They remain until you delete the chat or your account, including if your Supporter subscription
 						ends. File deletion is queued and retried if storage is temporarily unavailable.
 					</li>
 					<li>
 						<strong>Coach dictation:</strong> If you choose to dictate and grant microphone access, your
-						browser captures a short audio recording. When recording ends, we send the audio through Vercel
-						AI Gateway to SpaceXAI’s Grok speech-to-text service to turn it into text. The transcript
+						browser captures a short audio recording. When recording ends, we send the audio through AI
+						Gateway to SpaceXAI’s Grok speech-to-text service to turn it into text. The transcript
 						appears in your draft for you to edit or discard before sending.
 					</li>
 					<li>
@@ -121,7 +122,7 @@
 					</li>
 
 					<li>
-						Security, reliability, performance, and error information collected through Vercel,
+						Security, reliability, performance, and error information collected through Railway,
 						Sentry, and application logs
 					</li>
 					<li>
@@ -130,9 +131,9 @@
 						client-side errors, and masked session-replay data collected through PostHog
 					</li>
 					<li>
-						Aggregate page-view and performance signals from Vercel Analytics and Speed Insights,
-						and browser analytics beacons from Cloudflare Web Analytics when that integration is
-						enabled
+						Limited cookieless page-view measurement from PostHog when you have not granted analytics
+						consent, and optional browser analytics beacons from Cloudflare Web Analytics when that
+						integration is enabled
 					</li>
 				</ul>
 				<h3 class="mt-4 text-lg font-medium">2.3 Information Stored Locally in Your Browser</h3>
@@ -172,8 +173,8 @@
 			<section>
 				<h2>4. Data Storage and Security</h2>
 				<p>
-					We store account, practice, personalization, billing-mirror, and feature data in
-					Neon-hosted PostgreSQL. Generated question content and related assets may also be stored
+					We store account, practice, personalization, billing-mirror, and feature data in PostgreSQL.
+					Generated question content and related assets may also be stored
 					in PostgreSQL. Passwords are stored as hashes, not plain text, and OAuth tokens are
 					encrypted by the authentication system. Authentication uses secure HTTP-only session
 					cookies. We use access controls, validation, rate limits, and monitoring appropriate to a
@@ -217,9 +218,8 @@
 				</p>
 				<p class="mt-2">
 					If you accept optional PostHog analytics, PostHog may set first-party cookies and use
-					local storage to remember your device, session, and analytics preferences. Vercel
-					Analytics and Speed Insights run in a cookieless mode for aggregate page views and
-					performance signals. We do not use third-party advertising cookies. If you use a shared
+					local storage to remember your device, session, and analytics preferences. We do not use
+					third-party advertising cookies. If you use a shared
 					device, you should sign out when finished.
 				</p>
 			</section>
@@ -232,7 +232,7 @@
 				</p>
 				<ul class="mt-2 list-disc space-y-1 pl-6">
 					<li>
-						<strong>Vercel AI Gateway (opt-in user attribution):</strong> when you accept optional analytics,
+						<strong>AI Gateway (opt-in user attribution):</strong> when you accept optional analytics,
 						we attach your internal account identifier and a Coach feature tag to Coach model requests
 						so we can analyze per-account request counts, token usage, and AI costs to manage costs and
 						improve the product. These reporting fields do not include your name, email address, or conversation
@@ -240,10 +240,6 @@
 						we omit these reporting fields; ordinary Gateway processing, usage measurement, and operational
 						logs still apply. Withdrawing consent stops attribution on future requests from that browser
 						and does not erase prior reports.
-					</li>
-					<li>
-						<strong>Vercel Analytics and Speed Insights:</strong> always-on, cookieless page views and
-						performance-related signals
 					</li>
 					<li>
 						<strong>Cloudflare Web Analytics:</strong> aggregate browser analytics beacons when that integration
@@ -287,8 +283,9 @@
 						and used
 					</li>
 					<li>
-						<strong>Neon-hosted PostgreSQL:</strong> database storage for accounts, practice, shared practice
-						sets, feature data, email-delivery metadata, and private bug reports
+						<strong>PostgreSQL:</strong> database storage for accounts, practice, shared practice sets,
+						feature data, email-delivery metadata, private bug reports, and optional tutor-memory vectors
+						(pgvector)
 					</li>
 					<li>
 						<strong>Resend:</strong> verification, password-reset, and account email delivery; delivery
@@ -299,12 +296,15 @@
 					</li>
 					<li>
 						<strong>SpaceXAI:</strong> processes Coach dictation audio and returns the transcript through
-						Vercel AI Gateway
+						AI Gateway
 					</li>
 					<li>
-						<strong>Vercel:</strong> hosting, deployment infrastructure, cookieless analytics, private
-						Blob storage for Coach image attachments, AI Gateway request processing and usage reporting,
-						and related infrastructure
+						<strong>Railway:</strong> hosting, deployment infrastructure, private S3-compatible storage
+						for Coach image attachments, and related infrastructure
+					</li>
+					<li>
+						<strong>AI Gateway:</strong> model routing, request processing, and usage reporting for AI
+						operations
 					</li>
 					<li>
 						<strong>Cloudflare:</strong> Web Analytics beacons when enabled, and static-asset delivery
@@ -328,9 +328,8 @@
 					</li>
 
 					<li>
-						<strong>Upstash:</strong>
-						short-lived rate-limit, usage, approval, and request-control data, and vector storage used
-						for optional tutor memory
+						<strong>Redis:</strong>
+						short-lived rate-limit, usage, approval, and request-control data
 					</li>
 				</ul>
 				<p class="mt-2">
@@ -352,8 +351,8 @@
 				<ul class="mt-2 list-disc space-y-1 pl-6">
 					<li>
 						Free AP Practice does not save dictation audio in its application storage. If you send
-						the draft, the text is saved as part of your Coach conversation. Vercel and SpaceXAI
-						handle data they process under their own retention practices.
+						the draft, the text is saved as part of your Coach conversation. Our hosting and gateway
+						providers and SpaceXAI handle data they process under their own retention practices.
 					</li>
 					<li>
 						Durable Supporter conversation messages and Coach audit records are retained while

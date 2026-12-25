@@ -632,7 +632,7 @@
 						<SettingsSection>
 							<SettingsItem
 								title="Analytics"
-								description="Allow optional product analytics, including feature usage and session replay. Vercel Analytics always runs cookieless for aggregate traffic."
+								description="Allow optional product analytics, including feature usage and session replay. PostHog is consent-gated; without consent it may only run limited cookieless page measurement."
 								controlId="analytics-toggle"
 							>
 								<Switch

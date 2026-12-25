@@ -1,10 +1,5 @@
-import { Ratelimit } from '@upstash/ratelimit';
-import {
-	getRedisClient,
-	hashRedisIdentifier,
-	redisNamespace,
-	withRedisTimeout
-} from '#lib/redis/server.js';
+import { hashRedisIdentifier } from '#lib/redis/server.js';
+import { limitWithSlidingWindow } from '#lib/server/memory-rate-limit.server.js';
 
 export type BugReportRateLimitDecision = {
 	allowed: boolean;
@@ -12,23 +7,15 @@ export type BugReportRateLimitDecision = {
 	degraded: boolean;
 };
 
-/** Limit bug reports across all serverless instances without storing raw IP addresses. */
+/** Limit bug reports without storing raw IP addresses. */
 export async function limitBugReports(clientIp: string): Promise<BugReportRateLimitDecision> {
 	try {
-		const redis = getRedisClient();
-		if (!redis) return { allowed: true, retryAt: null, degraded: true };
-
-		const limiter = new Ratelimit({
-			redis,
-			limiter: Ratelimit.slidingWindow(1, '1 m'),
-			prefix: `${redisNamespace()}:rate:bug-report`,
-			analytics: false,
-			timeout: 500
+		const result = limitWithSlidingWindow({
+			prefix: 'rate:bug-report',
+			identifier: hashRedisIdentifier(clientIp),
+			limit: 1,
+			windowMs: 60 * 1_000
 		});
-		const result = await withRedisTimeout(limiter.limit(hashRedisIdentifier(clientIp)), 750);
-		if (result.reason === 'timeout') {
-			return { allowed: true, retryAt: null, degraded: true };
-		}
 		return {
 			allowed: result.success,
 			retryAt: result.success ? null : result.reset,

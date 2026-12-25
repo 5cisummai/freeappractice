@@ -6,7 +6,25 @@ const writes = vi.hoisted(() => ({
 	inserts: [] as unknown[],
 	mcqUpdates: [] as unknown[],
 	frqUpdates: [] as unknown[],
-	batch: vi.fn(async (queries: unknown[]) => queries)
+	transaction: vi.fn(async (fn: (tx: unknown) => Promise<void>) => {
+		await fn({
+			insert: (table: unknown) => ({
+				values: (values: unknown) => {
+					if (table === questionQuality) writes.inserts.push(values);
+					return { onConflictDoUpdate: async () => 'upsert' };
+				}
+			}),
+			update: (table: unknown) => ({
+				set: (values: unknown) => ({
+					where: async () => {
+						if (table === mcqQuestions) writes.mcqUpdates.push(values);
+						if (table === frqQuestions) writes.frqUpdates.push(values);
+						return 'update';
+					}
+				})
+			})
+		});
+	})
 }));
 
 vi.mock('#lib/server/neon/db.js', () => ({
@@ -18,22 +36,7 @@ vi.mock('#lib/server/neon/db.js', () => ({
 				})
 			})
 		}),
-		insert: (table: unknown) => ({
-			values: (values: unknown) => {
-				if (table === questionQuality) writes.inserts.push(values);
-				return { onConflictDoUpdate: () => 'upsert' };
-			}
-		}),
-		update: (table: unknown) => ({
-			set: (values: unknown) => ({
-				where: () => {
-					if (table === mcqQuestions) writes.mcqUpdates.push(values);
-					if (table === frqQuestions) writes.frqUpdates.push(values);
-					return 'update';
-				}
-			})
-		}),
-		batch: writes.batch
+		transaction: writes.transaction
 	})
 }));
 
@@ -44,7 +47,7 @@ beforeEach(() => {
 	writes.inserts.length = 0;
 	writes.mcqUpdates.length = 0;
 	writes.frqUpdates.length = 0;
-	writes.batch.mockClear();
+	writes.transaction.mockClear();
 });
 
 it('labels a question bad and deactivates serving rows', async () => {
@@ -65,7 +68,7 @@ it('labels a question bad and deactivates serving rows', async () => {
 	]);
 	expect(writes.mcqUpdates).toEqual([{ active: false }]);
 	expect(writes.frqUpdates).toEqual([{ active: false }]);
-	expect(writes.batch).toHaveBeenCalledOnce();
+	expect(writes.transaction).toHaveBeenCalledOnce();
 });
 
 it('labels a question good and reactivates serving rows', async () => {
@@ -97,5 +100,5 @@ it('rejects labels for questions that are not in the registry', async () => {
 			reviewerId: 'reviewer-1'
 		})
 	).rejects.toThrow('Question not found');
-	expect(writes.batch).not.toHaveBeenCalled();
+	expect(writes.transaction).not.toHaveBeenCalled();
 });

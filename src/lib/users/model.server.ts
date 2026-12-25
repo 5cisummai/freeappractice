@@ -17,25 +17,22 @@ export async function updateUserCourses(userId: string, courses: string[]): Prom
 	if (!validatedCourses) throw new Error('Invalid course selection');
 	courses = validatedCourses;
 	const db = getNeonDatabase();
-	const updateProfile = db
-		.update(userProfiles)
-		.set({ courses, updatedAt: new Date() })
-		.where(eq(userProfiles.userId, userId));
-	const deleteCourses = db.delete(userCourses).where(eq(userCourses.userId, userId));
-
-	if (courses.length) {
-		const insertCourses = db.insert(userCourses).values(
-			courses.map((course, position) => ({
-				userId,
-				course,
-				position
-			}))
-		);
-		await db.batch([updateProfile, deleteCourses, insertCourses]);
-		return;
-	}
-
-	await db.batch([updateProfile, deleteCourses]);
+	await db.transaction(async (tx) => {
+		await tx
+			.update(userProfiles)
+			.set({ courses, updatedAt: new Date() })
+			.where(eq(userProfiles.userId, userId));
+		await tx.delete(userCourses).where(eq(userCourses.userId, userId));
+		if (courses.length) {
+			await tx.insert(userCourses).values(
+				courses.map((course, position) => ({
+					userId,
+					course,
+					position
+				}))
+			);
+		}
+	});
 }
 
 export interface IUserProfile {
@@ -120,13 +117,13 @@ export async function countUserProfiles(filter: ProfileFilter = {}): Promise<num
 export async function deleteUserProfiles(userIds: string[]): Promise<void> {
 	if (!userIds.length) return;
 	const db = getNeonDatabase();
-	await db.batch([
-		db.delete(userCourses).where(inArray(userCourses.userId, userIds)),
-		db.delete(userProgress).where(inArray(userProgress.userId, userIds)),
-		db.delete(mcqAttempts).where(inArray(mcqAttempts.userId, userIds)),
-		db.delete(quizAttempts).where(inArray(quizAttempts.userId, userIds)),
-		db.delete(examAttempts).where(inArray(examAttempts.userId, userIds)),
-		db.delete(bookmarks).where(inArray(bookmarks.userId, userIds)),
-		db.delete(userProfiles).where(inArray(userProfiles.userId, userIds))
-	]);
+	await db.transaction(async (tx) => {
+		await tx.delete(userCourses).where(inArray(userCourses.userId, userIds));
+		await tx.delete(userProgress).where(inArray(userProgress.userId, userIds));
+		await tx.delete(mcqAttempts).where(inArray(mcqAttempts.userId, userIds));
+		await tx.delete(quizAttempts).where(inArray(quizAttempts.userId, userIds));
+		await tx.delete(examAttempts).where(inArray(examAttempts.userId, userIds));
+		await tx.delete(bookmarks).where(inArray(bookmarks.userId, userIds));
+		await tx.delete(userProfiles).where(inArray(userProfiles.userId, userIds));
+	});
 }

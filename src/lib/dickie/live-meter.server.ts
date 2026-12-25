@@ -6,7 +6,7 @@ import { LIVE_MINIMUM, LIVE_MINUTES, liveCost } from './live.js';
 type Charge = (delta: number) => Promise<number | null>;
 
 // Attach before releasing the SDP answer. Only OpenAI can report billable time.
-// The outer promise covers setup; waitUntil owns the bounded session afterwards.
+// The outer promise covers setup; the bounded session continues in the background.
 export function attachLiveMeter(sessionId: string, charge: Charge) {
 	return new Promise<{ done: Promise<void> }>((resolve, reject) => {
 		const path = '/v1/live/sessions/' + encodeURIComponent(sessionId);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { and, eq, inArray } from 'drizzle-orm';
-import { drizzle } from 'drizzle-orm/neon-http';
+import { drizzle } from 'drizzle-orm/node-postgres';
 import {
 	frqServableQualityPredicate,
 	mcqServableQualityPredicate,
@@ -9,7 +9,7 @@ import {
 import { frqQuestions, mcqQuestions } from '#lib/server/neon/schema.js';
 
 describe('quality serving filters', () => {
-	const db = drizzle('postgresql://test:test@localhost/test');
+	const db = drizzle.mock();
 
 	it('excludes finalized-bad MCQs from the serving pool', () => {
 		const { sql, params } = db
