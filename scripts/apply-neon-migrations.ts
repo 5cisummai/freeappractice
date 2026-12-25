@@ -1,27 +1,35 @@
 /**
- * Applies committed Drizzle SQL files through Neon HTTPS.
+ * Applies committed Drizzle SQL files through a pg Pool.
  *
- * Drizzle Kit is used to generate and review SQL. This small runner exists so
- * applying that reviewed SQL does not require a pg pool or a WebSocket
- * session. Each migration's statements are sent as a Neon HTTP transaction;
- * the file is recorded only after the transaction succeeds.
+ * Drizzle Kit is used to generate and review SQL. This runner applies that
+ * reviewed SQL over a TCP connection suitable for Railway. Each migration's
+ * statements run in a single transaction; the file is recorded only after the
+ * transaction succeeds.
  */
 import { resolve } from 'node:path';
-import { neon } from '@neondatabase/serverless';
+import { createScriptPool } from './pg-client';
 import { applyCommittedMigrations, type MigrationExecutor } from './neon-migrations';
 
-const databaseUrl = process.env.DATABASE_URL?.trim();
-if (!databaseUrl) throw new Error('DATABASE_URL is required');
-if (!/^postgres(?:ql)?:\/\//i.test(databaseUrl))
-	throw new Error('DATABASE_URL must be a Neon PostgreSQL connection string');
-
-const sql = neon(databaseUrl);
+const pool = createScriptPool();
 const executor: MigrationExecutor = {
-	query: (text, params) => sql.query(text, params),
+	query: async (text, params) => {
+		const result = await pool.query(text, params);
+		return result.rows;
+	},
 	transaction: async (statements) => {
-		await sql.transaction(
-			statements.map((statement) => sql.query(statement.text, statement.params))
-		);
+		const client = await pool.connect();
+		try {
+			await client.query('BEGIN');
+			for (const statement of statements) {
+				await client.query(statement.text, statement.params);
+			}
+			await client.query('COMMIT');
+		} catch (error) {
+			await client.query('ROLLBACK');
+			throw error;
+		} finally {
+			client.release();
+		}
 	}
 };
 const migrationsDirectory = resolve(process.env.DRIZZLE_MIGRATIONS_DIR ?? 'drizzle');
@@ -29,7 +37,11 @@ const migrationsDirectory = resolve(process.env.DRIZZLE_MIGRATIONS_DIR ?? 'drizz
 void applyCommittedMigrations(executor, {
 	migrationsDirectory,
 	through: process.env.DRIZZLE_MIGRATIONS_THROUGH
-}).catch((error) => {
-	console.error(error);
-	process.exitCode = 1;
-});
+})
+	.catch((error) => {
+		console.error(error);
+		process.exitCode = 1;
+	})
+	.finally(async () => {
+		await pool.end();
+	});

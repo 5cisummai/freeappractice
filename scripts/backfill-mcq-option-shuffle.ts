@@ -5,18 +5,15 @@
  *   bun run db:backfill-mcq-option-shuffle
  */
 import 'dotenv/config';
-import { neon } from '@neondatabase/serverless';
 import {
 	hasShuffledMcqOptions,
 	OPTIONS_SHUFFLED_FLAG,
 	shuffleMcqOptions,
 	type McqOptionLetter
 } from '../src/lib/question-bank/mcq/shuffle-options.ts';
+import { createScriptPool } from './pg-client.ts';
 
-const databaseUrl = process.env.DATABASE_URL?.trim();
-if (!databaseUrl) throw new Error('DATABASE_URL is required');
-
-const sql = neon(databaseUrl);
+const pool = createScriptPool();
 
 const BATCH_SIZE = 200;
 
@@ -90,16 +87,16 @@ function shuffleRowData(data: Record<string, unknown>): Record<string, unknown> 
 }
 
 async function countPending(): Promise<number> {
-	const [row] = await sql.query(`
+	const result = await pool.query<{ count: number }>(`
 		SELECT COUNT(*)::int AS count
 		FROM content.mcq_questions
 		WHERE COALESCE((data->>'${OPTIONS_SHUFFLED_FLAG}')::boolean, false) = false
 	`);
-	return Number((row as { count: number }).count ?? 0);
+	return Number(result.rows[0]?.count ?? 0);
 }
 
 async function fetchBatch(limit: number): Promise<McqRow[]> {
-	const rows = await sql.query(
+	const result = await pool.query<McqRow>(
 		`
 		SELECT question_id, data
 		FROM content.mcq_questions
@@ -109,7 +106,7 @@ async function fetchBatch(limit: number): Promise<McqRow[]> {
 	`,
 		[limit]
 	);
-	return rows as McqRow[];
+	return result.rows;
 }
 
 export async function backfillMcqOptionShuffle(): Promise<void> {
@@ -134,7 +131,7 @@ export async function backfillMcqOptionShuffle(): Promise<void> {
 			const next = shuffleRowData(data);
 			if (!next) {
 				// Mark unscrambleable rows so the job stays idempotent.
-				await sql.query(
+				await pool.query(
 					`
 					UPDATE content.mcq_questions
 					SET data = jsonb_set(data, '{${OPTIONS_SHUFFLED_FLAG}}', 'true'::jsonb, true),
@@ -148,7 +145,7 @@ export async function backfillMcqOptionShuffle(): Promise<void> {
 				continue;
 			}
 
-			await sql.query(
+			await pool.query(
 				`
 				UPDATE content.mcq_questions
 				SET data = $2::jsonb,
@@ -175,8 +172,12 @@ export async function backfillMcqOptionShuffle(): Promise<void> {
 }
 
 if (import.meta.main) {
-	void backfillMcqOptionShuffle().catch((error) => {
-		console.error(error);
-		process.exitCode = 1;
-	});
+	void backfillMcqOptionShuffle()
+		.catch((error) => {
+			console.error(error);
+			process.exitCode = 1;
+		})
+		.finally(async () => {
+			await pool.end();
+		});
 }

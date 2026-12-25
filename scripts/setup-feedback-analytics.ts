@@ -4,7 +4,7 @@
 import { randomBytes } from 'node:crypto';
 import { mkdir, realpath, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
-import { neon } from '@neondatabase/serverless';
+import { withScriptClient } from './pg-client.ts';
 
 const url = new URL(process.env.DATABASE_URL ?? '');
 const expectedHost = process.env.FEEDBACK_ANALYTICS_CONFIRMED_HOST;
@@ -19,9 +19,11 @@ if (!credentialFile || resolve(credentialFile).startsWith(`${process.cwd()}/`)) 
 }
 if (!process.argv.includes('--apply'))
 	throw new Error('Pass --apply after reviewing the target and migration.');
-const sql = neon(url.toString());
 const role = 'posthog_feedback_reader';
-const existing = await sql`SELECT 1 FROM pg_roles WHERE rolname = ${role}`;
+const existing = await withScriptClient(async (client) => {
+	const result = await client.query('SELECT 1 FROM pg_roles WHERE rolname = $1', [role]);
+	return result.rows;
+});
 if (existing.length)
 	throw new Error('Importer role already exists. Audit it before reusing or rotating it.');
 const password = randomBytes(32).toString('hex');
@@ -56,21 +58,28 @@ if (privateDirectory === repository || privateDirectory.startsWith(`${repository
 	throw new Error('Credential directory resolves inside the repository.');
 }
 await writeFile(credentialFile, `${url.toString()}\n`, { mode: 0o600, flag: 'wx' });
-await sql.transaction([
-	sql.query(
-		`CREATE ROLE ${role} LOGIN PASSWORD '${password}' NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS`
-	),
-	sql.query(`GRANT CONNECT ON DATABASE "${database}" TO ${role}`),
-	sql.query(`GRANT USAGE ON SCHEMA feedback_analytics TO ${role}`),
-	sql.query(
-		`GRANT SELECT ON feedback_analytics.feedback, feedback_analytics.bug_reports TO ${role}`
-	),
-	sql.query(`GRANT ${role} TO CURRENT_USER`),
-	sql.query(`SET LOCAL ROLE ${role}`),
-	sql.query(audit),
-	sql.query('SELECT id FROM feedback_analytics.feedback LIMIT 0'),
-	sql.query('SELECT id FROM feedback_analytics.bug_reports LIMIT 0'),
-	sql.query('RESET ROLE'),
-	sql.query(`REVOKE ${role} FROM CURRENT_USER`)
-]);
+await withScriptClient(async (client) => {
+	await client.query('BEGIN');
+	try {
+		await client.query(
+			`CREATE ROLE ${role} LOGIN PASSWORD '${password}' NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS`
+		);
+		await client.query(`GRANT CONNECT ON DATABASE "${database}" TO ${role}`);
+		await client.query(`GRANT USAGE ON SCHEMA feedback_analytics TO ${role}`);
+		await client.query(
+			`GRANT SELECT ON feedback_analytics.feedback, feedback_analytics.bug_reports TO ${role}`
+		);
+		await client.query(`GRANT ${role} TO CURRENT_USER`);
+		await client.query(`SET LOCAL ROLE ${role}`);
+		await client.query(audit);
+		await client.query('SELECT id FROM feedback_analytics.feedback LIMIT 0');
+		await client.query('SELECT id FROM feedback_analytics.bug_reports LIMIT 0');
+		await client.query('RESET ROLE');
+		await client.query(`REVOKE ${role} FROM CURRENT_USER`);
+		await client.query('COMMIT');
+	} catch (error) {
+		await client.query('ROLLBACK');
+		throw error;
+	}
+});
 console.log('Restricted importer provisioned. Credentials saved to the specified private file.');

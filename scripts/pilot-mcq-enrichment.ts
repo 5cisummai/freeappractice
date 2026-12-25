@@ -3,7 +3,6 @@ import 'dotenv/config';
 import { mkdir, readFile, appendFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
-import { neon } from '@neondatabase/serverless';
 import { Output, ToolLoopAgent } from 'ai';
 import { z } from 'zod';
 import { AP_DATA } from '../src/lib/catalog/courses';
@@ -24,6 +23,7 @@ import {
 	type PilotRecord,
 	type PilotQuestion
 } from './lib/mcq-enrichment-pilot';
+import { withScriptPool } from './pg-client.ts';
 
 export async function main(args = process.argv.slice(2)) {
 	const { values } = parseArgs({
@@ -57,13 +57,14 @@ export async function main(args = process.argv.slice(2)) {
 		throw new Error('limit must be positive and concurrency must be between 1 and 20');
 	const course = AP_DATA.courses.find((c) => c.name === values.course || c.id === values.course);
 	if (!course) throw new Error('Unknown course');
-	if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is required');
-	const sql = neon(process.env.DATABASE_URL);
 	// Intentionally SELECT-only. Load complete course inventory so stimulus siblings cannot be truncated.
-	const questions = (await sql.query(
-		'SELECT question_id AS "questionId", data FROM content.mcq_questions WHERE active = true AND data->>\'course\' = $1 ORDER BY question_id',
-		[course.name]
-	)) as PilotQuestion[];
+	const questions = await withScriptPool(async (pool) => {
+		const result = await pool.query<PilotQuestion>(
+			'SELECT question_id AS "questionId", data FROM content.mcq_questions WHERE active = true AND data->>\'course\' = $1 ORDER BY question_id',
+			[course.name]
+		);
+		return result.rows;
+	});
 	const sample = selectPilotSample(
 		questions,
 		course.units.map((u) => u.label),

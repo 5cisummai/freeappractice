@@ -49,7 +49,7 @@ jobs:
           BETTER_AUTH_SECRET: build-time-placeholder-secret-min-32-chars
           BETTER_AUTH_URL: http://localhost:4173
           PUBLIC_BASE_URL: http://localhost:4173
-          DATABASE_URL: postgresql://build:placeholder@build-placeholder.neon.tech/neondb?sslmode=require
+          DATABASE_URL: postgresql://build:placeholder@127.0.0.1:5432/build
           OPEN_AI_KEY: sk-ci-placeholder
           PUBLIC_GOOGLE_CLIENT_ID: ci.apps.googleusercontent.com
           PUBLIC_POSTHOG_PROJECT_TOKEN: phc_ci
@@ -64,7 +64,7 @@ jobs:
           BETTER_AUTH_SECRET: build-time-placeholder-secret-min-32-chars
           BETTER_AUTH_URL: http://localhost:4173
           PUBLIC_BASE_URL: http://localhost:4173
-          DATABASE_URL: postgresql://build:placeholder@build-placeholder.neon.tech/neondb?sslmode=require
+          DATABASE_URL: postgresql://build:placeholder@127.0.0.1:5432/build
           OPEN_AI_KEY: sk-ci-placeholder
           PUBLIC_GOOGLE_CLIENT_ID: ci.apps.googleusercontent.com
           PUBLIC_POSTHOG_PROJECT_TOKEN: phc_ci
@@ -72,8 +72,11 @@ jobs:
           RESEND_API_KEY: re_ci
           GITHUB_BUG_REPORT_TOKEN: ghp_ci
 
+  # Applies migrations to the DATABASE_URL / STAGING_DATABASE_URL secret target.
+  # On Railway you may instead run db:apply in a release step; keep one path
+  # authoritative per environment. See docs/railway.md.
   migrate:
-    name: Apply Neon migrations
+    name: Apply Postgres migrations
     if: github.event_name == 'push'
     needs: quality
     runs-on: ubuntu-latest
@@ -136,7 +139,7 @@ jobs:
           BETTER_AUTH_SECRET: build-time-placeholder-secret-min-32-chars
           BETTER_AUTH_URL: http://localhost:4173
           PUBLIC_BASE_URL: http://localhost:4173
-          DATABASE_URL: postgresql://build:placeholder@build-placeholder.neon.tech/neondb?sslmode=require
+          DATABASE_URL: postgresql://build:placeholder@127.0.0.1:5432/build
           OPEN_AI_KEY: sk-ci-placeholder
           PUBLIC_GOOGLE_CLIENT_ID: ci.apps.googleusercontent.com
           PUBLIC_POSTHOG_PROJECT_TOKEN: phc_ci

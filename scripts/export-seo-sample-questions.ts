@@ -2,36 +2,26 @@
  * Select 3–5 deterministic MCQ IDs per unit practice page from the serving pool.
  *
  * Run when the public sample set should refresh. The committed JSON stores IDs.
- * Unit pages load the current text and serving status from Neon at request time.
+ * Unit pages load the current text and serving status from the database at request time.
  *
  *   bun run seo:export-samples
  */
 import 'dotenv/config';
 import { writeFileSync } from 'node:fs';
-import { neon } from '@neondatabase/serverless';
 import { getAllPageSlugs, getPageBySlug } from '../src/lib/catalog/practice-pages.ts';
 import {
 	buildSeoSampleQuestionsSnapshot,
 	parseSeoSampleQuestionCandidate,
 	type SeoSampleQuestionCandidate
 } from '../src/lib/seo/sample-questions.ts';
+import { withScriptPool } from './pg-client.ts';
 
 const OUTPUT_PATH = new URL('../src/lib/seo/data/unit-sample-questions.json', import.meta.url);
 
 type SampleRow = { question_id: string; data: unknown };
 
-function requireDatabaseUrl(): string {
-	const url = process.env.DATABASE_URL?.trim();
-	if (!url) throw new Error('DATABASE_URL is required');
-	if (!/^postgres(?:ql)?:\/\//i.test(url)) {
-		throw new Error('DATABASE_URL must be a Neon PostgreSQL connection string');
-	}
-	return url;
-}
-
-const sql = neon(requireDatabaseUrl());
-
-const rows = (await sql`
+const rows = await withScriptPool(async (pool) => {
+	const result = await pool.query<SampleRow>(`
 	WITH eligible AS (
 		SELECT
 			q.question_id,
@@ -62,7 +52,9 @@ const rows = (await sql`
 	FROM eligible
 	WHERE rn <= 12
 	ORDER BY question_id
-`) as SampleRow[];
+`);
+	return result.rows;
+});
 
 const pages = getAllPageSlugs()
 	.map((slug) => getPageBySlug(slug))
@@ -80,6 +72,7 @@ if (incomplete.length > 0) {
 		`Fewer than three eligible samples for: ${incomplete.map((page) => page.slug).join(', ')}`
 	);
 }
+
 writeFileSync(OUTPUT_PATH, `${JSON.stringify(snapshot, null, '\t')}\n`);
 
 const questionCount = Object.values(snapshot).reduce(

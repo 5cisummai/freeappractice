@@ -4,9 +4,8 @@ import {
 	APP_BASE_URL,
 	WEBSITE_URL,
 	BETTER_AUTH_URL,
-	VERCEL_URL,
-	VERCEL_BRANCH_URL,
-	VERCEL_PROJECT_PRODUCTION_URL
+	RAILWAY_PUBLIC_DOMAIN,
+	RAILWAY_STATIC_URL
 } from '$app/env/private';
 
 const PRODUCTION_ORIGINS = ['https://freeappractice.org', 'https://www.freeappractice.org'];
@@ -33,9 +32,8 @@ function collectOriginsFromEnv(): Set<string> {
 		APP_BASE_URL,
 		WEBSITE_URL,
 		BETTER_AUTH_URL,
-		VERCEL_URL ? `https://${VERCEL_URL}` : undefined,
-		VERCEL_BRANCH_URL ? `https://${VERCEL_BRANCH_URL}` : undefined,
-		VERCEL_PROJECT_PRODUCTION_URL ? `https://${VERCEL_PROJECT_PRODUCTION_URL}` : undefined
+		RAILWAY_PUBLIC_DOMAIN,
+		RAILWAY_STATIC_URL
 	]) {
 		const origin = toOrigin(value);
 		if (origin) origins.add(origin);

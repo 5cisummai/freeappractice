@@ -11,9 +11,9 @@ import { drizzleAdapter } from '@better-auth/drizzle-adapter';
 import { oneTap } from 'better-auth/plugins';
 import { admin } from 'better-auth/plugins/admin';
 import { sveltekitCookies } from 'better-auth/svelte-kit';
-import { waitUntil } from '@vercel/functions';
 import { building } from '$app/env';
 import { getRequestEvent } from '$app/server';
+import { scheduleBackgroundTask } from '#lib/server/background-task.server.js';
 
 import {
 	BETTER_AUTH_SECRET,
@@ -100,9 +100,8 @@ export const auth = betterAuth({
 	database: drizzleAdapter(db, {
 		provider: 'pg',
 		schema: betterAuthSchema,
-		// Neon HTTP has no interactive transaction/session API. Better Auth's
-		// adapter will issue its independent statements sequentially.
-		transaction: false
+		// pg Pool supports interactive transactions for Better Auth writes.
+		transaction: true
 	}),
 	trustedOrigins: getTrustedOrigins(),
 	rateLimit: {
@@ -121,7 +120,7 @@ export const auth = betterAuth({
 				before: async (user) => ({ data: { ...user, name: limitNameLength(user.name) } }),
 				after: async (user, context) => {
 					await createUserProfile(user.id);
-					if (user.emailVerified) waitUntil(syncResendContact(user));
+					if (user.emailVerified) scheduleBackgroundTask(syncResendContact(user));
 					// Mark every new account for onboarding via httpOnly cookie.
 					// Covers email signup, Google OAuth, and One Tap through one Better Auth hook.
 					try {
@@ -187,7 +186,7 @@ export const auth = betterAuth({
 			},
 			afterDelete: async (user) => {
 				await deleteAppDataDocuments([user.id]);
-				waitUntil(processAccountDeletionCleanup(user.id));
+				scheduleBackgroundTask(processAccountDeletionCleanup(user.id));
 			}
 		}
 	},
@@ -253,7 +252,7 @@ export const auth = betterAuth({
 			);
 		},
 		afterEmailVerification: async (user) => {
-			waitUntil(syncResendContact(user));
+			scheduleBackgroundTask(syncResendContact(user));
 			captureAnonymousServerMetric('account_email_verified', {
 				source: 'better_auth'
 			});
@@ -271,12 +270,12 @@ export const auth = betterAuth({
 			joins: true
 		},
 		ipAddress: {
-			// Prefer Vercel's single-value client IP; multi-hop XFF is untrusted without CIDRs.
+			// Prefer platform single-value client IP; multi-hop XFF is untrusted without CIDRs.
 			ipAddressHeaders: ['x-real-ip', 'x-forwarded-for']
 		},
 		backgroundTasks: {
 			handler: (promise) => {
-				waitUntil(promise);
+				scheduleBackgroundTask(promise);
 			}
 		}
 	},

@@ -7,9 +7,9 @@
 import 'dotenv/config';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import { neon } from '@neondatabase/serverless';
 import { parseApArtHistoryCsv } from '../../src/lib/ap-art-history/parse-csv.ts';
 import type { ApArtHistoryWorkRow } from '../../src/lib/ap-art-history/types.ts';
+import { withScriptPool } from '../pg-client.ts';
 
 const COLUMNS_PER_ROW = 16;
 const defaultCsvPath = resolve(process.cwd(), 'docs/research/ap-art-history-250-image-set.csv');
@@ -78,15 +78,18 @@ export async function syncApArtHistoryWorks(
 }
 
 async function main(): Promise<void> {
-	const databaseUrl = process.env.DATABASE_URL?.trim();
-	if (!databaseUrl) throw new Error('DATABASE_URL is required');
-	if (!/^postgres(?:ql)?:\/\//i.test(databaseUrl)) {
-		throw new Error('DATABASE_URL must be a Neon PostgreSQL connection string');
-	}
-
 	const csvPath = process.argv[2]?.trim() || defaultCsvPath;
 	const rows = parseApArtHistoryCsv(await readFile(csvPath, 'utf8'));
-	const count = await syncApArtHistoryWorks(neon(databaseUrl), rows);
+	const count = await withScriptPool(async (pool) =>
+		syncApArtHistoryWorks(
+			{
+				query: async (text, params) => {
+					await pool.query(text, params);
+				}
+			},
+			rows
+		)
+	);
 	console.log(`Synced ${count} AP Art History works from ${csvPath}`);
 }
 

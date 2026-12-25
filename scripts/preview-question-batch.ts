@@ -145,7 +145,7 @@ async function main() {
 		process.exit(1);
 	}
 	if (!process.env.AI_GATEWAY_API_KEY && !process.env.VERCEL_OIDC_TOKEN) {
-		console.error('AI_GATEWAY_API_KEY (or VERCEL_OIDC_TOKEN) is not set');
+		console.error('AI_GATEWAY_API_KEY is not set');
 		process.exit(1);
 	}
 
