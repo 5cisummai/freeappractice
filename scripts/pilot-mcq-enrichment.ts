@@ -1,4 +1,4 @@
-/** Read-only proposals: bun --preload ./scripts/bun-sveltekit-env-preload.ts scripts/pilot-mcq-enrichment.ts --help */
+/** Read-only proposals: tsx --import ./scripts/sveltekit-env-register.mjs scripts/pilot-mcq-enrichment.ts --help */
 import 'dotenv/config';
 import { mkdir, readFile, appendFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';

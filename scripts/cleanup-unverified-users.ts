@@ -4,9 +4,9 @@
  * Manually delete stale *unverified* Better Auth users (and related rows).
  * Defaults to dry-run. Never deletes a user who is verified at delete time.
  *
- *   bun run auth:cleanup-unverified
- *   bun run auth:cleanup-unverified -- --days 1
- *   bun run auth:cleanup-unverified -- --confirm --days 1
+ *   pnpm run auth:cleanup-unverified
+ *   pnpm run auth:cleanup-unverified -- --days 1
+ *   pnpm run auth:cleanup-unverified -- --confirm --days 1
  */
 import 'dotenv/config';
 import { and, eq, lt, or } from 'drizzle-orm';

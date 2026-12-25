@@ -1,0 +1,20 @@
+# pnpm 12+ project settings (non-auth config lives here, not in package.json / .npmrc).
+engineStrict: true
+
+overrides:
+  '@better-auth/oauth-provider': 1.7.7
+  motion-dom: 12.40.0
+
+allowBuilds:
+  esbuild: true
+  better-sqlite3: true
+  core-js: true
+
+# Lockfile was resolved with packages published inside pnpm 12's default
+# minimumReleaseAge window; allow these pinned versions through.
+minimumReleaseAgeExclude:
+  - '@isaacs/nonrecursive-glob-match'
+  - '@tabler/icons'
+  - '@tabler/icons-svelte'
+  - ajv
+  - minimatch

@@ -5,7 +5,7 @@
  * low-water deficits, and idle stale pending jobs that are already at target.
  * Full-catalog count + bulk upsert. Ops only, not cron.
  *
- *   bun run pool:reconcile
+ *   pnpm run pool:reconcile
  */
 
 import 'dotenv/config';

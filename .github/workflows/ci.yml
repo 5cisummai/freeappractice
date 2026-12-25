@@ -23,27 +23,33 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup Bun
-        uses: oven-sh/setup-bun@v2
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
         with:
-          bun-version: 1.3.14
+          version: 12.30.1
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
 
       - name: Install dependencies
-        run: bun install --frozen-lockfile
+        run: pnpm install --frozen-lockfile
 
       - name: Cache ESLint
         uses: actions/cache@v4
         with:
           path: .eslintcache
-          key: eslint-${{ runner.os }}-${{ hashFiles('eslint.config.js', 'bun.lock') }}
+          key: eslint-${{ runner.os }}-${{ hashFiles('eslint.config.js', 'pnpm-lock.yaml') }}
           restore-keys: |
             eslint-${{ runner.os }}-
 
       - name: Lint
-        run: bun run lint
+        run: pnpm run lint
 
       - name: Typecheck
-        run: bun run check
+        run: pnpm run check
         env:
           # Placeholders so $env/static modules resolve for svelte-check (not real secrets).
           BETTER_AUTH_SECRET: build-time-placeholder-secret-min-32-chars
@@ -58,7 +64,7 @@ jobs:
           GITHUB_BUG_REPORT_TOKEN: ghp_ci
 
       - name: Unit tests
-        run: bun run test:unit
+        run: pnpm run test:unit
         env:
           # Placeholders so $env/static modules resolve for vitest (not real secrets).
           BETTER_AUTH_SECRET: build-time-placeholder-secret-min-32-chars
@@ -88,13 +94,19 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup Bun
-        uses: oven-sh/setup-bun@v2
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
         with:
-          bun-version: 1.3.14
+          version: 12.30.1
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
 
       - name: Install dependencies
-        run: bun install --frozen-lockfile
+        run: pnpm install --frozen-lockfile
 
       - name: Require DATABASE_URL
         run: |
@@ -105,13 +117,13 @@ jobs:
           echo "DATABASE_URL is set. Applying migrations, then idempotent backfills."
 
       - name: Apply database migrations
-        run: bun run db:apply
+        run: pnpm run db:apply
 
       # Data backfills run after db:apply so schema/tables exist first.
       # Each step must be idempotent (safe on every deploy). There is no
       # continue-on-error, so a failure fails the job and is visible in CI logs.
       - name: Backfill MCQ option shuffle
-        run: bun run db:backfill-mcq-option-shuffle
+        run: pnpm run db:backfill-mcq-option-shuffle
       # Add other required backfills here
 
   build:
@@ -124,16 +136,22 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup Bun
-        uses: oven-sh/setup-bun@v2
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
         with:
-          bun-version: 1.3.14
+          version: 12.30.1
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
 
       - name: Install dependencies
-        run: bun install --frozen-lockfile
+        run: pnpm install --frozen-lockfile
 
       - name: Build
-        run: bun run build
+        run: pnpm run build
         env:
           # Placeholders so $env/static modules resolve at build time (not real secrets).
           BETTER_AUTH_SECRET: build-time-placeholder-secret-min-32-chars

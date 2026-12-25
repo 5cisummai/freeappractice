@@ -1,6 +1,6 @@
 /**
  * One-shot AI Gateway smoke tests for local verification.
- * Usage: bun --preload ./scripts/bun-sveltekit-env-preload.ts scripts/smoke-ai-gateway.ts
+ * Usage: tsx --import ./scripts/sveltekit-env-register.mjs scripts/smoke-ai-gateway.ts
  */
 import { embed, generateText, Output, ToolLoopAgent, isStepCount } from 'ai';
 import { z } from 'zod';

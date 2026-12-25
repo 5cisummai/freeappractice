@@ -2,7 +2,7 @@
  * Shuffle MCQ option order for rows that still have LLM A-bias (optionsShuffled ≠ true).
  * Idempotent — safe to re-run from CI after `db:apply`.
  *
- *   bun run db:backfill-mcq-option-shuffle
+ *   pnpm run db:backfill-mcq-option-shuffle
  */
 import 'dotenv/config';
 import {

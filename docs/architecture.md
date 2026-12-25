@@ -4,7 +4,7 @@ Reviewed against the working tree on 2026-11-03. This document describes the mai
 
 ## Application structure
 
-Free AP Practice is a Bun/TypeScript application built with SvelteKit, Svelte 5, and Tailwind CSS, deployed to Railway. Web pages and HTTP APIs share domain functions. PostgreSQL is the application database, accessed through Drizzle and a `pg` Pool (node-postgres) over TCP.
+Free AP Practice is a Node/TypeScript application (pnpm) built with SvelteKit, Svelte 5, and Tailwind CSS, deployed to Railway. Web pages and HTTP APIs share domain functions. PostgreSQL is the application database, accessed through Drizzle and a `pg` Pool (node-postgres) over TCP.
 
 ```mermaid
 flowchart TD

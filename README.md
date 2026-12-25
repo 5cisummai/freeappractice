@@ -33,8 +33,8 @@ The goal is straightforward: make AP prep feel faster, more personalized, and mo
 
 ### Prerequisites
 
-- Node.js 20+
-- [Bun](https://bun.sh/)
+- Node.js 24+
+- [pnpm](https://pnpm.io/) 12 (via Corepack: `corepack enable`)
 - PostgreSQL (local Compose or Railway Postgres) and optional Redis
 
 ### Setup
@@ -42,7 +42,7 @@ The goal is straightforward: make AP prep feel faster, more personalized, and mo
 1. Install dependencies:
 
    ```sh
-   bun install
+   pnpm install
    ```
 
 2. Copy the example env file and fill in your values:
@@ -64,19 +64,19 @@ The goal is straightforward: make AP prep feel faster, more personalized, and mo
 4. Start the dev server:
 
    ```sh
-   bun dev
+   pnpm dev
    ```
 
 5. Build for production:
 
    ```sh
-   bun run build
+   pnpm run build
    ```
 
 6. Apply pending schema migrations (when `drizzle/` SQL changed):
 
    ```sh
-   bun run db:apply
+   pnpm run db:apply
    ```
 
    Point `DATABASE_URL` at the intended database before running. On push to
@@ -86,13 +86,13 @@ The goal is straightforward: make AP prep feel faster, more personalized, and mo
 7. Run the unit test suite:
 
    ```sh
-   bun test:unit
+   pnpm test:unit
    ```
 
 8. Run the deployed question-generation smoke test:
 
    ```sh
-   SMOKE_BASE_URL=https://staging.example.com bun run smoke:question
+   SMOKE_BASE_URL=https://staging.example.com pnpm run smoke:question
    ```
 
    This checks the public practice page and the same `POST /api/question` path used by the
@@ -102,12 +102,12 @@ The goal is straightforward: make AP prep feel faster, more personalized, and mo
 
 ### Useful scripts
 
-| Command                   | Purpose                                         |
-| ------------------------- | ----------------------------------------------- |
-| `bun check`               | Type-check with `svelte-check`                  |
-| `bun test:unit`           | Run Vitest unit tests                           |
-| `bun run db:apply`        | Apply committed Drizzle migrations to Postgres  |
-| `bun lint` / `bun format` | Oxlint and Prettier                             |
+| Command                     | Purpose                                         |
+| --------------------------- | ----------------------------------------------- |
+| `pnpm check`                | Type-check with `svelte-check`                  |
+| `pnpm test:unit`            | Run Vitest unit tests                           |
+| `pnpm run db:apply`         | Apply committed Drizzle migrations to Postgres  |
+| `pnpm lint` / `pnpm format` | Oxlint and Prettier                             |
 
 ## Environment variables
 
@@ -217,8 +217,8 @@ Deploy to [Railway](https://railway.app/) with `@sveltejs/adapter-node`.
 
 1. Create a Railway project with a web service, Postgres, and Redis. Attach a private bucket for Coach images.
 2. Set production environment variables (at minimum `DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `AI_GATEWAY_API_KEY`, `REDIS_URL`, and `CRON_SECRET`). Use a standard TCP `postgresql://` URL.
-3. Optionally keep GitHub Actions `DATABASE_URL` / `STAGING_DATABASE_URL` secrets so pushes to `main` / `staging` run `bun run db:apply` and idempotent backfills. Railway can also run migrations in a release step; pick one authoritative path per environment.
-4. Build with `bun run build` and start with `node build` (see `railway.toml`).
+3. Optionally keep GitHub Actions `DATABASE_URL` / `STAGING_DATABASE_URL` secrets so pushes to `main` / `staging` run `pnpm run db:apply` and idempotent backfills. Railway can also run migrations in a release step; pick one authoritative path per environment.
+4. Build with `pnpm run build` and start with `node build` (see `railway.toml`).
 5. Add Railway cron services that invoke `/api/cron/*` with `CRON_SECRET`.
 
 `BETTER_AUTH_URL` and `PUBLIC_BASE_URL` must match your production domain. Railway may also inject `RAILWAY_PUBLIC_DOMAIN` for trusted origins.

@@ -1,14 +1,14 @@
 # Database migrations
 
-`drizzle/0000_baseline.sql` and `drizzle/meta/0000_snapshot.json` are generated from the Drizzle schema. They consolidate the migration history through release 1.9.4 (commit `f84356bd3495039fada00c9117c0308360000c6e`). Drizzle Kit 0.31 does not provide a squash command; this baseline was generated with `bun run db:generate --name baseline` in an empty migration directory.
+`drizzle/0000_baseline.sql` and `drizzle/meta/0000_snapshot.json` are generated from the Drizzle schema. They consolidate the migration history through release 1.9.4 (commit `f84356bd3495039fada00c9117c0308360000c6e`). Drizzle Kit 0.31 does not provide a squash command; this baseline was generated with `pnpm run db:generate --name baseline` in an empty migration directory.
 
-Continue changing schema definitions and running `bun run db:generate`, reviewing the generated SQL, then applying with `bun run db:apply`. Do not edit generated snapshots or the journal by hand. The application uses the HTTPS migration runner and `public._neon_schema_migrations`, not the separate ledger used by `drizzle-kit migrate`.
+Continue changing schema definitions and running `pnpm run db:generate`, reviewing the generated SQL, then applying with `pnpm run db:apply`. Do not edit generated snapshots or the journal by hand. The application uses the HTTPS migration runner and `public._neon_schema_migrations`, not the separate ledger used by `drizzle-kit migrate`.
 
 ## Existing databases
 
 The runner verifies every pre-baseline migration against `scripts/neon-baseline-history.json` before recording the baseline. It does not execute the baseline DDL on an already migrated database. Original ledger rows and existing data remain intact, including historical operations tables that are no longer managed by the application schema. The previously supported FRQ migration ID alias remains accepted.
 
-If any historical migration is missing or its checksum differs, adoption fails. Use the release 1.9.4 checkout and its original `bun run db:apply` to finish the old history first, investigating any checksum mismatch rather than changing the ledger to bypass it. Old migrations and their snapshots remain available in Git at the commit above.
+If any historical migration is missing or its checksum differs, adoption fails. Use the release 1.9.4 checkout and its original `pnpm run db:apply` (or the then-current package script) to finish the old history first, investigating any checksum mismatch rather than changing the ledger to bypass it. Old migrations and their snapshots remain available in Git at the commit above.
 
 ## Rewritten applied SQL
 

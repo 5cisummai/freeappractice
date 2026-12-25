@@ -4,9 +4,9 @@
  * Local/ops helper: enqueue catalog deficits, then loop the refill worker until
  * pending work is drained or the daily budget is exhausted.
  *
- *   bun run pool:fill
- *   bun run pool:fill --type mcq
- *   bun run pool:fill --max-rounds 50
+ *   pnpm run pool:fill
+ *   pnpm run pool:fill --type mcq
+ *   pnpm run pool:fill --max-rounds 50
  */
 
 import 'dotenv/config';

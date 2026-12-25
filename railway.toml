@@ -1,6 +1,6 @@
 [build]
 builder = "RAILPACK"
-buildCommand = "bun install --frozen-lockfile && bun run build"
+buildCommand = "pnpm install --frozen-lockfile && pnpm run build"
 
 [deploy]
 startCommand = "node build"

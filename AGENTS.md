@@ -4,7 +4,7 @@
 
 Free AP Practice is an AP exam preparation platform with MCQs, FRQs, progress tracking, Coach, tutoring, study plans, and Super features.
 
-- **Stack:** TypeScript, Bun, SvelteKit, Tailwind CSS, PostgreSQL, Drizzle (`pg` Pool)
+- **Stack:** TypeScript, Node, pnpm, SvelteKit, Tailwind CSS, PostgreSQL, Drizzle (`pg` Pool)
 - **Deployment:** Railway (`@sveltejs/adapter-node`)
 - **Tooling:** Oxlint, Prettier, Svelte MCP, env feature flags (`FLAG_*`)
 
@@ -68,9 +68,9 @@ Use the configured models when available. Otherwise, choose the closest suitable
 Schema: `src/lib/server/neon/schema/`
 
 1. Modify Drizzle schema definitions.
-2. Run `bun run db:generate`.
+2. Run `pnpm run db:generate`.
 3. Review generated SQL and metadata.
-4. Run `bun run db:apply` only when applying the migration is in scope and the target environment is confirmed.
+4. Run `pnpm run db:apply` only when applying the migration is in scope and the target environment is confirmed.
 
 Never:
 

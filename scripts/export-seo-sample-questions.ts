@@ -4,7 +4,7 @@
  * Run when the public sample set should refresh. The committed JSON stores IDs.
  * Unit pages load the current text and serving status from the database at request time.
  *
- *   bun run seo:export-samples
+ *   pnpm run seo:export-samples
  */
 import 'dotenv/config';
 import { writeFileSync } from 'node:fs';

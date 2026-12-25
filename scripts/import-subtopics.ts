@@ -16,7 +16,7 @@ const approval = z
 
 const { values } = parseArgs({ options: { file: { type: 'string' }, apply: { type: 'boolean' } } });
 if (!values.file)
-	throw new Error('Usage: bun scripts/import-subtopics.ts --file reviewed.json [--apply]');
+	throw new Error('Usage: tsx scripts/import-subtopics.ts --file reviewed.json [--apply]');
 const approvals = z
 	.array(approval)
 	.min(1)

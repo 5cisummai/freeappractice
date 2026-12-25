@@ -2,7 +2,7 @@
  * Generate independent MCQs and render their Examfig diagrams into a local HTML gallery.
  * This never reads from or writes to the question pool.
  *
- *   bun run questions:preview -- --course "AP Biology" --unit "Unit 1" --count 5
+ *   pnpm run questions:preview -- --course "AP Biology" --unit "Unit 1" --count 5
  */
 
 import 'dotenv/config';
@@ -129,7 +129,7 @@ function buildHtml(
 async function main() {
 	if (process.argv.includes('--help') || process.argv.includes('-h')) {
 		console.log(
-			'Usage: bun run questions:preview -- --course "AP Biology" [--unit "Unit 1"] [--count 5] [--output tmp/question-previews/run]'
+			'Usage: pnpm run questions:preview -- --course "AP Biology" [--unit "Unit 1"] [--count 5] [--output tmp/question-previews/run]'
 		);
 		return;
 	}
@@ -140,7 +140,7 @@ async function main() {
 
 	if (!course) {
 		console.error(
-			'Usage: bun run questions:preview -- --course "AP Biology" [--unit "Unit 1"] [--count 5] [--output tmp/question-previews/run]'
+			'Usage: pnpm run questions:preview -- --course "AP Biology" [--unit "Unit 1"] [--count 5] [--output tmp/question-previews/run]'
 		);
 		process.exit(1);
 	}

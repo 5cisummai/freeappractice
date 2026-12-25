@@ -876,7 +876,7 @@ export async function runQuestionPoolRefillWorker(
 	const deadlineMs = startedAt + env.workerTimeBudgetMs;
 	const owner = opts?.owner ?? randomUUID();
 
-	// Claim/generate first. Full-catalog reconcile (`bun run pool:reconcile`) still
+	// Claim/generate first. Full-catalog reconcile (`pnpm run pool:reconcile`) still
 	// walks every catalog bucket and belongs to ops — not every scheduled cron run.
 	let processed = 0;
 	let generated = 0;

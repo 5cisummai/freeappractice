@@ -2,7 +2,7 @@
  * Upsert AP Art History 250 CED works from the research CSV into Neon.
  * Idempotent — ON CONFLICT (number) DO UPDATE. Safe to re-run from CI after db:apply.
  *
- *   bun run db:sync-ap-art-history
+ *   pnpm run db:sync-ap-art-history
  */
 import 'dotenv/config';
 import { readFile } from 'node:fs/promises';

@@ -1,5 +1,5 @@
 /**
- * Shared Neon migration helpers used by `bun run db:apply`.
+ * Shared Neon migration helpers used by `pnpm run db:apply`.
  *
  * Extracted so checksum matching and apply order can be unit-tested without
  * opening a database connection.

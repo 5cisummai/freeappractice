@@ -7,10 +7,10 @@
  *
  * Always prints an impact report. Writes require an explicit confirmation token.
  *
- *   bun run pool:retire --dry-run
- *   bun run pool:retire --confirm=RETIRE-POOL
- *   bun run pool:retire --type mcq --confirm=RETIRE-POOL
- *   bun run pool:retire --course "AP Biology" --unit "Unit 1" --confirm=RETIRE-POOL
+ *   pnpm run pool:retire --dry-run
+ *   pnpm run pool:retire --confirm=RETIRE-POOL
+ *   pnpm run pool:retire --type mcq --confirm=RETIRE-POOL
+ *   pnpm run pool:retire --course "AP Biology" --unit "Unit 1" --confirm=RETIRE-POOL
  */
 
 import 'dotenv/config';

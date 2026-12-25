@@ -1,29 +1,19 @@
 #!/usr/bin/env bash
 # Cloud Agent install step for Free AP Practice.
-# Idempotent: safe to re-run. Prepares the pinned bun toolchain, installs
-# dependencies, and seeds placeholder values for the build-time `$env/static/*`
+# Idempotent: safe to re-run. Enables Corepack pnpm, installs dependencies,
+# and seeds placeholder values for the build-time `$env/static/*`
 # variables that SvelteKit requires to exist. Real values injected as Cloud
 # Agent secrets always take precedence and are never overwritten here.
 set -euo pipefail
 
-BUN_VERSION="1.3.14"
+PNPM_VERSION="12.30.1"
 
-# 1. Ensure the pinned bun is installed and available on the shared PATH.
-if ! command -v bun >/dev/null 2>&1 || [ "$(bun --version 2>/dev/null)" != "$BUN_VERSION" ]; then
-	export BUN_INSTALL="$HOME/.bun"
-	curl -fsSL https://bun.sh/install | bash -s "bun-v${BUN_VERSION}"
-fi
-export PATH="$HOME/.bun/bin:$PATH"
-
-# Best-effort symlink onto the shared PATH so non-login shells also find bun.
-# Terminals/start also export ~/.bun/bin directly, so this is not required.
-if command -v sudo >/dev/null 2>&1 && sudo -n true 2>/dev/null; then
-	sudo ln -sf "$HOME/.bun/bin/bun" /usr/local/bin/bun || true
-	sudo ln -sf "$HOME/.bun/bin/bunx" /usr/local/bin/bunx || true
-fi
+# 1. Ensure the pinned pnpm is available via Corepack.
+corepack enable
+corepack prepare "pnpm@${PNPM_VERSION}" --activate
 
 # 2. Install project dependencies from the committed lockfile.
-bun install --frozen-lockfile
+pnpm install --frozen-lockfile
 
 # 3. Seed a local .env with placeholders for the variables SvelteKit resolves at
 #    build time. Only fill a key when it is not already provided by the
@@ -53,4 +43,4 @@ seed PUBLIC_GOOGLE_CLIENT_ID ""
 seed PUBLIC_POSTHOG_PROJECT_TOKEN ""
 seed PUBLIC_POSTHOG_HOST "https://us.i.posthog.com"
 
-echo "Cloud Agent install complete (bun $(bun --version))."
+echo "Cloud Agent install complete (pnpm $(pnpm --version))."

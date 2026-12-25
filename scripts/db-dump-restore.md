@@ -59,7 +59,7 @@ For plain SQL:
 psql "$TARGET_DATABASE_URL" -v ON_ERROR_STOP=1 -f ./tmp/source.sql
 ```
 
-If schema lags the dump tooling, run `DATABASE_URL=$TARGET_DATABASE_URL bun run db:apply` after restore.
+If schema lags the dump tooling, run `DATABASE_URL=$TARGET_DATABASE_URL pnpm run db:apply` after restore.
 
 ## Verify counts
 
