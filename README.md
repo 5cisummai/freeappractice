@@ -132,7 +132,7 @@ Commonly needed for full functionality:
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`                                    | Google OAuth                                                                                      |
 | `PUBLIC_GOOGLE_CLIENT_ID`                                                      | Google One Tap on the client                                                                      |
 | `RESEND_API_KEY` / `RESEND_FROM`                                               | Transactional email                                                                               |
-| `COACH_IMAGE_S3_*`                                                             | Private Coach image storage (S3-compatible / Railway buckets)                                     |
+| `S3_ENDPOINT` / `S3_BUCKET` / `S3_REGION` / `S3_ACCESS_KEY_ID` / `S3_SECRET_ACCESS_KEY` | Private Coach image storage (Railway Buckets / S3-compatible)                          |
 | `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` / `AWS_REGION` / `AWS_S3_BUCKET` | Optional legacy S3 import tooling                                                                 |
 | `AWS_SESSION_TOKEN`                                                            | Optional temporary/assumed-role credentials                                                       |
 | `PUBLIC_BASE_URL`                                                              | Canonical site URL                                                                                |
@@ -158,7 +158,7 @@ use Redis. For local Redis testing, point `REDIS_URL` at a local Redis server
 Pool fill targets, leases, and daily LLM budget are coded in `src/lib/question-bank/pool-constants.ts` (not env). See `docs/question-pool-runbook.md`.
 
 Dickie is offline. Existing conversations, audit records, and image metadata remain in Postgres.
-Configure `COACH_IMAGE_S3_*` for account deletion and orphaned attachment cleanup.
+Configure `S3_*` for account deletion and orphaned attachment cleanup.
 
 ### AI Gateway
 

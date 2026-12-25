@@ -84,12 +84,18 @@ export const variables = defineEnvVars({
 		schema: optional,
 		description: 'Railway static/public URL if provided by the platform.'
 	},
-	COACH_IMAGE_S3_ENDPOINT: { schema: optional },
-	COACH_IMAGE_S3_ACCESS_KEY: { schema: optional },
-	COACH_IMAGE_S3_SECRET_KEY: { schema: optional },
-	COACH_IMAGE_S3_BUCKET: { schema: optional },
-	COACH_IMAGE_S3_REGION: {
+	S3_ENDPOINT: {
 		schema: optional,
-		description: 'S3 region for coach images. Defaults to us-east-1.'
-	}
+		description: 'S3-compatible endpoint URL (Railway Buckets / local RustFS).'
+	},
+	S3_BUCKET: {
+		schema: optional,
+		description: 'S3 bucket name for Coach images and private object storage.'
+	},
+	S3_REGION: {
+		schema: optional,
+		description: 'S3 region. Defaults to us-east-1.'
+	},
+	S3_ACCESS_KEY_ID: { schema: optional },
+	S3_SECRET_ACCESS_KEY: { schema: optional }
 });
