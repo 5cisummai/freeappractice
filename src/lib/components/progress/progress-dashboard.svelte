@@ -5,11 +5,10 @@
 	import * as Tabs from '#lib/components/ui/tabs/index.js';
 	import { onboardingCourses } from '#lib/onboarding-courses.js';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
-	import TargetIcon from '@lucide/svelte/icons/target';
 	import * as Alert from '#lib/components/ui/alert/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
-	import * as Empty from '#lib/components/ui/empty/index.js';
+	import EmptyState from '#lib/components/app/empty-state.svelte';
 	import * as Progress from '#lib/components/ui/progress/index.js';
 	import * as Select from '#lib/components/ui/select/index.js';
 	import PageShell from '#lib/components/layout/page-shell.svelte';
@@ -140,16 +139,17 @@
 		</Alert.Root>
 	{/if}
 	{#if !practiced && !historyItems.length && !historyError}
-		<Empty.Root class="rounded-2xl border py-14">
-			<Empty.Header>
-				<Empty.Media variant="icon"><TargetIcon /></Empty.Media>
-				<Empty.Title>See how you’re doing</Empty.Title>
-				<Empty.Description>
-					Answer a few questions to see your scores and find units to review.
-				</Empty.Description>
-			</Empty.Header>
-			<Button href={practiceHref(all ? '' : selectedCourse)}>Start practicing</Button>
-		</Empty.Root>
+		<EmptyState
+			title="See how you’re doing"
+			description="Answer a few questions to see your scores and find units to review."
+			imageUrl="/illustrations/target.png"
+		>
+			{#snippet button()}
+				<Button href={practiceHref(all ? '' : selectedCourse)} variant="outline">
+					Start practicing
+				</Button>
+			{/snippet}
+		</EmptyState>
 	{:else}
 		<Tabs.Root bind:value={view} class="min-w-0 gap-6">
 			<Tabs.List variant="line" class="w-full justify-start border-b" aria-label="Progress view">
