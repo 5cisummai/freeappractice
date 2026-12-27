@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { authClient } from '#lib/auth/client.js';
 	import { PRICES } from '#lib/billing/plans.js';
+	import PageShell from '#lib/components/layout/page-shell.svelte';
 	import PricingCards from '#lib/components/marketing/pricing-cards.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { toast } from 'svelte-sonner';
@@ -25,8 +26,7 @@
 
 <svelte:head><title>Billing | Free AP Practice</title></svelte:head>
 
-<div class="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6">
-	<h1 class="sr-only">Billing</h1>
+<PageShell title="Billing">
 	<PricingCards>
 		{#snippet actions(paid)}
 			{#if paid && data.plan === 'free'}
@@ -55,4 +55,4 @@
 			{/if}
 		{/snippet}
 	</PricingCards>
-</div>
+</PageShell>
