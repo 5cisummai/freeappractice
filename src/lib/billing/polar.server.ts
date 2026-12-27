@@ -234,6 +234,7 @@ export async function syncPolarSubscription(
 
 export type PolarBillingSummary = {
 	accessReason: 'grant' | 'subscription' | 'past_due_grace' | null;
+	polarAvailable: boolean;
 	hasPolarSubscription: boolean;
 	cancelAtPeriodEnd: boolean;
 	periodEnd: string | null;
@@ -261,6 +262,7 @@ export async function getPolarBillingSummary(
 
 	return {
 		accessReason,
+		polarAvailable: polarClient !== null,
 		hasPolarSubscription: Boolean(row),
 		cancelAtPeriodEnd: row?.cancelAtPeriodEnd ?? false,
 		periodEnd: row?.periodEnd ? new Date(row.periodEnd).toISOString() : null

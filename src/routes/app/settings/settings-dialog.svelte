@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { PRICES, PLAN_DEFINITIONS } from '#lib/billing/plans.js';
 	import SupporterBadge from '#lib/components/app/supporter-badge.svelte';
 	import ProfileSettings from './profile-settings.svelte';
 	import { resolve } from '$app/paths';
@@ -168,7 +167,7 @@
 	const showGrantOnlyMessage = $derived(
 		!data.billing.hasPolarSubscription && data.billing.accessReason === 'grant'
 	);
-	const showUpgradeButtons = $derived(
+	const showUpdatePlan = $derived(
 		!data.billing.hasPolarSubscription &&
 			data.billing.accessReason !== 'grant' &&
 			(data.planLabel === 'Free' || data.billing.accessReason === null)
@@ -285,18 +284,6 @@
 			toast.error(error instanceof Error ? error.message : 'Could not update teaching style.');
 		} finally {
 			dickieProfileBusy = false;
-		}
-	}
-
-	async function handleCheckout(slug: `${keyof typeof PRICES}-${'monthly' | 'yearly'}`) {
-		if (billingBusy) return;
-		billingBusy = true;
-		try {
-			await authClient.checkout({ slug });
-		} catch (error) {
-			toast.error(error instanceof Error ? error.message : 'Could not start checkout.');
-		} finally {
-			billingBusy = false;
 		}
 	}
 
@@ -882,7 +869,7 @@
 										type="button"
 										variant="outline"
 										size="sm"
-										disabled={billingBusy}
+										disabled={billingBusy || !data.billing.polarAvailable}
 										onclick={() => {
 											void handleManageBilling();
 										}}
@@ -890,28 +877,10 @@
 										{billingBusy ? 'Opening...' : 'Manage billing'}
 									</Button>
 								</SettingsItem>
-							{:else if showUpgradeButtons}
-								{#each ['super'] as const as plan (plan)}
-									<SettingsItem
-										title={PLAN_DEFINITIONS[plan].label}
-										description="Get Dickie, personalized lessons and memory, plus a Supporter badge. Your support helps keep practice free."
-									>
-										<div class="flex flex-wrap justify-end gap-2">
-											{#each ['monthly', 'yearly'] as const as period (period)}
-												<Button
-													type="button"
-													variant={period === 'monthly' ? 'outline' : 'default'}
-													size="sm"
-													disabled={billingBusy}
-													onclick={() => void handleCheckout(`${plan}-${period}`)}
-												>
-													${PRICES[plan][period]}
-													{period}
-												</Button>
-											{/each}
-										</div>
-									</SettingsItem>
-								{/each}
+							{:else if showUpdatePlan}
+								<SettingsItem title="Update plan" description="Compare Free and Supporter.">
+									<Button href={resolve('app/billing')} variant="outline" size="sm">Update plan</Button>
+								</SettingsItem>
 							{/if}
 						</SettingsSection>
 					</SettingsSection>

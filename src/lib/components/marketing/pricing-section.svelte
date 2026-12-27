@@ -1,40 +1,6 @@
 <script lang="ts">
-	import { resolve } from '$app/paths';
-	import Check from '@tabler/icons-svelte/icons/check';
-	import { planLimit, PRICES } from '#lib/billing/plans.js';
-	import SupporterBadge from '#lib/components/app/supporter-badge.svelte';
-	import { Button } from '#lib/components/ui/button/index.js';
-	import { Card } from '#lib/components/ui/card/index.js';
+	import PricingCards from './pricing-cards.svelte';
 	import SectionIntro from './section-intro.svelte';
-
-	const plans = [
-		{
-			name: 'Free',
-			image: '/illustrations/books.png',
-			price: '$0',
-			period: 'forever',
-			note: 'Start without an account.',
-			features: [
-				'Unlimited practice across 20+ AP subjects',
-				'Instant answer explanations',
-				'Graded quizzes by unit'
-			]
-		},
-		{
-			name: 'Supporter',
-			image: '/illustrations/lightbulb.png',
-			price: `$${PRICES.super.monthly}`,
-			period: 'per month',
-			note: `Or $${PRICES.super.yearly} per year`,
-			features: [
-				'Everything in Free',
-				'Personalized lessons',
-				`Dickie with memory and ${planLimit('super', 'monthlyCredits')} credits per month`,
-				'Supporter badge for your profile',
-				'Your support helps keep AP practice free'
-			]
-		}
-	];
 </script>
 
 <section
@@ -48,53 +14,7 @@
 			Practice for free, or add Supporter for lessons built around your AP classes.
 		{/snippet}
 	</SectionIntro>
-	<div class="mt-8 grid gap-4 lg:grid-cols-2 lg:gap-5">
-		{#each plans as plan (plan.name)}
-			{const paid = $derived(plan.name !== 'Free')}
-			<Card
-				class="relative isolate rounded-2xl p-5 shadow-none sm:p-8 {plan.name === 'Supporter'
-					? 'ring-primary/40'
-					: ''}"
-			>
-				{#if plan.name === 'Supporter'}
-					<div
-						aria-hidden="true"
-						class="absolute inset-0 -z-10 bg-[url('/hero-bg.webp')] bg-cover bg-bottom opacity-25 dark:bg-[url('/hero-bg-dark.webp')]"
-					></div>
-				{/if}
-				<div>
-					<img
-						src={plan.image}
-						alt=""
-						loading="lazy"
-						class="float-right size-20 object-contain xl:size-24"
-					/>
-					<h3 class="text-xl font-semibold tracking-tight">
-						{#if plan.name === 'Supporter'}<SupporterBadge />{:else}{plan.name}{/if}
-					</h3>
-					<p class="mt-3 flex flex-wrap items-baseline gap-2">
-						<span class="font-display text-4xl tracking-tight sm:text-5xl">{plan.price}</span>
-						<span class="text-muted-foreground">{plan.period}</span>
-					</p>
-					<p class="mt-2 text-muted-foreground">{plan.note}</p>
-				</div>
-				<ul class="space-y-3 border-t pt-6 text-base">
-					{#each plan.features as feature (feature)}
-						<li class="flex gap-3">
-							<Check aria-hidden="true" class="mt-0.5 size-5 shrink-0 text-primary" />
-							{feature}
-						</li>
-					{/each}
-				</ul>
-				<Button
-					class="mt-auto w-full"
-					size="lg"
-					variant={plan.name === 'Supporter' ? 'default' : 'outline'}
-					href={paid ? `${resolve('app')}?settings=plan` : '#practice'}
-				>
-					{paid ? `Sign in for ${plan.name}` : 'Practice for free'}
-				</Button>
-			</Card>
-		{/each}
+	<div class="mt-8">
+		<PricingCards />
 	</div>
 </section>
