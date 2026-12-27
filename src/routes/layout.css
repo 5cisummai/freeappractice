@@ -279,6 +279,22 @@
 	line-height: 1.75;
 }
 
+.prose.blog-article {
+	@apply text-base leading-7 wrap-break-word sm:text-lg sm:leading-8;
+}
+
+.prose.blog-article :is(h2, h3, h4) {
+	@apply mt-10 mb-4 font-display leading-tight font-medium text-balance;
+}
+
+.prose.blog-article > :first-child {
+	margin-top: 0;
+}
+
+.prose.blog-article table {
+	@apply block overflow-x-auto;
+}
+
 .prose a {
 	color: var(--primary);
 	text-decoration-line: underline;

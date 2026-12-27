@@ -18,6 +18,7 @@ export const load: PageServerLoad = async ({ params }) => {
 		post: {
 			id: post.id,
 			title: post.title,
+			category: post.category,
 			slug: post.slug,
 			excerpt: post.excerpt,
 			coverImage: post.coverImage ?? null,

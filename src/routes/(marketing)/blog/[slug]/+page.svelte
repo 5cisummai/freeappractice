@@ -1,15 +1,14 @@
 <script lang="ts">
 	import EditorialPage from '#lib/components/marketing/editorial-page.svelte';
 	import 'highlight.js/styles/rose-pine-dawn.min.css';
-	import PublicPageHero from '#lib/components/marketing/public-page-hero.svelte';
 	import BlogRelatedLinks from '#lib/components/blog/blog-related-links.svelte';
 	import type { PageData } from './$types';
 	import { resolve } from '$app/paths';
-	import { Button } from '#lib/components/ui/button/index.js';
 	import { formatBlogDate } from '#lib/blog/format.js';
 	import ArrowLeftIcon from '@tabler/icons-svelte/icons/arrow-left';
 
 	let { data }: { data: PageData } = $props();
+	const date = $derived(data.post.publishedAt ?? data.post.createdAt);
 </script>
 
 <svelte:head>
@@ -40,57 +39,47 @@
 </svelte:head>
 
 <EditorialPage>
-	<div class="mx-auto w-full max-w-3xl px-5 pt-10 sm:px-8 lg:pt-12">
-		<article class="w-full min-w-0">
-			<Button variant="ghost" href={resolve('blog')} class="mb-10 border-b border-border/60 pb-8">
-				<ArrowLeftIcon class="size-4" />All posts
-			</Button>
-
-			{#if data.post.coverImage}
-				<img
-					src={data.post.coverImage}
-					alt={data.post.title}
-					class="mb-8 h-64 w-full rounded-2xl object-cover sm:h-80"
-				/>
-			{/if}
-
-			<PublicPageHero
-				align="start"
-				class="mb-10 border-b border-border/60 pb-8"
-				title={data.post.title}
-				description={data.post.excerpt}
-				meta={formatBlogDate(data.post.publishedAt ?? data.post.createdAt)}
-			/>
-
-			<!-- Text is pre sanitized from the server and only the article is in the serif font because it look better I guess -->
-			<div class="prose [&_h2]:font-display [&_h2]:font-medium">
-				{@html data.htmlContent}
-			</div>
-
-			<BlogRelatedLinks relatedPosts={data.relatedPosts} />
-
-			<div class="mt-8 border-t border-border/70 pt-8">
+	<article class="mx-auto max-w-5xl px-5 pt-8 sm:px-8 sm:pt-12">
+		<header class="mx-auto max-w-3xl">
+			<div
+				class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-sm text-muted-foreground"
+			>
 				<a
 					href={resolve('blog')}
-					class="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
+					class="inline-flex items-center gap-2 rounded-sm transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
 				>
-					<svg
-						xmlns="http://www.w3.org/2000/svg"
-						class="h-4 w-4"
-						viewBox="0 0 24 24"
-						fill="none"
-						stroke="currentColor"
-						stroke-width="2"
-						stroke-linecap="round"
-						stroke-linejoin="round"
-						aria-hidden="true"
-					>
-						<path d="m15 18-6-6 6-6"></path>
-					</svg>
-
-					Back to Blog
+					<ArrowLeftIcon class="size-4" aria-hidden="true" />All posts
 				</a>
+				<div class="flex flex-wrap items-center gap-2">
+					<span class="font-medium text-foreground">{data.post.category}</span>
+					<span aria-hidden="true">·</span>
+					<time datetime={date}>{formatBlogDate(date)}</time>
+				</div>
 			</div>
-		</article>
-	</div>
+			<h1
+				class="mt-7 font-display text-3xl leading-[1.12] font-medium tracking-tight text-balance sm:mt-10 sm:text-4xl lg:text-5xl"
+			>
+				{data.post.title}
+			</h1>
+			<p class="mt-5 text-lg leading-relaxed text-pretty text-muted-foreground sm:text-xl">
+				{data.post.excerpt}
+			</p>
+		</header>
+
+		{#if data.post.coverImage}
+			<img
+				src={data.post.coverImage}
+				alt=""
+				fetchpriority="high"
+				class="mt-8 aspect-video w-full rounded-2xl object-cover sm:mt-10 sm:aspect-[2.2/1]"
+			/>
+		{/if}
+
+		<div class="mx-auto mt-8 max-w-2xl sm:mt-12">
+			<div class="prose blog-article">
+				{@html data.htmlContent}
+			</div>
+			<BlogRelatedLinks relatedPosts={data.relatedPosts} />
+		</div>
+	</article>
 </EditorialPage>
