@@ -879,7 +879,9 @@
 								</SettingsItem>
 							{:else if showUpdatePlan}
 								<SettingsItem title="Update plan" description="Compare Free and Supporter.">
-									<Button href={resolve('app/billing')} variant="outline" size="sm">Update plan</Button>
+									<Button href={resolve('app/billing')} variant="outline" size="sm">
+										Update plan
+									</Button>
 								</SettingsItem>
 							{/if}
 						</SettingsSection>

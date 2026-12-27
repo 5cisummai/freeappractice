@@ -4,6 +4,7 @@ import { auth } from '#lib/auth/server.js';
 import { logger } from '#lib/server/logger.js';
 import { getAllowedOrigins } from '#lib/auth/trusted-origins.server.js';
 import { capturePostHogServerEvent } from '#lib/server/posthog.js';
+import { normalizeClientIp } from '#lib/server/client-ip.server.js';
 import { createPostHogProxyRequestInit } from '#lib/server/posthog-proxy.js';
 import { building, dev } from '$app/env';
 import { isIgnoredSentryError } from '#lib/sentry-ignore.js';
@@ -95,10 +96,21 @@ function postProcessResponse(
 	return applyCorsHeaders(response, origin);
 }
 
+const clientIpHandle: Handle = async ({ event, resolve }) => {
+	if (!building) {
+		normalizeClientIp(
+			event.request.headers,
+			event.getClientAddress,
+			!dev && Boolean(process.env.RAILWAY_ENVIRONMENT_ID)
+		);
+	}
+	return resolve(event);
+};
+
 const posthogProxyHandle: Handle = async ({ event, resolve }) => {
 	const { pathname } = event.url;
 
-	if (!dev && !building && pathname.startsWith('/ingest')) {
+	if (!dev && !building && pathname.startsWith('/ingest/')) {
 		const useAssetHost =
 			pathname.startsWith('/ingest/static/') || pathname.startsWith('/ingest/array/');
 		const hostname = useAssetHost ? 'us-assets.i.posthog.com' : 'us.i.posthog.com';
@@ -109,7 +121,7 @@ const posthogProxyHandle: Handle = async ({ event, resolve }) => {
 		url.port = '443';
 		url.pathname = pathname.replace(/^\/ingest/, '');
 
-		const clientIp = event.getClientAddress();
+		const clientIp = event.request.headers.get('x-real-ip');
 		const response = await fetch(
 			url.toString(),
 			createPostHogProxyRequestInit(event.request, clientIp)
@@ -249,7 +261,12 @@ const appHandle: Handle = async ({ event, resolve }) => {
 	return response;
 };
 
-export const handle = sequence(Sentry.sentryHandle(), posthogProxyHandle, appHandle);
+export const handle = sequence(
+	clientIpHandle,
+	Sentry.sentryHandle(),
+	posthogProxyHandle,
+	appHandle
+);
 
 export const handleError: HandleServerError = Sentry.handleErrorWithSentry(
 	async ({ kind, error, event }) => {

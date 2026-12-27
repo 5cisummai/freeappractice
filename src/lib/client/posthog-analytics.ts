@@ -1,6 +1,6 @@
 import posthog from 'posthog-js';
 import { building, dev } from '$app/env';
-import { PUBLIC_POSTHOG_PROJECT_TOKEN } from '$app/env/public';
+import { PUBLIC_POSTHOG_DEPLOYMENT, PUBLIC_POSTHOG_PROJECT_TOKEN } from '$app/env/public';
 import { readAnalyticsConsent } from '#lib/client/analytics-consent.js';
 import type { AnalyticsConsent } from '#lib/client/analytics-consent.js';
 import { getPostHogOperationDisposition } from '#lib/client/posthog-consent-policy.js';
@@ -33,9 +33,18 @@ export function initPostHogAnalytics() {
 	}
 
 	posthog.init(PUBLIC_POSTHOG_PROJECT_TOKEN, {
-		api_host: 'https://t.freeappractice.org',
+		api_host: '/ingest',
 		ui_host: 'https://us.posthog.com',
 		defaults: '2026-05-30',
+		before_send: (event) => {
+			if (event) {
+				event.properties = {
+					...event.properties,
+					app_deployment: PUBLIC_POSTHOG_DEPLOYMENT?.trim() || 'prod'
+				};
+			}
+			return event;
+		},
 		capture_exceptions: true,
 		// Pending + rejected visitors get cookieless page traffic; cookies only after opt_in.
 		cookieless_mode: 'on_reject',

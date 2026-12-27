@@ -23,6 +23,7 @@ export const variables = defineEnvVars({
 	POSTHOG_PROJECT_ID: { schema: optional },
 	POSTHOG_API_HOST: { schema: optional },
 	PUBLIC_POSTHOG_PROJECT_TOKEN: { public: true, static: true },
+	PUBLIC_POSTHOG_DEPLOYMENT: { public: true, static: true, schema: optional },
 	PUBLIC_POSTHOG_HOST: { public: true, static: true },
 	DATABASE_URL: { schema: optional },
 	REDIS_URL: {

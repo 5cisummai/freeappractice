@@ -1,13 +1,19 @@
+import { isIP } from 'node:net';
 import { PostHog } from 'posthog-node';
 import { building, dev } from '$app/env';
 
 import { POSTHOG_PERSONAL_API_KEY, POSTHOG_PROJECT_ID, POSTHOG_API_HOST } from '$app/env/private';
 
-import { PUBLIC_POSTHOG_PROJECT_TOKEN, PUBLIC_POSTHOG_HOST } from '$app/env/public';
+import {
+	PUBLIC_POSTHOG_DEPLOYMENT,
+	PUBLIC_POSTHOG_PROJECT_TOKEN,
+	PUBLIC_POSTHOG_HOST
+} from '$app/env/public';
 import { hasAnalyticsConsent } from '#lib/server/analytics-consent.js';
 import { scheduleBackgroundTask } from '#lib/server/background-task.server.js';
 
 const posthogEnabled = !dev && !building;
+const appDeployment = PUBLIC_POSTHOG_DEPLOYMENT?.trim() || 'prod';
 let posthogClient: PostHog | null = null;
 
 type ServerCaptureEvent = {
@@ -39,7 +45,19 @@ function scheduleCapture(capture: Promise<void>) {
 export function capturePostHogServerEvent(request: Request, event: ServerCaptureEvent) {
 	if (!posthogEnabled || !hasAnalyticsConsent(request)) return;
 
-	scheduleCapture(getPostHogClient().captureImmediate(event));
+	const ip = request.headers.get('x-real-ip');
+	const hasIp = ip && isIP(ip);
+	scheduleCapture(
+		getPostHogClient().captureImmediate({
+			...event,
+			disableGeoip: !hasIp,
+			properties: {
+				...event.properties,
+				app_deployment: appDeployment,
+				...(hasIp ? { $ip: ip } : {})
+			}
+		})
+	);
 }
 
 /**
@@ -54,7 +72,7 @@ export function captureAnonymousServerMetric(event: string, properties?: Record<
 		getPostHogClient().captureImmediate({
 			distinctId: ANONYMOUS_SERVER_DISTINCT_ID,
 			event,
-			properties,
+			properties: { ...properties, app_deployment: appDeployment },
 			options: { process_person_profile: false }
 		})
 	);
