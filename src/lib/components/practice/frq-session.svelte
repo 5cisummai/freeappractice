@@ -136,10 +136,8 @@
 	<PracticeStatus
 		header={setupControls ? controls : undefined}
 		extraShadow={cardShadow}
-		title="Written-response practice is warming up"
-		message={core.statusMessage ||
-			'This course unit is still being prepared. Your class and unit selection are unchanged.'}
-		waitSeconds={core.poolWarmingRetryAfterSeconds}
+		title="No questions available right now"
+		warming
 		busy={core.isLoading}
 		retry={() => void core.retryWarmingLoad()}
 	/>

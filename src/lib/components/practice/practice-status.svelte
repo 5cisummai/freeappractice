@@ -8,7 +8,7 @@
 		extraShadow,
 		title,
 		message,
-		waitSeconds,
+		warming = false,
 		busy = false,
 		retry
 	}: {
@@ -16,22 +16,28 @@
 		extraShadow?: boolean;
 		title: string;
 		message?: string;
-		waitSeconds?: number;
+		warming?: boolean;
 		busy?: boolean;
 		retry?: () => void;
 	} = $props();
 
-	const warming = $derived(waitSeconds != null);
+	function nextHour() {
+		const time = new Date();
+		time.setHours(time.getHours() + 1, 0, 0, 0);
+		return time.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+	}
 </script>
 
 <QuestionShell label={title} controls={header} {extraShadow} {busy}>
 	<div class="m-auto max-w-sm space-y-3 text-center" role={warming || busy ? 'status' : 'alert'}>
 		<p class="text-lg font-medium">{title}</p>
-		{#if message}
-			<p class="text-sm text-muted-foreground">{message}</p>
-		{/if}
 		{#if warming}
-			<p class="text-xs text-muted-foreground">Typical wait about {waitSeconds}s</p>
+			<p class="text-sm text-muted-foreground">
+				We don’t have any questions available for this selection. More should be available by
+				{nextHour()}. Try another unit in the meantime.
+			</p>
+		{:else if message}
+			<p class="text-sm text-muted-foreground">{message}</p>
 		{/if}
 	</div>
 	{#snippet footer()}
