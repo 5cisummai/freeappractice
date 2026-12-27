@@ -552,6 +552,14 @@ export const planSubscriptions = appSchema.table(
 	]
 );
 
+export const superPromoCodes = appSchema.table('super_promo_codes', {
+	codeHash: text('code_hash').primaryKey(),
+	createdBy: text('created_by').notNull(),
+	createdAt: createdAt(),
+	redeemedAt: timestamp('redeemed_at', { withTimezone: true, mode: 'date' }),
+	grantId: text('grant_id').references(() => planGrants.id, { onDelete: 'set null' })
+});
+
 export const planGrants = appSchema.table(
 	'plan_grants',
 	{

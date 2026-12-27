@@ -167,18 +167,21 @@ export async function getPlanAdminOverview(now = new Date()): Promise<PlanAdminO
 	};
 }
 
-export async function createPlanGrant(input: {
-	userId: string;
-	plan?: Plan;
-	startsAt: Date;
-	expiresAt: Date;
-	reason: string;
-	createdBy: string;
-}): Promise<PlanGrantView> {
+export async function createPlanGrant(
+	input: {
+		userId: string;
+		plan?: Plan;
+		startsAt: Date;
+		expiresAt: Date;
+		reason: string;
+		createdBy: string;
+	},
+	db = getNeonDatabase()
+): Promise<PlanGrantView> {
 	if (input.expiresAt <= input.startsAt) throw new Error('A grant must expire after it starts');
 	const plan = input.plan ?? 'super';
 	if (plan === 'free') throw new Error('Cannot grant the free plan');
-	const [grant] = await getNeonDatabase()
+	const [grant] = await db
 		.insert(planGrants)
 		.values({
 			id: randomUUID(),
@@ -192,7 +195,7 @@ export async function createPlanGrant(input: {
 		.returning();
 	if (!grant) throw new Error('Plan grant insert returned no row');
 	if (input.startsAt <= new Date()) {
-		await getNeonDatabase()
+		await db
 			.update(tutorProfiles)
 			.set({ superEndedAt: null, memoryPurgedAt: null, updatedAt: new Date() })
 			.where(eq(tutorProfiles.userId, input.userId));

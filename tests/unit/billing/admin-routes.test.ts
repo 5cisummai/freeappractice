@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
 	isAdminUser: vi.fn(),
+	generatePromoCode: vi.fn(),
+	redeemPromoCode: vi.fn(),
 	retrySuperCleanupJob: vi.fn(),
 	grantIndefiniteSuperToClaimedFreeBetaUsers: vi.fn(),
 	withAuthedHandler:
@@ -9,6 +11,10 @@ const mocks = vi.hoisted(() => ({
 			handler(event, (event as { locals: { user?: { id: string } } }).locals.user?.id ?? 'user-1')
 }));
 
+vi.mock('#lib/billing/promo.server.js', () => ({
+	generatePromoCode: mocks.generatePromoCode,
+	redeemPromoCode: mocks.redeemPromoCode
+}));
 vi.mock('#lib/auth/admin.server.js', () => ({ isAdminUser: mocks.isAdminUser }));
 vi.mock('#lib/billing/admin.server.js', () => ({
 	retrySuperCleanupJob: mocks.retrySuperCleanupJob,
@@ -18,6 +24,8 @@ vi.mock('#lib/auth/route-helpers.server.js', () => ({
 	withAuthedHandler: mocks.withAuthedHandler
 }));
 
+import { POST as generate } from '../../../src/routes/api/admin/super/promo-codes/+server';
+import { POST as redeem } from '../../../src/routes/api/me/super/redeem/+server';
 import { POST } from '../../../src/routes/api/admin/super/cleanup/+server';
 import { POST as grantFreeBeta } from '../../../src/routes/api/admin/super/grants/free-beta/+server';
 
@@ -86,5 +94,26 @@ describe('Super admin free beta grant route', () => {
 		expect(response.status).toBe(200);
 		expect(mocks.grantIndefiniteSuperToClaimedFreeBetaUsers).toHaveBeenCalledWith('admin-1');
 		await expect(response.json()).resolves.toEqual({ granted: 2, skipped: 1 });
+	});
+});
+
+describe('Supporter promo codes', () => {
+	it('restricts generation to admins', async () => {
+		mocks.isAdminUser.mockReturnValue(false);
+		expect((await generate(event({}))).status).toBe(403);
+		expect(mocks.generatePromoCode).not.toHaveBeenCalled();
+	});
+
+	it('rejects attempts to redeem on behalf of another account', async () => {
+		const response = await redeem(event({ code: 'a'.repeat(24), userId: 'other' }));
+		expect(response.status).toBe(400);
+		expect(mocks.redeemPromoCode).not.toHaveBeenCalled();
+	});
+
+	it('uses the signed-in account and reports existing access', async () => {
+		mocks.redeemPromoCode.mockResolvedValue({ status: 'already_active' });
+		const code = 'a'.repeat(24);
+		expect((await redeem(event({ code }, 'student'))).status).toBe(409);
+		expect(mocks.redeemPromoCode).toHaveBeenCalledWith('student', code);
 	});
 });
