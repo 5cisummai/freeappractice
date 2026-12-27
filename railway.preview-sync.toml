@@ -1,0 +1,12 @@
+# Use only on a separate Railway cron service, never the web service.
+# Set SOURCE_DATABASE_URL (read-only prod), V2_DATABASE_URL (private preview DB)
+# and FLAG_PREVIEW_BETA=true. Enable the same flag on the preview web service.
+# Rehearse with pnpm run db:sync-preview before enabling the daily write job.
+[build]
+builder = "RAILPACK"
+buildCommand = "pnpm install --frozen-lockfile --prod=false"
+
+[deploy]
+startCommand = "pnpm run db:sync-preview --apply"
+cronSchedule = "0 8 * * *"
+restartPolicyType = "NEVER"

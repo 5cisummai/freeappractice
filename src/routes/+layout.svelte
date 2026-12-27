@@ -23,7 +23,7 @@
 	import { Toaster } from '#lib/components/ui/sonner/index.js';
 	import { toast } from 'svelte-sonner';
 
-	let { children } = $props();
+	let { children, data } = $props();
 	const isDesmosSandbox = $derived(page.url.pathname.startsWith('/desmos-sandbox'));
 
 	beforeNavigate(({ from, shallow, type }) => {
@@ -86,5 +86,10 @@
 	<Toaster />
 	<GoogleOneTapPrompt />
 	<AnalyticsConsentBanner />
+{/if}
+{#if data.previewBeta && !isDesmosSandbox}
+	<aside class="relative z-30 bg-amber-100 px-4 py-2 text-center text-sm text-amber-950 dark:bg-amber-950 dark:text-amber-100">
+		<strong>Beta preview.</strong> Your activity here won’t sync back to the main site.
+	</aside>
 {/if}
 {@render children()}

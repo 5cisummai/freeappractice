@@ -1,4 +1,5 @@
 import {
+	FLAG_PREVIEW_BETA,
 	FLAG_FRQ_PRACTICE,
 	FLAG_FULL_LENGTH_EXAMS,
 	FLAG_STIMULUS_QUESTIONS
@@ -11,6 +12,10 @@ function parseEnvFlag(value: string | undefined, defaultValue: boolean): boolean
 	if (normalized === 'true' || normalized === '1') return true;
 	if (normalized === 'false' || normalized === '0') return false;
 	return defaultValue;
+}
+
+export function isPreviewBeta() {
+	return parseEnvFlag(FLAG_PREVIEW_BETA, false);
 }
 
 /**

@@ -83,3 +83,10 @@ export const superCleanupJobs = opsSchema.table(
 		index('super_cleanup_jobs_user_kind_idx').on(table.userId, table.kind, table.completedAt)
 	]
 );
+
+// Only digests of shared fields are needed to distinguish preview edits from prod updates.
+export const prodSyncState = opsSchema.table('prod_sync_state', {
+	key: text('key').primaryKey(),
+	fingerprint: text('fingerprint').notNull(),
+	conflict: text('conflict')
+});
