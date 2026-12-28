@@ -124,13 +124,15 @@ export async function getFrqQuestionsLookupMap(questionIds: string[]) {
 	return new Map(rows.map((row) => [row.questionId, toFrqQuestion(frqQuestionRow(row))]));
 }
 
+export class FrqQuestionNotFoundError extends Error {}
+
 /** Resolve a complete FRQ from its canonical Neon rows. */
 export async function getFrqQuestionById(questionId: string): Promise<FrqQuestion> {
 	const normalizedId = questionId.trim();
 	if (!normalizedId) throw new Error('FRQ question id is required');
 
 	const question = await findFrqQuestionById(normalizedId);
-	if (!question) throw new Error(`FRQ question not found: ${normalizedId}`);
+	if (!question) throw new FrqQuestionNotFoundError(`FRQ question not found: ${normalizedId}`);
 	return toFrqQuestion(question);
 }
 

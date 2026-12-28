@@ -13,11 +13,16 @@ export function ownQualityNotBadPredicate(questionIdColumn: QuestionIdColumn): S
 				)`;
 }
 
-/** Serving-pool filter: drop finalized-bad MCQ rows. */
-export function mcqServableQualityPredicate(
-	questionIdColumn: typeof mcqQuestions.questionId = mcqQuestions.questionId
-): SQL {
-	return ownQualityNotBadPredicate(questionIdColumn);
+/** Serving-pool filter: exclude the entire stimulus set while any member is marked bad. */
+export function mcqServableQualityPredicate(): SQL {
+	return sql`${ownQualityNotBadPredicate(mcqQuestions.questionId)}
+		and not exists (
+			select 1
+			from content.question_quality shared_quality
+			join content.mcq_questions sibling on sibling.question_id = shared_quality.question_id
+			where shared_quality.final_verdict = 'bad'
+			  and sibling.data->>'stimulusId' = nullif(${mcqQuestions.data}->>'stimulusId', '')
+		)`;
 }
 
 /** Serving-pool filter: drop finalized-bad FRQ rows. */

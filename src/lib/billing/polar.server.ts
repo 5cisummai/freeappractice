@@ -1,4 +1,4 @@
-import { and, desc, eq, lte, sql } from 'drizzle-orm';
+import { and, desc, eq, gt, isNull, lte, or, sql } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 import { createPolarCore } from '@polar-sh/sdk/2026-10';
 import { listProducts } from '@polar-sh/sdk/2026-10/services/products';
@@ -229,6 +229,20 @@ export async function syncPolarSubscription(
 			},
 			// Reject older Polar snapshots; compare against the inserted watermark.
 			setWhere: lte(planSubscriptions.updatedAt, sql`excluded.updated_at`)
+		})
+		.catch((error: unknown) => {
+			// Deletion can race delivery. Acknowledge only the missing account FK.
+			const cause = error instanceof Error ? (error.cause ?? error) : error;
+			if (
+				cause &&
+				typeof cause === 'object' &&
+				'code' in cause &&
+				cause.code === '23503' &&
+				'constraint' in cause &&
+				cause.constraint === 'plan_subscriptions_user_id_users_id_fk'
+			)
+				return;
+			throw error;
 		});
 }
 
@@ -240,7 +254,7 @@ export type PolarBillingSummary = {
 	periodEnd: string | null;
 };
 
-/** Latest Polar subscription row for settings / billing UI. */
+/** Latest manageable Polar subscription row for settings / billing UI. */
 export async function getPolarBillingSummary(
 	userId: string,
 	accessReason: PolarBillingSummary['accessReason']
@@ -249,13 +263,19 @@ export async function getPolarBillingSummary(
 	const [row] = await db
 		.select({
 			cancelAtPeriodEnd: planSubscriptions.cancelAtPeriodEnd,
-			periodEnd: planSubscriptions.periodEnd,
-			endedAt: planSubscriptions.endedAt,
-			status: planSubscriptions.status
+			periodEnd: planSubscriptions.periodEnd
 		})
 		.from(planSubscriptions)
 		.where(
-			and(eq(planSubscriptions.userId, userId), eq(planSubscriptions.provider, POLAR_PROVIDER))
+			and(
+				eq(planSubscriptions.userId, userId),
+				eq(planSubscriptions.provider, POLAR_PROVIDER),
+				isNull(planSubscriptions.endedAt),
+				or(
+					eq(planSubscriptions.status, 'past_due'),
+					and(eq(planSubscriptions.status, 'active'), gt(planSubscriptions.periodEnd, new Date()))
+				)
+			)
 		)
 		.orderBy(desc(planSubscriptions.updatedAt))
 		.limit(1);

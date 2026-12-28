@@ -189,7 +189,7 @@ const appHandle: Handle = async ({ event, resolve }) => {
 	}
 
 	if (
-		event.url.pathname.startsWith('/api/') &&
+		(event.url.pathname.startsWith('/api/') || event.route.id === '/mcp') &&
 		!shouldSkipGlobalApiRateLimit(event.request.method, event.url.pathname)
 	) {
 		const rateLimit = await limitApiRequests(event.request, event.locals.userId);

@@ -6,6 +6,8 @@
 		QualityLookupResult,
 		QualityVerdict
 	} from '#lib/question-bank/quality/types.js';
+	import FullQuestion from '#lib/components/questions/full-question.svelte';
+	import { presentedStemFromMcq } from '#lib/components/questions/presented-question.js';
 	import RichText from '#lib/components/content/rich-text.svelte';
 
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -115,7 +117,9 @@
 		}
 	}
 
-	async function submitLabel(questionId: string, verdict: QualityVerdict): Promise<void> {
+	async function submitLabel(verdict: QualityVerdict): Promise<void> {
+		if (!lookup || !(lookup.mcq || lookup.frqPrompt)) return;
+		const { questionId } = lookup;
 		const key = `decision:${questionId}`;
 		if (busyAction) return;
 		busyAction = key;
@@ -248,13 +252,26 @@
 						</span>
 					</div>
 
-					{#if lookup.kind === 'mcq'}
-						<p class="text-sm text-muted-foreground">Question preview is being rebuilt.</p>
+					{#if lookup.mcq}
+						<FullQuestion
+							layout="compact"
+							questionNumber={1}
+							stem={presentedStemFromMcq(lookup.mcq)}
+							correctAnswer={lookup.mcq.correctAnswer}
+							hasCheckedAnswer
+							showFeedback
+						/>
+						<p class="text-sm font-medium">Correct answer: {lookup.mcq.correctAnswer}</p>
+						{#if lookup.mcq.explanation}
+							<RichText text={lookup.mcq.explanation} class="text-sm leading-6" />
+						{/if}
 					{:else if lookup.frqPrompt}
 						<div>
 							<p class="mb-2 text-sm font-medium">Prompt</p>
 							<RichText text={lookup.frqPrompt} class="text-sm leading-6 text-muted-foreground" />
 						</div>
+					{:else}
+						<p role="alert">Question preview unavailable.</p>
 					{/if}
 
 					<p class="text-xs text-muted-foreground">
@@ -275,8 +292,8 @@
 						<Button
 							variant="outline"
 							class="min-w-28 gap-2 border-destructive/30 text-destructive hover:bg-destructive/10"
-							onclick={() => void submitLabel(current.questionId, 'bad')}
-							disabled={!!busyAction}
+							onclick={() => void submitLabel('bad')}
+							disabled={!!busyAction || !(current.mcq || current.frqPrompt)}
 						>
 							<ThumbDownIcon size={17} />
 							{isBusy(`decision:${current.questionId}`) && pendingVerdict === 'bad'
@@ -285,8 +302,8 @@
 						</Button>
 						<Button
 							class="min-w-28 gap-2 bg-emerald-600 text-white hover:bg-emerald-700 dark:bg-emerald-500 dark:hover:bg-emerald-400"
-							onclick={() => void submitLabel(current.questionId, 'good')}
-							disabled={!!busyAction}
+							onclick={() => void submitLabel('good')}
+							disabled={!!busyAction || !(current.mcq || current.frqPrompt)}
 						>
 							<ThumbUpIcon size={17} />
 							{isBusy(`decision:${current.questionId}`) && pendingVerdict === 'good'
@@ -338,7 +355,7 @@
 								{item.uniqueReporters} unique reporters
 							</Table.Cell>
 							<Table.Cell>
-								<div class="flex min-w-48 flex-wrap justify-end gap-2">
+								<div class="flex justify-end">
 									<Button
 										size="sm"
 										variant="outline"
@@ -346,26 +363,6 @@
 										disabled={!!busyAction}
 									>
 										Open
-									</Button>
-									<Button
-										size="sm"
-										variant="outline"
-										class="border-destructive/30 text-destructive hover:bg-destructive/10"
-										onclick={() => void submitLabel(item.questionId, 'bad')}
-										disabled={!!busyAction}
-									>
-										{isBusy(`decision:${item.questionId}`) && pendingVerdict === 'bad'
-											? 'Saving…'
-											: 'Bad'}
-									</Button>
-									<Button
-										size="sm"
-										onclick={() => void submitLabel(item.questionId, 'good')}
-										disabled={!!busyAction}
-									>
-										{isBusy(`decision:${item.questionId}`) && pendingVerdict === 'good'
-											? 'Saving…'
-											: 'Good'}
 									</Button>
 								</div>
 							</Table.Cell>

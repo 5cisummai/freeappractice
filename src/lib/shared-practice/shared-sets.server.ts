@@ -95,7 +95,7 @@ export async function createSharedQuiz(input: {
 		throw new SharedQuizValidationError('A shared quiz must contain 1–50 unique questions.');
 	}
 
-	const questionMap = await getQuestionsLookupMap(questionIds);
+	const questionMap = await getQuestionsLookupMap(questionIds, { servableOnly: true });
 	if (questionIds.some((id) => !questionMap.has(id))) {
 		throw new SharedQuizValidationError('One or more quiz questions are no longer available.');
 	}
@@ -182,7 +182,10 @@ export async function resolveSharedQuiz(slug: string): Promise<SharedQuizResolve
 	]);
 
 	if (items.length !== set.itemCount) return { status: 'unavailable' };
-	const questionMap = await getQuestionsLookupMap(items.map((item) => item.questionId));
+	const questionMap = await getQuestionsLookupMap(
+		items.map((item) => item.questionId),
+		{ servableOnly: true }
+	);
 	const quiz = toQuizView(set, creator[0]?.name ?? null, items, questionMap);
 	return quiz ? { status: 'ready', quiz } : { status: 'unavailable' };
 }

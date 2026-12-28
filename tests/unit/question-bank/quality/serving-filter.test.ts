@@ -20,8 +20,8 @@ describe('quality serving filters', () => {
 		expect(sql).toContain('final_verdict');
 		expect(sql).toContain('bad');
 		expect(sql).toContain('own_quality');
-		expect(sql).not.toContain('shared_quality');
-		expect(sql).not.toContain('stimulusId');
+		expect(sql).toContain('shared_quality');
+		expect(sql).toContain('stimulusId');
 		expect(params).toEqual([]);
 	});
 
@@ -37,7 +37,7 @@ describe('quality serving filters', () => {
 		expect(params).toEqual([]);
 	});
 
-	it('own-quality filter matches the MCQ serving predicate', () => {
+	it('own-quality filter only checks the specified question', () => {
 		const { sql, params } = db
 			.select({ questionId: mcqQuestions.questionId, data: mcqQuestions.data })
 			.from(mcqQuestions)

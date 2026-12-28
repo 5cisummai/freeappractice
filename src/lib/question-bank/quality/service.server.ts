@@ -1,3 +1,6 @@
+import { storedQuestionFromPayload } from '#lib/question-bank/mcq/repository.server.js';
+import { parseMcqQuestionPayload } from '#lib/question-bank/mcq/payload-schema.js';
+import { storedQuestionToGenerated } from '#lib/question-bank/mcq/public-payload.server.js';
 import { eq, sql } from 'drizzle-orm';
 import { getNeonDatabase } from '#lib/server/neon/db.js';
 import {
@@ -114,6 +117,8 @@ export async function lookupQuestion(questionId: string): Promise<QualityLookupR
 			finalVerdict: questionQuality.finalVerdict,
 			notes: questionQuality.notes,
 			mcqActive: mcqQuestions.active,
+			mcqData: mcqQuestions.data,
+			mcqCreatedAt: mcqQuestions.createdAt,
 			frqActive: frqQuestions.active,
 			frqPrompt: sql<string | null>`${frqQuestions.data}->>'prompt'`
 		})
@@ -133,6 +138,16 @@ export async function lookupQuestion(questionId: string): Promise<QualityLookupR
 		active: Boolean(kind === 'frq' ? row.frqActive : row.mcqActive),
 		finalVerdict: asVerdict(row.finalVerdict),
 		notes: row.notes,
+		mcq:
+			kind === 'mcq' && row.mcqData && row.mcqCreatedAt
+				? storedQuestionToGenerated(
+						storedQuestionFromPayload({
+							questionId: row.questionId,
+							data: parseMcqQuestionPayload(row.mcqData),
+							createdAt: row.mcqCreatedAt
+						})
+					)
+				: null,
 		frqPrompt: kind === 'frq' ? row.frqPrompt : null,
 		...(await feedbackCounts(row.questionId))
 	};

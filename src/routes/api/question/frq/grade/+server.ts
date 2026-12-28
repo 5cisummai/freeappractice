@@ -1,7 +1,13 @@
 import { checkPractice } from '#lib/dickie/proactive.server.js';
 import type { RequestHandler } from './$types';
 import { withAuthedHandler } from '#lib/auth/route-helpers.server.js';
-import { FrqAttemptInProgressError, gradeFrqAttempt } from '#lib/grading/frq/attempts.server.js';
+import { PracticeAccessError } from '#lib/users/practice-context.server.js';
+import { FrqQuestionNotFoundError } from '#lib/question-bank/frq/model.server.js';
+import {
+	FrqAttemptInProgressError,
+	InvalidFrqResponseError,
+	gradeFrqAttempt
+} from '#lib/grading/frq/attempts.server.js';
 import {
 	frqGradeRateLimitedResponse,
 	limitFrqGrading
@@ -16,7 +22,7 @@ export const POST: RequestHandler = withAuthedHandler(
 		const startedAt = Date.now();
 		const gated = await requireFrqPracticeEnabled();
 		if (gated) return gated;
-		const parsed = FrqGradeRequestSchema.safeParse(await event.request.json());
+		const parsed = FrqGradeRequestSchema.safeParse(await event.request.json().catch(() => null));
 		if (!parsed.success) {
 			return Response.json(
 				{ error: parsed.error.issues[0]?.message ?? 'Invalid written response' },
@@ -42,6 +48,13 @@ export const POST: RequestHandler = withAuthedHandler(
 			});
 			return Response.json({ attempt });
 		} catch (error) {
+			if (error instanceof PracticeAccessError) throw error;
+			if (error instanceof FrqQuestionNotFoundError) {
+				return Response.json({ error: error.message }, { status: 404 });
+			}
+			if (error instanceof InvalidFrqResponseError) {
+				return Response.json({ error: error.message }, { status: 400 });
+			}
 			if (error instanceof FrqAttemptInProgressError) {
 				return Response.json({ error: error.message }, { status: 409 });
 			}

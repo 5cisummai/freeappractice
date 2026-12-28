@@ -1,4 +1,5 @@
 import { assertMcqSubtopic, normalizeMcqEnrichment, type McqEnrichment } from './enrichment.js';
+import { ZodError } from 'zod';
 import { randomUUID } from 'node:crypto';
 import { and, eq, gte, inArray, lt, not, notInArray, or, sql } from 'drizzle-orm';
 import { getNeonDatabase } from '#lib/server/neon/db.js';
@@ -430,13 +431,40 @@ export async function findCachedQuestion(questionId: string): Promise<IQuestion 
 	return rows[0] ? fromRow(rows[0]) : null;
 }
 
-export async function findCachedQuestions(questionIds: string[]): Promise<IQuestion[]> {
+export async function findCachedQuestions(
+	questionIds: string[],
+	options?: { servableOnly: boolean }
+): Promise<IQuestion[]> {
 	if (!questionIds.length) return [];
 	const rows = await getNeonDatabase()
 		.select()
 		.from(mcqQuestions)
-		.where(inArray(mcqQuestions.questionId, questionIds));
-	return rows.map(fromRow);
+		.where(
+			and(
+				inArray(mcqQuestions.questionId, questionIds),
+				options?.servableOnly ? eq(mcqQuestions.active, true) : undefined,
+				options?.servableOnly ? mcqServableQualityPredicate() : undefined
+			)
+		);
+	if (!options?.servableOnly) return rows.map(fromRow);
+	return rows.flatMap((row) => {
+		try {
+			const question = fromRow(row);
+			return [
+				question.question,
+				question.optionA,
+				question.optionB,
+				question.optionC,
+				question.optionD
+			].every((value) => value.trim())
+				? [question]
+				: [];
+		} catch (error) {
+			// Treat malformed shared items like missing questions.
+			if (error instanceof ZodError) return [];
+			throw error;
+		}
+	});
 }
 
 /** Load active MCQs for quiz assembly across one or more real units. */
@@ -577,13 +605,14 @@ export async function getQuestionById(questionId: string): Promise<StoredQuestio
 
 /** Build a lookup map from canonical Neon MCQ rows. */
 export async function getQuestionsLookupMap(
-	questionIds: string[]
+	questionIds: string[],
+	options?: { servableOnly: boolean }
 ): Promise<Map<string, StoredQuestion>> {
 	const uniqueIds = [...new Set(questionIds.map((id) => id.trim()).filter(Boolean))];
 	const map = new Map<string, StoredQuestion>();
 	if (uniqueIds.length === 0) return map;
 
-	const questions = await findCachedQuestions(uniqueIds);
+	const questions = await findCachedQuestions(uniqueIds, options);
 	for (const question of questions) {
 		const stored = toStoredQuestion(question);
 		map.set(stored.id, stored);

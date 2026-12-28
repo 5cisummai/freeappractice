@@ -1,3 +1,5 @@
+import type { GeneratedQuestion } from '#lib/question-bank/mcq/types.js';
+
 export type QualityVerdict = 'good' | 'bad';
 export type FeedbackType = 'answer_incorrect' | 'question_unclear' | 'explanation_unclear';
 
@@ -28,6 +30,7 @@ export interface QualityLookupResult {
 	active: boolean;
 	finalVerdict: QualityVerdict | null;
 	notes: string | null;
+	mcq?: GeneratedQuestion | null;
 	frqPrompt?: string | null;
 	answerIncorrect: number;
 	questionUnclear: number;

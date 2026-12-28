@@ -32,9 +32,11 @@ import { and, count, eq, max, sql, sum } from 'drizzle-orm';
 import {
 	PracticeAccessError,
 	finishPracticeSession,
-	getPracticeSessionForUser
+	getPracticeSessionForUser,
+	requirePracticeSession
 } from '#lib/users/practice-context.server.js';
 
+export class InvalidFrqResponseError extends Error {}
 export class FrqAttemptInProgressError extends Error {}
 
 function toAttemptView(attempt: IFrqAttempt): FrqAttemptView {
@@ -58,7 +60,7 @@ function toAttemptView(attempt: IFrqAttempt): FrqAttemptView {
 function validateResponseKeys(question: FrqQuestion, responses: Record<string, string>): void {
 	const allowed = new Set(frqResponseIds(question));
 	for (const key of Object.keys(responses)) {
-		if (!allowed.has(key)) throw new Error(`Unknown FRQ response: ${key}`);
+		if (!allowed.has(key)) throw new InvalidFrqResponseError(`Unknown FRQ response: ${key}`);
 	}
 }
 
@@ -159,7 +161,7 @@ export async function gradeFrqAttempt(
 	validateResponseKeys(question, request.responses);
 
 	if (request.practiceSessionId) {
-		const session = await getPracticeSessionForUser(userId, request.practiceSessionId, 'frq');
+		const session = await requirePracticeSession(userId, request.practiceSessionId, 'frq');
 		if (session.course && session.course !== question.course) {
 			throw new PracticeAccessError('This FRQ is outside the practice session course.');
 		}
