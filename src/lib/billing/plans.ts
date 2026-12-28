@@ -16,7 +16,7 @@ type PlanDefinition = {
 };
 
 export const PRICES = {
-	super: { monthly: 9, yearly: 79 }
+	super: { monthly: 9, yearly: 90 }
 } as const;
 
 export const PLAN_DEFINITIONS = {

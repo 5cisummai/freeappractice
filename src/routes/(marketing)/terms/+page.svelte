@@ -73,7 +73,7 @@
 			<section>
 				<h2>5. Supporter Membership</h2>
 				<p>
-					Supporter is an optional subscription for students aged 13 or older at $9 per month or $79
+					Supporter is an optional subscription for students aged 13 or older at $9 per month or $90
 					per year, plus applicable tax. It renews automatically until you cancel in the billing
 					portal. Payments and the billing portal are provided by Polar. Supporter includes Dickie,
 					Dickie memory, and up to 200 Dickie credits per month. AP practice and question tutoring
