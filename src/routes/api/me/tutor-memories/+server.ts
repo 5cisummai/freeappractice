@@ -38,7 +38,7 @@ export const GET = withAuthedHandler(
 			}
 		});
 	},
-	{ logLabel: 'List tutor memories error', errorMessage: 'Failed to list tutor memories' }
+	{ logLabel: 'List tutor memories error', errorMessage: 'Failed to list Dickie memories' }
 );
 
 export const POST = withAuthedHandler(
@@ -58,7 +58,7 @@ export const POST = withAuthedHandler(
 	},
 	{
 		logLabel: 'Acknowledge tutor memory error',
-		errorMessage: 'Failed to acknowledge tutor memory'
+		errorMessage: 'Failed to acknowledge Dickie memory'
 	}
 );
 
@@ -66,7 +66,7 @@ export const DELETE = withAuthedHandler(
 	async (_event, userId) => {
 		// Memory deletion stays available without a paid plan so students can always remove their data.
 		if (!isTutorMemoryConfigured()) {
-			return Response.json({ error: 'Tutor memory is not configured' }, { status: 503 });
+			return Response.json({ error: 'Dickie memory is not configured' }, { status: 503 });
 		}
 
 		await deleteAllTutorMemories(userId);
@@ -74,6 +74,6 @@ export const DELETE = withAuthedHandler(
 	},
 	{
 		logLabel: 'Delete all tutor memories error',
-		errorMessage: 'Failed to delete tutor memories'
+		errorMessage: 'Failed to delete Dickie memories'
 	}
 );

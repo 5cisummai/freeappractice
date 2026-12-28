@@ -1,4 +1,8 @@
 <script lang="ts">
+	import { celebrate } from '#lib/client/celebrate.js';
+	import { onMount } from 'svelte';
+	import { page } from '$app/state';
+	import { invalidate, replaceState } from '$app/navigation';
 	import { settingsHref } from '#lib/client/settings-link.js';
 	import { Item } from '#lib/components/ui/item/index.js';
 	import { resolve } from '$app/paths';
@@ -26,6 +30,49 @@
 	const statsData = $derived(data.stats as StatsData);
 	const recent = $derived(statsData.recentPerformance);
 	const streak = $derived(statsData?.overview.currentStreak ?? 0);
+	let streakBadge: HTMLDivElement;
+	onMount(() => {
+		const checkout = page.url.searchParams.get('checkout_id');
+		try {
+			const key = 'fap:milestones:' + data.user.id;
+			const previous = JSON.parse(localStorage.getItem(key) ?? 'null');
+			const goals = data.courses.filter((c) => c.answered >= data.progressGoal).map((c) => c.id);
+			localStorage.setItem(key, JSON.stringify({ goals, streak }));
+			if (!checkout && previous) {
+				if (goals.some((id) => !previous.goals.includes(id))) void celebrate('goal');
+				else if (streak > previous.streak && (streak === 3 || streak % 7 === 0))
+					void celebrate('streak', streakBadge);
+			}
+		} catch {
+			// Milestone tracking is optional when browser storage is unavailable.
+		}
+		if (!checkout) return;
+		let cancelled = false;
+		let timer: ReturnType<typeof setTimeout>;
+		function confirmUpgrade(attempt: number) {
+			if (cancelled || page.url.searchParams.get('checkout_id') !== checkout) return;
+			if (data.checkoutActive) {
+				const url = new URL(page.url.href);
+				url.searchParams.delete('checkout_id');
+				replaceState(url, page.state);
+				void celebrate('upgrade');
+			} else if (attempt < 3) {
+				timer = setTimeout(
+					async () => {
+						await invalidate('app:checkout').catch(() => {});
+						confirmUpgrade(attempt + 1);
+					},
+					1500 * (attempt + 1)
+				);
+			}
+		}
+		confirmUpgrade(0);
+		return () => {
+			cancelled = true;
+			clearTimeout(timer);
+		};
+	});
+
 	const hasActivity = $derived(
 		(statsData?.overview.totalQuestions ?? 0) > 0 || (statsData?.overview.frqSubmissions ?? 0) > 0
 	);
@@ -82,6 +129,7 @@
 	{#snippet actions()}
 		<div
 			class="flex items-center gap-1.5 px-2 text-orange-500"
+			bind:this={streakBadge}
 			aria-label="{streak} day streak"
 			title="Day streak"
 		>

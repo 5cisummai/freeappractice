@@ -537,8 +537,7 @@
 	margin-right: 1.25rem;
 	text-align: right;
 	color: var(--muted-foreground);
-	opacity: 0;
-	transition: opacity 150ms ease;
+	opacity: 0.6;
 	user-select: none;
 }
 .rich-code-pre[data-digits='3'] .rich-code-line::before {
@@ -547,12 +546,6 @@
 .rich-code-pre[data-digits='4'] .rich-code-line::before {
 	width: 4ch;
 }
-.rich-code-block:hover .rich-code-line::before,
-.rich-code-block:focus-within .rich-code-line::before,
-.rich-code-block:fullscreen .rich-code-line::before {
-	opacity: 0.6;
-}
-
 /* ── Highlight.js dark-mode overrides ────────────────────────────────────────
  * Light theme: rose-pine-dawn (imported from rich-text / blog).
  * When mode-watcher adds .dark to <html>, these overrides use Rose Pine Moon

@@ -63,13 +63,17 @@
 	}
 
 	function resetDialogState() {
-		form = emptyForm();
-		if (context) {
-			form.title = context.questionNumber
-				? `Bug report: Question ${context.questionNumber}`
-				: 'Bug report: Current question';
-			form.expected = 'The question should load and behave normally.';
-		}
+		form = {
+			...emptyForm(),
+			...(context
+				? {
+						title: context.questionNumber
+							? `Bug report: Question ${context.questionNumber}`
+							: 'Bug report: Current question',
+						expected: 'The question should load and behave normally.'
+					}
+				: {})
+		};
 		error = '';
 		fieldErrors = {};
 		submitting = false;

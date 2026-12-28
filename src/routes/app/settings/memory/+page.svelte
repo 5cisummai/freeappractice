@@ -21,17 +21,23 @@
 </script>
 
 <svelte:head>
-	<title>Tutor memory | Free AP Practice</title>
+	<title>Dickie memory | Free AP Practice</title>
 </svelte:head>
 
 <PageShell
-	title="Tutor memory"
-	description="Review the learning memories currently stored for your Tutor."
+	title="Dickie memory"
+	description="Review the learning memories Dickie uses in chats and live calls."
 >
 	<div class="space-y-5">
 		<Button href={resolve('app?settings=dickie')} variant="outline" size="sm">
-			Back to settings
+			{data.needsDisclosure ? 'Review and enable memory in Settings' : 'Back to settings'}
 		</Button>
+
+		{#if data.needsDisclosure}
+			<p class="text-sm text-muted-foreground">
+				Memory is off until you review and accept the disclosure in Dickie settings.
+			</p>
+		{/if}
 
 		{#if data.accessCode === 'plan_required'}
 			<SuperRequired feature="memory" />
@@ -67,14 +73,28 @@
 					</li>
 				{/each}
 			</ul>
+		{:else if !data.memoryAvailable}
+			<Card.Root class="border-border/70 shadow-sm">
+				<Card.Content class="space-y-2 p-5" role="status">
+					<p class="font-medium">Dickie memory is unavailable</p>
+					<p class="text-sm text-muted-foreground">
+						{#if !data.memoryConfiguration?.gateway && !data.memoryConfiguration?.database}
+							The server is missing both an AI Gateway credential and a database connection URL.
+						{:else if !data.memoryConfiguration?.gateway}
+							The server is missing an AI Gateway credential.
+						{:else}
+							The server is missing a database connection URL.
+						{/if}
+						Dickie can still answer questions while memory is unavailable.
+					</p>
+				</Card.Content>
+			</Card.Root>
 		{:else}
 			<Card.Root class="border-border/70 shadow-sm">
 				<Card.Content class="space-y-2 p-5">
 					<p class="font-medium">No saved memories</p>
 					<p class="text-sm text-muted-foreground">
-						{data.memoryAvailable
-							? 'Your Tutor has not stored any learning memories yet.'
-							: 'Tutor memory is not available right now.'}
+						Dickie has not stored any learning memories yet.
 					</p>
 				</Card.Content>
 			</Card.Root>

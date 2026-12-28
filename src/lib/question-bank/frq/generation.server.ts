@@ -1,9 +1,14 @@
-export const FRQ_GENERATION_MODEL = 'openai/gpt-6-luna';
+import {
+	QUESTION_GENERATION_MODEL,
+	QUESTION_PROVIDER_OPTIONS
+} from '#lib/question-bank/generation-model.js';
+export const FRQ_GENERATION_MODEL = QUESTION_GENERATION_MODEL;
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 
 import { generateText, Output } from 'ai';
 import { getSubtopics, findSubtopic } from '#lib/catalog/subtopics.js';
+import { buildUnitScope } from '#lib/question-bank/unit-scope.js';
 import { AP_DATA } from '#lib/catalog/courses.js';
 import {
 	FRQ_SCOPE_SENTENCE,
@@ -111,9 +116,12 @@ export function buildFrqGenerationPrompt(
 	const scope = frqPracticeFor(course)?.scope;
 	const anchorUnit = scope === 'single-unit' || scope === 'anchor';
 	const recent = recentTopics.length
-		? `Avoid repeating these recently used concepts or scenarios:\n${recentTopics.map((topic) => `- ${topic}`).join('\n')}`
+		? `Prefer fresh scenarios within the allowed scope. Recently used concepts or scenarios:\n${recentTopics.map((topic) => `- ${topic}`).join('\n')}`
 		: '';
 	const match = AP_DATA.courses.find((item) => item.name === course);
+	const selectedUnit = anchorUnit
+		? match?.units.find((item) => item.label === unit || item.id === unit)
+		: undefined;
 	const partRules = format.parts
 		? `Fixed parts:\n${format.parts.map(describeFixedPart).join('\n')}\nReturn one object per fixed part id. Do not add, drop, or renumber parts. Do not change points.`
 		: `You write the parts. Each points value is a positive integer, usually 1, and the parts sum to ${format.pointTotal}. A part worth more than 1 point is only undivided work, and its earns line names point 1, point 2, and so on in order.`;
@@ -132,6 +140,7 @@ export function buildFrqGenerationPrompt(
 			? `Set subtopicId to the primary matching ID from ${JSON.stringify(topics.map(({ id, title }) => ({ id, title })))} or null if none fits.`
 			: 'Set subtopicId to null.',
 		match?.generation.courseGuidance ?? '',
+		selectedUnit ? buildUnitScope(selectedUnit) : '',
 		`Format: ${format.formatId}`,
 		`Materials: ${format.materialMin === format.materialMax ? `exactly ${format.materialMin}` : `${format.materialMin} to ${format.materialMax}`}`,
 		`Student response: ${format.responseMode === 'essay' ? 'one essay, scored on the fixed rows' : 'one answer box per part'}`,
@@ -263,7 +272,7 @@ async function generateFrq(
 		instructions: prompt.system,
 		prompt: prompt.user,
 		output: Output.object({ schema: GeneratedFrqSchema.required(), name: 'frq_question' }),
-		providerOptions: { openai: { forceReasoning: true, reasoningEffort: 'high' } }
+		providerOptions: QUESTION_PROVIDER_OPTIONS
 	});
 	return parseGeneratedFrq(course, unit, parsed, prompt.format.formatId);
 }

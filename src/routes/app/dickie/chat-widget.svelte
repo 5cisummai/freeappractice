@@ -1,6 +1,5 @@
 <script lang="ts">
 	import SimulationPanel from './simulation-panel.svelte';
-	import { Card } from '#lib/components/ui/card/index.js';
 	import { Item } from '#lib/components/ui/item/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import RichText from '#lib/components/content/rich-text.svelte';
@@ -26,7 +25,7 @@
 {#if widget.kind === 'simulation'}
 	<SimulationPanel simulation={widget} />
 {:else}
-	<Card class="my-2 w-md max-w-full gap-3 p-3.5">
+	<div class="my-2 flex w-md max-w-full flex-col gap-3">
 		<div class="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
 			{#if widget.kind === 'practice'}
 				<Pencil class="size-4" /> Practice question
@@ -42,7 +41,7 @@
 					{const letter = $derived(String.fromCharCode(65 + i))}
 					<Item
 						variant="outline"
-						class="gap-2.5 rounded-xl px-3 py-2.5 disabled:cursor-default disabled:hover:border-border disabled:hover:bg-card"
+						class="gap-2.5 rounded-xl bg-background px-3 py-2.5 disabled:cursor-default disabled:hover:border-border disabled:hover:bg-background"
 						disabled={!active || disabled}
 						onclick={() => answer(practice ? letter : option)}
 					>
@@ -67,5 +66,5 @@
 				<Pencil class="size-4" /> Write a reply
 			</Button>
 		{/if}
-	</Card>
+	</div>
 {/if}

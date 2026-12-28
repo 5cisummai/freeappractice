@@ -1,4 +1,13 @@
 <script lang="ts">
+	import { page } from '$app/state';
+	import {
+		chatSchema,
+		readPractice,
+		savePractice,
+		storageKey,
+		prunePractice
+	} from '#lib/client/practice-storage.js';
+	import { Button } from '#lib/components/ui/button/index.js';
 	import { onDestroy, onMount } from 'svelte';
 	import { fly } from 'svelte/transition';
 	import { quintOut } from 'svelte/easing';
@@ -14,6 +23,8 @@
 	import { cn } from '#lib/utils.js';
 	import { apiFetch, getResponseMessage, readJsonOrNull } from '#lib/client/api.js';
 	import { capturePostHogEvent } from '#lib/client/posthog-analytics.js';
+	import { MAX_TUTOR_MESSAGE_CHARACTERS } from '#lib/tutor/chat-request.js';
+	import { recentTutorMessages } from '#lib/tutor/chat-context.js';
 	import { toast } from 'svelte-sonner';
 
 	type TutorWidgetProps = {
@@ -73,6 +84,26 @@
 			.join('');
 	}
 
+	let chatKey = '';
+	let completed: { role: 'assistant' | 'user'; text: string }[] = [];
+	let pending = '';
+	function persistChat(draft = inputText || pending) {
+		if (!chatKey) return;
+		savePractice(
+			chatKey,
+			completed.length || draft || isOpen ? { messages: completed, draft, open: isOpen } : null
+		);
+	}
+
+	function resetChat() {
+		if (isStreaming) return;
+		tutor.clearError();
+		tutor.messages = tutor.messages.slice(0, 1);
+		completed = [];
+		inputText = pending = '';
+		persistChat();
+	}
+
 	const tutor = new Chat<UIMessage>({
 		messages: [
 			{ id: crypto.randomUUID(), role: 'assistant', parts: [{ type: 'text', text: GREETING }] }
@@ -91,7 +122,7 @@
 				}
 				if (response.headers.get('X-Tutor-Personalization-Degraded') === '1') {
 					toast.message(
-						'Tutor memory is temporarily unavailable. This reply uses your current progress only.'
+						'Dickie memory is temporarily unavailable. This reply uses your current progress only.'
 					);
 				}
 				showUsageWarning(response);
@@ -99,7 +130,13 @@
 			},
 			prepareSendMessagesRequest: ({ body, messages, id, trigger, messageId }) => ({
 				api: frqQuestionId ? '/api/tutor/frq' : '/api/tutor/chat',
-				body: { ...body, id, messages, trigger, messageId }
+				body: {
+					...body,
+					id,
+					messages: recentTutorMessages(messages),
+					trigger,
+					messageId
+				}
 			})
 		}),
 		onError: (error) => {
@@ -119,7 +156,16 @@
 			requestStartedAt = 0;
 			toast.error(error instanceof Error ? error.message : 'The tutor is unavailable right now.');
 		},
-		onFinish: ({ isAbort, isError }) => {
+		onFinish: ({ isAbort, isError, messages }) => {
+			if (!isAbort && !isError) {
+				completed = messages.slice(1).flatMap(({ role, parts, id }) => {
+					const text = messageText({ role, parts, id });
+					return role !== 'system' && text ? [{ role, text }] : [];
+				});
+				pending = '';
+				persistChat();
+				prunePractice();
+			}
 			if (!requestStartedAt || isAbort || isError) return;
 			capturePostHogEvent('tutor_response_completed', {
 				question_id: questionId || undefined,
@@ -211,11 +257,13 @@
 
 	function handleOpen() {
 		isOpen = true;
+		persistChat();
 	}
 
 	function handleClose() {
 		const wasOpen = isOpen;
 		isOpen = false;
+		persistChat();
 		invalidateActiveStream();
 		if (wasOpen) {
 			requestAnimationFrame(() => triggerEl?.focus());
@@ -276,6 +324,8 @@
 	async function sendMessage() {
 		const text = inputText.trim();
 		if (!text || isStreaming) return;
+		pending = text;
+		persistChat(text);
 		inputText = '';
 		requestStartedAt = Date.now();
 		try {
@@ -283,6 +333,12 @@
 		} catch {
 			// onError handles user-visible failures.
 		}
+	}
+
+	async function retryMessage() {
+		if (isStreaming) return;
+		requestStartedAt = Date.now();
+		await tutor.regenerate();
 	}
 
 	function handleKeydown(e: KeyboardEvent) {
@@ -328,6 +384,28 @@
 	}
 
 	onMount(() => {
+		if (frqQuestionId || questionId) {
+			chatKey = storageKey(
+				page.data.userId,
+				'chat',
+				frqQuestionId ? 'frq' : 'mcq',
+				frqQuestionId || questionId
+			);
+			const saved = readPractice(chatKey, chatSchema);
+			if (saved) {
+				completed = saved.messages;
+				tutor.messages = [
+					...tutor.messages,
+					...completed.map(({ role, text }): UIMessage => ({
+						id: crypto.randomUUID(),
+						role,
+						parts: [{ type: 'text', text }]
+					}))
+				];
+				inputText = saved.draft;
+				isOpen = saved.open;
+			}
+		}
 		if (embedded) {
 			handleOpen();
 			return;
@@ -373,6 +451,9 @@
 			<SparklesIcon class="h-4 w-4" />
 			<span id="{uid}-title" class="text-sm font-semibold">Tutor</span>
 		</div>
+		<Button class="ml-auto" size="sm" variant="ghost" disabled={isStreaming} onclick={resetChat}>
+			New chat
+		</Button>
 		{#if !embedded}
 			<button
 				onclick={handleClose}
@@ -421,6 +502,13 @@
 				</Message.Content>
 			</Message.Root>
 		{/each}
+		{#if tutor.status === 'error'}
+			<div class="text-sm text-muted-foreground" role="alert">
+				The tutor couldn't respond. <button class="text-primary underline" onclick={retryMessage}>
+					Try again
+				</button>
+			</div>
+		{/if}
 	</div>
 
 	<div class={['shrink-0 p-3', embedded && 'relative z-10 overflow-visible pb-5']}>
@@ -435,8 +523,12 @@
 				{@attach !embedded && autofocusInput}
 				bind:value={inputText}
 				onkeydown={handleKeydown}
-				oninput={(e) => autoResize(e.currentTarget)}
+				oninput={(e) => {
+					autoResize(e.currentTarget);
+					persistChat(e.currentTarget.value);
+				}}
 				rows={1}
+				maxlength={MAX_TUTOR_MESSAGE_CHARACTERS}
 				placeholder="Ask a question…"
 				disabled={isStreaming}
 				class="flex-1 resize-none bg-transparent px-2 text-sm leading-5 text-foreground placeholder:text-muted-foreground focus:outline-none disabled:opacity-50"

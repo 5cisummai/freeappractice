@@ -300,7 +300,7 @@
 	}
 
 	async function setMemoryEnabled(enabled: boolean) {
-		if (dickieProfileBusy || enabled === data.profile.memoryEnabled) return;
+		if (dickieProfileBusy) return;
 		dickieProfileBusy = true;
 		try {
 			if (enabled && !data.profile.memoryDisclosureSeenAt) {
@@ -310,7 +310,9 @@
 					throw new Error(getResponseMessage(ackResult, 'Could not enable Dickie memory.'));
 				}
 			}
-			await patchDickieProfile({ memoryEnabled: enabled });
+			if (enabled !== data.profile.memoryEnabled) {
+				await patchDickieProfile({ memoryEnabled: enabled });
+			}
 			toast.success(enabled ? 'Dickie memory enabled.' : 'Dickie memory paused.');
 			await invalidateAuthenticatedShell();
 		} catch (error) {
@@ -713,20 +715,36 @@
 							inert={!data.features.memory}
 							class={data.features.memory ? '' : 'opacity-50 grayscale'}
 						>
-							<SettingsItem
-								title="Remember learning context"
-								description="Let Dickie keep useful preferences and recurring misconceptions between sessions."
-								controlId="dickie-memory-toggle"
-							>
-								<Switch
-									id="dickie-memory-toggle"
-									checked={data.profile.memoryEnabled}
-									disabled={dickieProfileBusy}
-									onCheckedChange={(checked) => {
-										void setMemoryEnabled(checked);
-									}}
-								/>
-							</SettingsItem>
+							{#if data.features.memory && !data.profile.memoryDisclosureSeenAt}
+								<SettingsItem
+									title="Turn on Dickie memory?"
+									description="Memory is off. If you agree, Dickie can use AI to save learning preferences, study constraints and recurring mistakes from your chats automatically. Dickie can use these notes in future chats and live calls. You can review them or pause memory in Settings."
+								>
+									<Button
+										type="button"
+										size="sm"
+										disabled={dickieProfileBusy}
+										onclick={() => setMemoryEnabled(true)}
+									>
+										Agree and enable
+									</Button>
+								</SettingsItem>
+							{:else}
+								<SettingsItem
+									title="Remember learning context"
+									description="Let Dickie keep useful preferences and recurring misconceptions between sessions."
+									controlId="dickie-memory-toggle"
+								>
+									<Switch
+										id="dickie-memory-toggle"
+										checked={data.profile.memoryEnabled}
+										disabled={dickieProfileBusy}
+										onCheckedChange={(checked) => {
+											void setMemoryEnabled(checked);
+										}}
+									/>
+								</SettingsItem>
+							{/if}
 							<SettingsItem
 								title="Saved memories"
 								description="Review what Dickie currently stores for you."

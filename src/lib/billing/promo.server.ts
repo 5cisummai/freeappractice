@@ -38,9 +38,9 @@ export async function redeemPromoCode(userId: string, code: string) {
 			.returning({ createdBy: superPromoCodes.createdBy });
 		if (!promo) return { status: 'invalid' } as const;
 
-		// Clamp to the last day of the following month for dates like January 31.
+		// Clamp six months of access to the last day of the target month.
 		const expiresAt = new Date(startsAt);
-		expiresAt.setUTCMonth(startsAt.getUTCMonth() + 2, 0);
+		expiresAt.setUTCMonth(startsAt.getUTCMonth() + 6 + 1, 0);
 		expiresAt.setUTCDate(Math.min(startsAt.getUTCDate(), expiresAt.getUTCDate()));
 		const grant = await createPlanGrant(
 			{

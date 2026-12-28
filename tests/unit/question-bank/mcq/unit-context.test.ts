@@ -36,6 +36,24 @@ describe('MCQ unit context (exact catalog keys)', () => {
 		expect(system).toContain('ap-calculus-ab-unit-1-topic-1-1');
 	});
 
+	it('keeps Biology boundaries alongside official topics even when seeking variety', () => {
+		const options = {
+			course: 'AP Biology',
+			unit: 'Unit 1: Chemistry of Life',
+			recentTopics: ['Water properties', 'Macromolecules']
+		};
+		for (const { system } of [
+			buildMcqGenerationPrompt(options),
+			buildStimulusSetGenerationPrompt({ ...options, childCount: 3, mode: 'text' })
+		]) {
+			expect(system).toContain('chemical reactions vital to living systems');
+			expect(system).toContain('pH concepts, not equations or equilibria');
+			expect(system).toContain('Structure and function of macromolecules');
+			expect(system).toContain('ap-biology-unit-1-topic-1');
+			expect(system).toContain('Unit scope takes priority');
+		}
+	});
+
 	it('provides SVG tool guidance and course types in stimulus prompts', () => {
 		const { system } = buildStimulusSetGenerationPrompt({
 			course: 'AP Human Geography',

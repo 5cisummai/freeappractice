@@ -12,7 +12,7 @@
 	import TargetIcon from '@tabler/icons-svelte/icons/target';
 	import TrendingUpIcon from '@tabler/icons-svelte/icons/trending-up';
 	import type { Component } from 'svelte';
-	import { onboardingCourses } from '#lib/onboarding-courses.js';
+	import { selectableCourses } from '#lib/onboarding-courses.js';
 	import { apiFetch, getResponseMessage, readJsonOrNull } from '#lib/client/api.js';
 	import { MINIMUM_ACCOUNT_AGE } from '#lib/auth/age.js';
 	import type { OnboardingGoal } from '#lib/onboarding.js';
@@ -67,9 +67,9 @@
 	const asIcon = (icon: unknown) => icon as Component<{ class?: string }>;
 	const filteredCourses = $derived.by(() => {
 		const query = courseSearch.trim().toLowerCase();
-		if (!query) return onboardingCourses;
+		if (!query) return selectableCourses;
 
-		return onboardingCourses.filter(
+		return selectableCourses.filter(
 			(course) =>
 				course.name.toLowerCase().includes(query) ||
 				course.description.toLowerCase().includes(query)

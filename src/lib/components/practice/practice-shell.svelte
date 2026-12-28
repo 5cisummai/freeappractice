@@ -1,5 +1,13 @@
 <script lang="ts">
-	import { setContext, untrack } from 'svelte';
+	import { page } from '$app/state';
+	import {
+		storageKey,
+		readPractice,
+		practiceSchema,
+		prunePractice,
+		type PracticeSnapshot
+	} from '#lib/client/practice-storage.js';
+	import { onMount, setContext, untrack } from 'svelte';
 	import McqPractice from '#lib/components/practice/mcq-practice.svelte';
 	import QuestionSelector from '#lib/components/questions/question-selector.svelte';
 	import type { AnswerResult, TutorMode } from '#lib/question-bank/mcq/types.js';
@@ -120,6 +128,28 @@
 	const activeQuizMode = $derived(Boolean(sharedQuiz) || practiceMode === 'graded');
 	const showUnlimitedMcq = $derived(!activeQuizMode && practiceMode === 'unlimited');
 
+	let sessionKey = $state('');
+	let restored = $state.raw<PracticeSnapshot>();
+	onMount(() => {
+		prunePractice();
+		sessionKey = storageKey(
+			page.data.userId,
+			'mcq',
+			page.url.pathname,
+			initial.selectedCourse,
+			initial.selectedUnit,
+			initial.unitRange,
+			initial.presetQuestionId
+		);
+		if (!showUnlimitedMcq) return;
+		restored = readPractice(sessionKey, practiceSchema);
+		if (!restored) return;
+		selectedCourse = restored.course;
+		selectedUnit = restored.unit;
+		unitRange = restored.range;
+		requestVersion = 1;
+	});
+
 	function parsePracticeMode(next: string | undefined): PracticeMode {
 		switch (next) {
 			case 'graded':
@@ -138,6 +168,7 @@
 		const nextMode = parsePracticeMode(next);
 		if (previous === nextMode) return;
 		practiceMode = nextMode;
+		restored = undefined;
 		presetQuestionId = '';
 		requestVersion = 0;
 		quizRequestVersion = 0;
@@ -160,6 +191,7 @@
 	}
 
 	function handleSelectionChange(course: string, unit: string): void {
+		restored = undefined;
 		if (activeQuizMode) quizRequestVersion = 0;
 		else requestVersion = 0;
 		presetQuestionId = '';
@@ -178,6 +210,7 @@
 	}
 
 	function handleGenerate(): void {
+		restored = undefined;
 		if (selectedCourse) captureGenerateClicked(selectedCourse, selectedUnit);
 		if (activeQuizMode) {
 			count = Math.min(50, Math.max(1, Math.floor(count || 10)));
@@ -286,11 +319,13 @@
 		{:else if showUnlimitedMcq}
 			{#key `${mode}:${selectedCourse}:${selectedUnit}:${unitRange?.join(',') ?? ''}`}
 				<McqPractice
+					{sessionKey}
+					{restored}
 					cardShadow={cardShadow ?? presentation === 'hero-card'}
 					{selectedCourse}
 					{selectedUnit}
 					{unitRange}
-					{requestVersion}
+					requestVersion={sessionKey ? requestVersion : 0}
 					presetQuestionId={presetQuestionId || undefined}
 					{tutorMode}
 					setupControls={practiceControls}

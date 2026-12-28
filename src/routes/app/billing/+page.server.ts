@@ -8,6 +8,7 @@ export const load: PageServerLoad = async ({ locals, parent }) => {
 	const billing = await getPolarBillingSummary(locals.userId!, access.accessReason);
 	return {
 		plan: access.plan,
+		polarAvailable: billing.polarAvailable,
 		canCheckout: billing.polarAvailable && !billing.hasPolarSubscription && access.plan === 'free'
 	};
 };

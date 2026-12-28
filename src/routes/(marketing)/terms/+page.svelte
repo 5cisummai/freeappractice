@@ -76,7 +76,7 @@
 					Supporter is an optional subscription for students aged 13 or older at $9 per month or $79
 					per year, plus applicable tax. It renews automatically until you cancel in the billing
 					portal. Payments and the billing portal are provided by Polar. Supporter includes Dickie,
-					tutor memory, and up to 200 Dickie credits per month. AP practice and question tutoring
+					Dickie memory, and up to 200 Dickie credits per month. AP practice and question tutoring
 					remain available without a paid membership. Dickie Live audio draws from your monthly
 					credit balance based on call duration. Web search uses 0.25 credits per search.
 				</p>
@@ -145,7 +145,7 @@
 					hosting and private S3-compatible Coach image storage, AI Gateway for model routing, Redis
 					for short-lived service controls, Polar for payments and taxes, Parallel for optional web
 					search, Cloudflare for optional Web Analytics and asset delivery, Sentry for error and
-					performance monitoring, and Mem0 for optional tutor memory. Those providers may process
+					performance monitoring, and Mem0 for optional Dickie memory. Those providers may process
 					data according to their own terms and privacy policies. We are not responsible for
 					third-party services that we do not control.
 				</p>

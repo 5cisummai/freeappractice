@@ -11,7 +11,7 @@ import LandmarkIcon from '@tabler/icons-svelte/icons/building-bank';
 import LanguagesIcon from '@tabler/icons-svelte/icons/language';
 import LeafIcon from '@tabler/icons-svelte/icons/leaf-filled';
 import type { Component } from 'svelte';
-import { getCourses } from '#lib/catalog/courses.js';
+import { getCourses, isMcqPracticeCourse } from '#lib/catalog/courses.js';
 
 type CourseIcon = Component<{ class?: string }>;
 
@@ -216,6 +216,7 @@ function themeForCourse(name: string) {
 	return COURSE_COLOR_THEMES[colorForCourse(name)];
 }
 
+/** Full presentation catalog; also used to render courses users selected before now. */
 export const onboardingCourses: OnboardingCourse[] = getCourses().map((course) => {
 	const theme = themeForCourse(course.name);
 
@@ -227,6 +228,11 @@ export const onboardingCourses: OnboardingCourse[] = getCourses().map((course) =
 		checkedClass: theme.checkedClass
 	};
 });
+
+/** Courses users can pick in onboarding and profile settings: practice must be available. */
+export const selectableCourses: OnboardingCourse[] = onboardingCourses.filter((course) =>
+	isMcqPracticeCourse(course.name)
+);
 
 const SUBJECT_GROUPS = [
 	{ label: 'Math', matches: (name: string) => /calculus|precalculus|statistics/i.test(name) },
@@ -248,7 +254,7 @@ const SUBJECT_GROUPS = [
 export const onboardingCourseGroups: OnboardingCourseGroup[] = SUBJECT_GROUPS.map(
 	({ label }, groupIndex) => ({
 		label,
-		courses: onboardingCourses.filter(
+		courses: selectableCourses.filter(
 			(course) => SUBJECT_GROUPS.findIndex((group) => group.matches(course.name)) === groupIndex
 		)
 	})

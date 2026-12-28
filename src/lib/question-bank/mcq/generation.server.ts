@@ -1,4 +1,8 @@
 import {
+	QUESTION_GENERATION_MODEL,
+	QUESTION_PROVIDER_OPTIONS
+} from '#lib/question-bank/generation-model.js';
+import {
 	DifficultySchema,
 	ChoiceExplanationsSchema,
 	enrichmentFields,
@@ -15,9 +19,10 @@ import {
 	type ToolSet
 } from 'ai';
 
-export const MCQ_GENERATION_MODEL = 'openai/gpt-6-luna';
+export const MCQ_GENERATION_MODEL = QUESTION_GENERATION_MODEL;
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
+import { buildUnitScope } from '#lib/question-bank/unit-scope.js';
 import { AP_DATA } from '#lib/catalog/courses.js';
 
 import {
@@ -37,6 +42,7 @@ import {
  * MCQ generation: prompts, structured AI calls, and generation metrics.
  */
 interface UnitContext {
+	scope: string;
 	topics: { id: string; title: string }[];
 }
 
@@ -50,6 +56,7 @@ const unitContextByKey: ReadonlyMap<string, UnitContext> = (() => {
 	for (const course of AP_DATA.courses) {
 		for (const unit of course.units) {
 			map.set(unitContextKey(course.name, unit.label), {
+				scope: buildUnitScope(unit),
 				topics: unit.official.topicGroups.map(({ id, title }) => ({ id, title }))
 			});
 		}
@@ -68,21 +75,15 @@ function buildUnitSection(course: string, unit: string | undefined): string {
 	if (!ctx) return '';
 	return `\nDIFFICULTY: ${DIFFICULTY_RUBRIC}
 UNIT FOCUS: ${unit}
+${ctx.scope}
 SUBTOPIC OPTIONS: ${JSON.stringify(ctx.topics)}
 For each question choose one matching ID as subtopicId and use its title as mainTopic. Stay within the listed topics even if the app unit label differs.
 Provide a separate explanation for each answer choice, consistent with the answer key.\n`;
 }
 
-function buildDiversitySection(
-	recentTopics: string[] | undefined,
-	opts: { label: string; avoidLabel: string; pickLabel: string }
-): string {
+function buildDiversitySection(recentTopics?: string[]): string {
 	if (!recentTopics?.length) return '';
-	return (
-		`\nDIVERSITY REQUIREMENT — RECENTLY COVERED ${opts.label} (DO NOT REPEAT THESE):\n` +
-		recentTopics.map((t) => `  - ${t}`).join('\n') +
-		`\nYou MUST choose a DIFFERENT ${opts.avoidLabel} from those listed above. ${opts.pickLabel}\n`
-	);
+	return `\nRecently covered topics and scenarios:\n${recentTopics.map((t) => `  - ${t}`).join('\n')}\nPrefer a fresh angle within the unit. Avoid repeating the same scenario.\n`;
 }
 
 // ── Zod schemas ────────────────────────────────────────────────
@@ -243,12 +244,7 @@ export function buildMcqGenerationPrompt(opts: {
 	if (!course) throw new Error('course is required');
 
 	const unitContext = buildUnitSection(course, unit);
-	const diversitySection = buildDiversitySection(recentTopics, {
-		label: 'TOPICS',
-		avoidLabel: 'subtopic, concept, or scenario',
-		pickLabel:
-			'Pick a fresh angle, an under-tested concept, or a distinct real-world context that has NOT appeared in recent questions.'
-	});
+	const diversitySection = buildDiversitySection(recentTopics);
 
 	const diagramSection = !diagramsEnabled
 		? '\nDo not include a diagram; set diagram to null.'
@@ -301,11 +297,7 @@ export function buildStimulusSetGenerationPrompt(opts: {
 		throw new Error('childCount must be an integer between 1 and 5');
 	}
 	const unitContext = buildUnitSection(course, unit);
-	const diversitySection = buildDiversitySection(recentTopics, {
-		label: 'TOPICS',
-		avoidLabel: 'subtopic, concept, or scenario',
-		pickLabel: 'Choose a fresh angle that is distinct from the listed topics.'
-	});
+	const diversitySection = buildDiversitySection(recentTopics);
 	const modeInstruction =
 		mode === 'text'
 			? 'STIMULUS FORMAT: Provide a substantive text stimulus.'
@@ -371,7 +363,6 @@ async function generateAPQuestionBody(opts: {
 		user,
 		schema: APQuestion,
 		schemaName: 'ap_question',
-		reasoningEffort: 'medium',
 		tools: diagramsEnabled ? svgTools.tools : undefined,
 		logContext: { course: opts.course, unit: opts.unit }
 	});
@@ -434,7 +425,6 @@ export async function generateAPStimulusSet(opts: {
 		user,
 		schema: APStimulusSet,
 		schemaName: 'ap_stimulus_set',
-		reasoningEffort: 'medium',
 		tools: opts.mode === 'text' ? undefined : svgTools.tools,
 		logContext: {
 			course: opts.course,
@@ -526,7 +516,6 @@ type StructuredObjectParams<T> = {
 	user: string;
 	schema: z.ZodType<T>;
 	schemaName: string;
-	reasoningEffort?: 'low' | 'medium' | 'high';
 	logContext?: Record<string, unknown>;
 	tools?: ToolSet;
 };
@@ -535,8 +524,7 @@ type StructuredObjectParams<T> = {
 async function generateMcqObject<T>(
 	opts: StructuredObjectParams<T>
 ): Promise<{ parsed: T; model: string }> {
-	const { callName, model, system, user, schema, schemaName, reasoningEffort, logContext, tools } =
-		opts;
+	const { callName, model, system, user, schema, schemaName, logContext, tools } = opts;
 	const doneAiCall = logger.aiCall(callName, model, logContext);
 	let stepsCompleted = 0;
 	try {
@@ -550,12 +538,7 @@ async function generateMcqObject<T>(
 					? { activeTools: [], toolChoice: 'none' as const }
 					: undefined,
 			output: Output.object({ name: schemaName, schema }),
-			providerOptions: {
-				openai: {
-					forceReasoning: true,
-					...(reasoningEffort != null && { reasoningEffort })
-				}
-			},
+			providerOptions: QUESTION_PROVIDER_OPTIONS,
 			onStepEnd: ({ finishReason, rawFinishReason, toolCalls, usage }) => {
 				stepsCompleted += 1;
 				logger.info(`[ai] ${callName} step ${stepsCompleted} finished`, {

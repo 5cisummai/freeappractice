@@ -58,7 +58,7 @@ export async function getMemoryDisclosureDenial(userId: string) {
 	const profile = await getTutorProfileView(userId);
 	if (!profile.ageConfirmedAt) {
 		return {
-			error: 'Confirm that you are at least 13 to use Supporter tutor memory.',
+			error: 'Confirm that you are at least 13 to use Dickie memory.',
 			reason: 'age_unconfirmed'
 		} as const;
 	}
@@ -133,6 +133,13 @@ function getMemoryClient(): Mem0Memory | null {
 
 export function isTutorMemoryConfigured(): boolean {
 	return isGatewayCredentialConfigured() && Boolean(DATABASE_URL?.trim());
+}
+
+export function getTutorMemoryConfiguration() {
+	return {
+		gateway: isGatewayCredentialConfigured(),
+		database: Boolean(DATABASE_URL?.trim())
+	};
 }
 
 function toTutorMemory(memory: {

@@ -1,3 +1,4 @@
+import type { PracticeSnapshot } from '#lib/client/practice-storage.js';
 import {
 	captureFirstAnswerSubmitted,
 	captureQuestionRequestFailed,
@@ -385,11 +386,42 @@ export function createQuestionCore(opts: QuestionCoreOpts) {
 		}
 	}
 
+	function restore(saved: PracticeSnapshot) {
+		currentQuestion = saved.question;
+		questionCount = saved.count;
+		seenQuestionIds = saved.seen;
+		consumedPresetQuestionId = true;
+		resetInteractionState();
+		struckOptionIds = saved.struck;
+		const selection = saved.selection;
+		if (!selection || !saved.question.options.some((o) => o.id === selection)) return;
+		opts.setSelectedOption(selection);
+		if (saved.checked) {
+			answerResult = buildAnswerResult(selection);
+			hasCheckedAnswer = Boolean(answerResult);
+			checkedSelection = selection;
+			showExplanation = saved.explanation;
+		}
+	}
+
 	function destroy(): void {
 		clearWarmingRetryTimer();
 	}
 
 	return {
+		restore,
+		get snapshot() {
+			if (!currentQuestion?.questionId || isLoading) return;
+			return {
+				question: currentQuestion,
+				selection: opts.getSelectedOption(),
+				checked: hasCheckedAnswer,
+				explanation: showExplanation,
+				struck: struckOptionIds,
+				count: questionCount,
+				seen: seenQuestionIds
+			};
+		},
 		get hasCheckedAnswer() {
 			return hasCheckedAnswer;
 		},

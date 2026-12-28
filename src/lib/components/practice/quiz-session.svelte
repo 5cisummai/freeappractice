@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { celebrate } from '#lib/client/celebrate.js';
 	import QuestionShell from '#lib/components/questions/question-shell.svelte';
 	import { onDestroy, onMount, type Snippet } from 'svelte';
 	import QuestionPlaceholder from '#lib/components/practice/question-placeholder.svelte';
@@ -156,6 +157,7 @@
 				return;
 			}
 			lastSnapshot = snapshot;
+			void celebrate(exam.correctCount === exam.requestedCount ? 'perfect' : 'quiz');
 			if (followUp) {
 				const missedTopicSet = new Set(
 					followUp.missedTopics.map((topic) => topic.trim().toLowerCase()).filter(Boolean)

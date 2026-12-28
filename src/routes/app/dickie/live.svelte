@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onDestroy, tick } from 'svelte';
 	import Wave from '@tabler/icons-svelte/icons/wave-sine';
+	import PhoneCall from '@tabler/icons-svelte/icons/phone-call';
 	import Settings from '@tabler/icons-svelte/icons/settings';
 	import Messages from '@tabler/icons-svelte/icons/message-dots';
 	import Mic from '@tabler/icons-svelte/icons/microphone';
@@ -22,6 +23,7 @@
 		saved: () => Promise<unknown>;
 	} = $props();
 	let dialog = $state<HTMLDialogElement>();
+	let skipConfirmation = $state(false);
 	let audio = $state<HTMLAudioElement>();
 	let captions = $state<HTMLDivElement>();
 	let voice = $state(0);
@@ -146,8 +148,28 @@
 		}
 	}
 
+	function openCall() {
+		try {
+			if (localStorage.getItem('dickie-live-skip-confirmation') === 'true') {
+				void start();
+				return;
+			}
+		} catch {
+			// Show the confirmation when browser storage is unavailable.
+		}
+		skipConfirmation = false;
+		dialog?.showModal();
+	}
+
 	async function start() {
 		if (disabled || status !== 'idle') return;
+		if (skipConfirmation) {
+			try {
+				localStorage.setItem('dickie-live-skip-confirmation', 'true');
+			} catch {
+				// The call can still start if the preference cannot be saved.
+			}
+		}
 		dialog?.close();
 		calling = true;
 		status = 'connecting';
@@ -262,26 +284,29 @@
 		aria-label="Start Dickie Live"
 		title="Dickie Live"
 		{disabled}
-		onclick={() => dialog?.showModal()}
+		onclick={openCall}
 	>
-		<Wave class="size-5" />
+		<PhoneCall class="size-5" />
 	</Button>
 	<dialog
 		bind:this={dialog}
 		aria-label="Dickie Live"
-		class="fixed inset-0 m-auto w-[min(22rem,92vw)] rounded-3xl border bg-background p-6 text-center text-foreground shadow-xl backdrop:bg-black/40"
+		class="fixed inset-0 m-auto w-[min(24rem,92vw)] rounded-2xl border bg-background p-6 text-left text-foreground shadow-xl backdrop:bg-black/30"
 	>
-		<h2 class="text-xl font-semibold">Dickie Live</h2>
-		<p class="my-3 text-sm">
+		<h2 class="text-lg font-semibold">Start a live call</h2>
+		<p class="mt-2 text-sm text-muted-foreground">
+			Talk through your questions with Dickie in real time.
+		</p>
+		<p class="mt-5 text-sm font-medium">
 			{formatCreditsFromMilli(liveCost(60, 0))} credits/min active · {formatCreditsFromMilli(
 				liveCost(0, 60)
 			)} credits/min on standby
 		</p>
-		<p class="mb-3 text-xs text-muted-foreground">
-			Billed by the second with a 15-second minimum. Up to {LIVE_MINUTES} minutes per call.
+		<p class="mt-1 text-xs text-muted-foreground">
+			Billed by the second, with a 15-second minimum. Calls can last up to {LIVE_MINUTES} minutes.
 		</p>
-		<p class="mb-4 text-sm text-muted-foreground">
-			OpenAI receives your audio, study context and recent messages. Dickie saves a recap in this
+		<p class="my-5 text-sm text-muted-foreground">
+			OpenAI receives your audio, study context, and recent messages. Dickie saves a recap in this
 			chat.
 		</p>
 		{#if voices.length > 1}<label class="mb-4 flex items-center justify-between gap-2 text-sm">
@@ -289,7 +314,11 @@
 					{#each voices as name, i (i)}<option value={i}>{name}</option>{/each}
 				</select>
 			</label>{/if}
-		<div class="flex justify-center gap-2">
+		<label class="mb-5 flex items-center gap-2 text-sm text-muted-foreground">
+			<input type="checkbox" bind:checked={skipConfirmation} />
+			Don't show this again
+		</label>
+		<div class="flex justify-end gap-2">
 			<Button type="button" variant="ghost" onclick={() => dialog?.close()}>Cancel</Button><Button
 				type="button"
 				{disabled}
@@ -325,9 +354,6 @@
 					class="min-w-0 flex-1 accent-foreground"
 				/>
 			</label>
-			<p class="mt-2 text-xs text-muted-foreground">
-				{voices[voice]} · After 10 seconds of silence, speak to resume. The timer keeps running.
-			</p>
 		</div>
 	{:else if panel === 'captions'}
 		<div

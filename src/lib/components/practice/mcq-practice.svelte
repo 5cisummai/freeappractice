@@ -1,5 +1,7 @@
 <script lang="ts">
-	import { onMount, type Snippet } from 'svelte';
+	import { celebrate } from '#lib/client/celebrate.js';
+	import { savePractice, type PracticeSnapshot } from '#lib/client/practice-storage.js';
+	import { onMount, untrack, type Snippet } from 'svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
 	import BugReportDialog from '#lib/components/questions/bug-report-dialog.svelte';
@@ -22,6 +24,8 @@
 	import { toast } from 'svelte-sonner';
 
 	let {
+		sessionKey,
+		restored,
 		selectedCourse,
 		selectedUnit,
 		unitRange,
@@ -32,6 +36,8 @@
 		cardShadow = false,
 		onAnswered
 	}: {
+		sessionKey: string;
+		restored?: PracticeSnapshot;
 		selectedCourse: string;
 		selectedUnit: string;
 		unitRange?: readonly number[];
@@ -53,6 +59,17 @@
 
 	const calculatorType = $derived(getSubjectCalculator(selectedCourse));
 	const hasCalculator = $derived(calculatorType !== 'none');
+
+	let correctRun = 0;
+	function checkAnswer(event: MouseEvent) {
+		if (core.hasCheckedAnswer || !selectedOption) return;
+		const choice = (event.currentTarget as HTMLElement)
+			.closest('section, [role="dialog"]')
+			?.querySelector('[data-option-id][aria-checked="true"]');
+		core.checkAnswer();
+		correctRun = core.answerResult?.isCorrect ? correctRun + 1 : 0;
+		if (correctRun) void celebrate(correctRun % 5 === 0 ? 'stars' : 'correct', choice);
+	}
 
 	const core = createQuestionCore({
 		getSelectedCourse: () => selectedCourse,
@@ -183,7 +200,27 @@
 		const version = requestVersion;
 		if (!mounted || version === 0 || version === lastLoadedRequestVersion) return;
 		lastLoadedRequestVersion = version;
-		void core.loadQuestion();
+		correctRun = 0;
+		untrack(() => {
+			if (restored && version === 1) {
+				core.restore(restored);
+				if (core.currentQuestion) trackedInlineQuestions.add(core.currentQuestion);
+			} else {
+				savePractice(sessionKey, null);
+				void core.loadQuestion();
+			}
+		});
+	});
+
+	$effect(() => {
+		const snapshot = core.snapshot;
+		if (sessionKey && snapshot)
+			savePractice(sessionKey, {
+				...snapshot,
+				course: selectedCourse,
+				unit: selectedUnit,
+				range: unitRange
+			});
 	});
 
 	$effect(() => {
@@ -346,11 +383,7 @@
 							Next Question
 						</Button>
 					{:else}
-						<Button
-							size="sm"
-							disabled={!selectedOption || core.isLoading}
-							onclick={core.checkAnswer}
-						>
+						<Button size="sm" disabled={!selectedOption || core.isLoading} onclick={checkAnswer}>
 							Check Answer
 						</Button>
 					{/if}

@@ -321,11 +321,15 @@ describe('FRQ format records', () => {
 		expect(biology.system).toContain(`Unit: ${biologyUnit}`);
 		expect(biology.system).toContain(FRQ_SCOPE_SENTENCE['single-unit']);
 		expect(biology.user).toContain(biologyUnit);
+		expect(biology.system).toContain('pH concepts, not equations or equilibria');
+		expect(biology.system).toContain('Structure and function of macromolecules');
+		expect(biology.system).toContain('chemical reactions vital to living systems');
 
 		const chemistryUnit = 'Unit 4: Chemical Reactions';
 		const chemistry = buildFrqGenerationPrompt('AP Chemistry', chemistryUnit, [], 'long-answer');
 		expect(chemistry.system).toContain(`Unit: ${chemistryUnit}`);
 		expect(chemistry.system).toContain(FRQ_SCOPE_SENTENCE.anchor);
+		expect(chemistry.system).toContain('Balancing chemical equations, reaction stoichiometry');
 
 		expect(
 			parseGeneratedFrq('AP English Language', 'Unit 1', generatedFor(english.format), 'argument')

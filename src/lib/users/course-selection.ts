@@ -1,6 +1,10 @@
-import { getCourses } from '#lib/catalog/courses.js';
+import { getCourses, isMcqPracticeCourse } from '#lib/catalog/courses.js';
 
-const validCourses = new Set(getCourses().map((course) => course.name));
+const validCourses = new Set(
+	getCourses()
+		.filter((course) => isMcqPracticeCourse(course.name))
+		.map((course) => course.name)
+);
 
 /** Filter form selections or strictly validate API selections before saving them. */
 export function selectValidCourses(values: unknown[], strict = false): string[] | null {

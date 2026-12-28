@@ -8,7 +8,7 @@ const { aiCallMock, generateMock, generateSvgMock, infoMock, ToolLoopAgentMock }
 		const infoMock = vi.fn();
 		const ToolLoopAgentMock = vi.fn(function (settings: unknown) {
 			const model = (settings as { model: string }).model;
-			return { generate: model === 'openai/gpt-6-luna' ? generateMock : generateSvgMock };
+			return { generate: model === 'google/gemini-helium' ? generateMock : generateSvgMock };
 		});
 		return { aiCallMock, generateMock, generateSvgMock, infoMock, ToolLoopAgentMock };
 	}
@@ -79,7 +79,10 @@ describe('MCQ live generation pipeline', () => {
 		expect(result.questionId).toEqual(expect.any(String));
 		expect(result.answer.mainTopic).toBe(validGeneratedQuestion.mainTopic);
 		expect(result.provider).toBe('ai');
-		expect(result.model).toBe('openai/gpt-6-luna');
+		expect(result.model).toBe('google/gemini-helium');
+		expect(ToolLoopAgentMock.mock.calls[0][0]).toMatchObject({
+			providerOptions: { google: { thinkingConfig: { thinkingLevel: 'minimal' } } }
+		});
 		expect(result.timing?.generationMs).toBeGreaterThanOrEqual(0);
 		expect(result.timing?.persistenceMs).toBeGreaterThanOrEqual(0);
 	});

@@ -3,11 +3,13 @@ import { z } from 'zod';
 export const MAX_TUTOR_CHAT_REQUEST_BYTES = 32 * 1024;
 export const MAX_TUTOR_CHAT_PROMPT_CHARACTERS = 16_000;
 export const MAX_TUTOR_CHAT_HISTORY_MESSAGES = 12;
+export const MAX_TUTOR_MESSAGE_CHARACTERS = 2_000;
+export const MAX_TUTOR_ASSISTANT_PART_CHARACTERS = 8_000;
 export const TUTOR_CHAT_STREAM_TIMEOUT_MS = 30_000;
 
 const tutorUiTextPartSchema = z.object({
 	type: z.literal('text'),
-	text: z.string().max(2_000)
+	text: z.string().max(MAX_TUTOR_ASSISTANT_PART_CHARACTERS)
 });
 
 const tutorUiMessageSchema = z.preprocess(

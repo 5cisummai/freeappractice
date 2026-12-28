@@ -80,16 +80,33 @@
 		setTimeout(() => URL.revokeObjectURL(url), 0);
 	}
 
-	async function expandCodeBlock(codeBlock: HTMLElement): Promise<void> {
-		if (document.fullscreenElement === codeBlock) {
-			await document.exitFullscreen();
+	function expandCodeBlock(codeBlock: HTMLElement): void {
+		const existingDialog = codeBlock.closest<HTMLDialogElement>('dialog[data-code-dialog]');
+		if (existingDialog) {
+			existingDialog.close();
 			return;
 		}
-		if (typeof codeBlock.requestFullscreen === 'function') {
-			await codeBlock.requestFullscreen();
-			return;
-		}
-		toast.error('Fullscreen is not supported in this browser.');
+
+		const dialog = document.createElement('dialog');
+		dialog.dataset.codeDialog = '';
+		dialog.setAttribute('aria-label', 'Expanded code');
+		dialog.className = `${richTextClass} fixed m-auto max-h-[85vh] w-[min(90vw,72rem)] max-w-none overflow-hidden rounded-xl bg-transparent p-0 backdrop:bg-black/50`;
+		const expanded = codeBlock.cloneNode(true) as HTMLElement;
+		expanded.classList.add('!m-0', 'flex', 'max-h-[85vh]', 'flex-col');
+		expanded.querySelector('pre')?.classList.add('overflow-auto');
+		const closeButton = expanded.querySelector<HTMLButtonElement>('[data-rich-code-action="expand"]');
+		closeButton?.setAttribute('aria-label', 'Close expanded code');
+		closeButton?.setAttribute('title', 'Close');
+		if (closeButton) closeButton.innerHTML = '<span aria-hidden="true">&#10005;</span>';
+		dialog.appendChild(expanded);
+		dialog.addEventListener('click', (event) => {
+			if (event.target === dialog) dialog.close();
+			else void handleCodeAction(event);
+		});
+		dialog.addEventListener('close', () => dialog.remove(), { once: true });
+		document.body.appendChild(dialog);
+		dialog.showModal();
+		closeButton?.focus();
 	}
 
 	async function handleCodeAction(event: MouseEvent): Promise<void> {
@@ -237,16 +254,11 @@
 		'[&_.rich-code-block]:min-w-0',
 		'[&_.rich-code-block]:overflow-hidden',
 		'[&_.rich-code-block]:rounded-xl',
-		'[&_.rich-code-block]:border',
-		'[&_.rich-code-block]:border-border/70',
-		'[&_.rich-code-block]:bg-background',
-		'[&_.rich-code-block]:shadow-sm',
-		'[&_.rich-code-block:fullscreen]:m-0',
-		'[&_.rich-code-block:fullscreen]:flex',
-		'[&_.rich-code-block:fullscreen]:h-screen',
-		'[&_.rich-code-block:fullscreen]:w-screen',
-		'[&_.rich-code-block:fullscreen]:flex-col',
-		'[&_.rich-code-block:fullscreen]:rounded-none',
+		'[&_.rich-code-block]:bg-card',
+		'[&_.rich-code-block]:text-card-foreground',
+		'[&_.rich-code-block]:shadow-xs',
+		'[&_.rich-code-block]:ring-1',
+		'[&_.rich-code-block]:ring-foreground/10',
 		'[&_.rich-code-toolbar]:flex',
 		'[&_.rich-code-toolbar]:min-w-0',
 		'[&_.rich-code-toolbar]:items-center',
@@ -254,7 +266,7 @@
 		'[&_.rich-code-toolbar]:gap-2',
 		'[&_.rich-code-toolbar]:border-b',
 		'[&_.rich-code-toolbar]:border-border/60',
-		'[&_.rich-code-toolbar]:bg-background',
+		'[&_.rich-code-toolbar]:font-sans',
 		'[&_.rich-code-toolbar]:px-4',
 		'[&_.rich-code-toolbar]:py-2.5',
 		'[&_.rich-code-language]:min-w-0',
@@ -276,7 +288,7 @@
 		'[&_.rich-code-action]:text-sm',
 		'[&_.rich-code-action]:font-medium',
 		'[&_.rich-code-action]:text-muted-foreground',
-		'[&_.rich-code-action:hover]:bg-background',
+		'[&_.rich-code-action:hover]:bg-muted',
 		'[&_.rich-code-action:hover]:text-foreground',
 		'[&_.rich-code-action_svg]:size-4',
 		'[&_.rich-code-action-icon]:px-1.5',

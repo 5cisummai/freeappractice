@@ -13,4 +13,9 @@ describe('course selection', () => {
 		expect(selectValidCourses([course, 'invalid'], true)).toBeNull();
 		expect(selectValidCourses([], true)).toBeNull();
 	});
+
+	it('rejects courses without practice support', () => {
+		expect(selectValidCourses(['AP Art History', course], true)).toBeNull();
+		expect(selectValidCourses(['AP Art History'])).toBeNull();
+	});
 });

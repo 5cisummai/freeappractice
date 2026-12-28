@@ -7,7 +7,7 @@ export type FrqControl = 'task' | 'unit';
 
 export type FrqScope = 'none' | 'multi-unit' | 'period' | 'single-unit' | 'anchor';
 
-/** One sentence per scope. The generator adds this and nothing else about units. */
+/** Format-level rules for how a task may draw on units. */
 export const FRQ_SCOPE_SENTENCE: Record<FrqScope, string> = {
 	none: '',
 	'multi-unit': 'Use at least two units. None is required.',

@@ -85,8 +85,8 @@
 						system.
 					</li>
 					<li>
-						<strong>Tutor memory:</strong> when you enable it and acknowledge its disclosure, the tutor
-						may send recent tutor exchanges to Mem0 to extract limited learning preferences, study constraints,
+						<strong>Dickie memory:</strong> when you enable it and acknowledge its disclosure, Dickie
+						may send recent Coach exchanges to Mem0 to extract limited learning preferences, study constraints,
 						recurring misconceptions, and helpful explanation strategies. Memory is associated with a
 						pseudonymous identifier and is not intended to store full transcripts.
 					</li>
@@ -183,7 +183,7 @@
 			</section>
 
 			<section>
-				<h2>5. Supporter AI and Tutor Memory</h2>
+				<h2>5. Supporter AI and Dickie Memory</h2>
 				<p>
 					Supporter’s Coach uses your selected AP classes, target dates, study availability,
 					teaching-style preference, and scored practice patterns. We do not use these features to
@@ -191,11 +191,11 @@
 					or other high-impact opportunities.
 				</p>
 				<p class="mt-2">
-					Tutor memory is optional and is limited to learning preferences, stable study constraints,
+					Dickie memory is optional and is limited to learning preferences, stable study constraints,
 					and recurring course misconceptions. It is not a transcript store. We use a pseudonymous
 					identifier rather than your account ID for this memory. You can pause memory reads and
 					writes, inspect saved facts, delete individual facts, or delete all facts in Supporter
-					setup. After Supporter access ends, tutor memory is retained for up to 90 days before
+					setup. After Supporter access ends, Dickie memory is retained for up to 90 days before
 					scheduled deletion, unless you delete it sooner or delete your account.
 				</p>
 				<p class="mt-2">
@@ -360,7 +360,7 @@
 					</li>
 
 					<li>
-						Tutor memory is scheduled for deletion after up to 90 days when Supporter access ends.
+						Dickie memory is scheduled for deletion after up to 90 days when Supporter access ends.
 					</li>
 
 					<li>
@@ -393,7 +393,7 @@
 					Depending on your location, you may have rights to access, correct, delete, or receive a
 					copy of personal information, and to object to or limit certain processing. You can change
 					optional analytics consent in Settings, which also controls Coach user attribution in AI
-					Gateway for that browser, disable tutor memory, delete memories, clear practice data, or
+					Gateway for that browser, disable Dickie memory, delete memories, clear practice data, or
 					request account deletion. Contact us to exercise a right or ask for help; we may need to
 					verify the request and may retain information where law or security requires it.
 				</p>

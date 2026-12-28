@@ -4,7 +4,10 @@
  */
 import { embed, generateText, Output, ToolLoopAgent, isStepCount } from 'ai';
 import { z } from 'zod';
-import { MCQ_GENERATION_MODEL } from '#lib/question-bank/mcq/generation.server.js';
+import {
+	QUESTION_GENERATION_MODEL,
+	QUESTION_PROVIDER_OPTIONS
+} from '#lib/question-bank/generation-model.js';
 import { MEM0_LLM_MODEL, MEM0_EMBEDDING_MODEL } from '#lib/dickie/memory/service.server.js';
 import { TUTOR_MODEL } from '#lib/tutor/service.server.js';
 import {
@@ -48,16 +51,16 @@ async function main() {
 				label: z.string()
 			});
 			const { output: parsed } = await generateText({
-				model: MCQ_GENERATION_MODEL,
+				model: QUESTION_GENERATION_MODEL,
 				instructions: 'Return a tiny JSON object. Set ok=true and label="structured-ok".',
 				prompt: 'Produce the object now.',
 				output: Output.object({ schema, name: 'smoke_object' }),
-				providerOptions: { openai: { reasoningEffort: 'low' } }
+				providerOptions: QUESTION_PROVIDER_OPTIONS
 			});
 			if (!parsed.ok || !/structured-ok/i.test(parsed.label)) {
 				throw new Error(`bad parse: ${JSON.stringify(parsed)}`);
 			}
-			return MCQ_GENERATION_MODEL;
+			return QUESTION_GENERATION_MODEL;
 		})
 	);
 
