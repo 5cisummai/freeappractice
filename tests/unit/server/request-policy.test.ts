@@ -9,6 +9,15 @@ import {
 } from '#lib/server/request-policy.server.js';
 
 describe('request policy', () => {
+	it('keeps session lookup for live routes with their own classroom limits', () => {
+		expect(shouldSkipGlobalApiRateLimit('POST', '/api/live')).toBe(true);
+		expect(shouldSkipGlobalApiRateLimit('GET', '/api/live/A23BCD')).toBe(true);
+		expect(shouldSkipSessionLookup('POST', '/api/live')).toBe(false);
+		expect(shouldSkipSessionLookup('GET', '/api/live/A23BCD')).toBe(false);
+		expect(shouldSkipGlobalApiRateLimit('POST', '/api/live/A23BCD')).toBe(false);
+		expect(shouldSkipGlobalApiRateLimit('GET', '/api/live/A23BCD/other')).toBe(false);
+	});
+
 	it('treats anonymous MCQ fetch as one hot path', () => {
 		expect(isAnonymousMcqFetch('POST', '/api/question')).toBe(true);
 		expect(shouldSkipSessionLookup('POST', '/api/question')).toBe(true);

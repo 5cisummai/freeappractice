@@ -248,9 +248,20 @@ export const examAttempts = appSchema.table(
 	]
 );
 
+export const liveRooms = appSchema.table(
+	'live_rooms',
+	{
+		code: text('code').primaryKey(),
+		state: jsonb('state').notNull(),
+		updatedAt: updatedAt()
+	},
+	(table) => [index('live_rooms_updated_idx').on(table.updatedAt)]
+);
+
 export const quizAttempts = appSchema.table(
 	'quiz_attempts',
 	{
+		isLive: boolean('is_live').notNull().default(false),
 		id: text('id').primaryKey(),
 		userId: text('user_id')
 			.notNull()

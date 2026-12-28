@@ -85,6 +85,7 @@ export type FrqHistoryItem = {
 export type QuizHistoryItem = {
 	kind: 'quiz';
 	attempt: {
+		isLive: boolean;
 		id: string;
 		questionId: string;
 		course: string;

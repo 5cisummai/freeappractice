@@ -7,6 +7,7 @@ import { capturePostHogServerEvent } from '#lib/server/posthog.js';
 import { normalizeClientIp } from '#lib/server/client-ip.server.js';
 import { createPostHogProxyRequestInit } from '#lib/server/posthog-proxy.js';
 import { building, dev } from '$app/env';
+import { isLiveQuizzesEnabled } from '#lib/flags.js';
 import { isIgnoredSentryError } from '#lib/sentry-ignore.js';
 import { isAccountSurface, isAgeGateExempt } from '#lib/auth/account-surface.server.js';
 import { getAgeConfirmedAtForRequest } from '#lib/dickie/access.server.js';
@@ -260,6 +261,25 @@ const appHandle: Handle = async ({ event, resolve }) => {
 
 	return response;
 };
+
+export function init() {
+	if (building || !isLiveQuizzesEnabled()) return;
+	let running = false;
+	const timer = setInterval(async () => {
+		if (running) return;
+		running = true;
+		try {
+			const { maintainRooms } = await import('#lib/practice/live/room.server.js');
+			await maintainRooms();
+		} catch (error) {
+			logger.error('Live quiz maintenance failed', { error });
+		} finally {
+			running = false;
+		}
+	}, 60_000);
+	timer.unref();
+	import.meta.hot?.dispose(() => clearInterval(timer));
+}
 
 export const handle = sequence(
 	clientIpHandle,

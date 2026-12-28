@@ -6,6 +6,8 @@ import { limitDickie } from '#lib/tutor/rate-limit.server.js';
 import { z } from 'zod';
 import { applyProposal, memoryAllowed, proposalSchema } from '#lib/dickie/tools.server.js';
 import {
+	activeTurn,
+	stopTurn,
 	clearConversation,
 	readHistory,
 	recordAction,
@@ -29,9 +31,14 @@ const handler = withAuthedHandler(
 			const before = cursor === null ? undefined : Number(cursor);
 			if (before !== undefined && (!Number.isInteger(before) || before < 1 || before > 2147483647))
 				return Response.json({ error: 'Invalid cursor' }, { status: 400 });
-			return Response.json(await readHistory(userId, before), {
-				headers: { 'Cache-Control': 'private, no-store' }
-			});
+			const active = before ? null : await activeTurn(userId);
+			const history = url.searchParams.has('status') ? {} : await readHistory(userId, before);
+			return Response.json(
+				{ ...history, active },
+				{
+					headers: { 'Cache-Control': 'private, no-store' }
+				}
+			);
 		}
 		if (request.method === 'DELETE') {
 			if (!(await clearConversation(userId)))
@@ -57,6 +64,11 @@ const handler = withAuthedHandler(
 				const { id, role, emoji, active } = reaction.data;
 				const saved = await setReaction(userId, id, role, emoji, active);
 				return new Response(null, { status: saved ? 204 : 404 });
+			}
+			const stop = z.strictObject({ stop: z.uuid() }).safeParse(body);
+			if (stop.success) {
+				await stopTurn(userId, stop.data.stop);
+				return new Response(null, { status: 204 });
 			}
 			const steering = z.strictObject({ steer: z.uuid() }).safeParse(body);
 			if (steering.success) {
@@ -98,14 +110,7 @@ const handler = withAuthedHandler(
 				},
 				{ status: 429 }
 			);
-		return respondToDickie(
-			userId,
-			access.profile,
-			parsed.data,
-			request.signal,
-			credits.month,
-			access.plan
-		);
+		return respondToDickie(userId, access.profile, parsed.data, credits.month, access.plan);
 	},
 	{ logLabel: 'Dickie request failed', errorMessage: 'Unable to load Dickie' }
 );

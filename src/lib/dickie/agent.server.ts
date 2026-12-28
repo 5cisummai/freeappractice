@@ -65,17 +65,17 @@ export async function respondToDickie(
 	userId: string,
 	profile: TutorProfileView,
 	input: z.infer<typeof dickieRequest>,
-	signal: AbortSignal,
 	creditMonth: string,
 	plan: Plan
 ) {
-	const turn = await beginTurn(userId, input.clientMessageId);
+	const turn = await beginTurn(userId, input.clientMessageId, input.message);
 	if (!turn)
 		return Response.json(
 			{ error: 'Turn already submitted or another response is in progress.' },
 			{ status: 409 }
 		);
-	const abortSignal = AbortSignal.any([signal, AbortSignal.timeout(90000)]);
+	// The HTTP stream is only a viewer. Navigation must not cancel the turn.
+	const abortSignal = AbortSignal.timeout(90000);
 	const assistantId = randomUUID();
 	const stream = createUIMessageStream({
 		async execute({ writer }) {

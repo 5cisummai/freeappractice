@@ -5,9 +5,16 @@ import {
 	poolTargetForBucket
 } from '#lib/question-bank/pool-constants.js';
 import { getNeonDatabase } from '#lib/server/neon/db.js';
-import { frqQuestions, mcqQuestions, poolRefillStates } from '#lib/server/neon/schema.js';
+import {
+	authUsers,
+	planGrants,
+	superPromoCodes,
+	frqQuestions,
+	mcqQuestions,
+	poolRefillStates
+} from '#lib/server/neon/schema.js';
 import { questionBucketFields } from '#lib/server/neon/jsonb.js';
-import { and, asc, count, eq, inArray, isNull, lte, max, min, or, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, isNull, lte, max, min, or, sql } from 'drizzle-orm';
 import {
 	listCatalogBuckets,
 	requestPoolRefill,
@@ -26,6 +33,7 @@ import type { QualityDashboardSnapshot } from '#lib/question-bank/quality/types.
 import { listFeedbackTabForAdmin } from '#lib/feedback/admin.server.js';
 import type {
 	AdminTab,
+	AdminPromoCode,
 	AdminFeedbackItem,
 	AdminUserRow,
 	CacheBucketSummary,
@@ -40,6 +48,8 @@ const EST_FRQ_GENERATION_USD = 0.04;
 
 interface AdminDashboardData {
 	activeTab: AdminTab;
+	promoCodes: AdminPromoCode[];
+	totalPromoCodes: number;
 	users: AdminUserRow[];
 	totalUsers: number;
 	limit: number;
@@ -63,7 +73,11 @@ type BucketAggRow = {
 };
 
 function normalizeAdminTab(value: string | null): AdminTab {
-	return value === 'users' || value === 'cache' || value === 'quality' || value === 'feedback'
+	return value === 'users' ||
+		value === 'cache' ||
+		value === 'quality' ||
+		value === 'feedback' ||
+		value === 'promo-codes'
 		? value
 		: 'users';
 }
@@ -497,6 +511,8 @@ export async function getAdminDashboardData(opts: {
 		counts: { good: 0, bad: 0 },
 		unlabeledReports: []
 	};
+	let promoCodes: AdminPromoCode[] = [];
+	let totalPromoCodes = 0;
 	let users: AdminUserRow[] = [];
 	let totalUsers = 0;
 	let errorMessage: string | null = null;
@@ -508,6 +524,31 @@ export async function getAdminDashboardData(opts: {
 	let totalBugReports = 0;
 
 	switch (activeTab) {
+		case 'promo-codes':
+			try {
+				const db = getNeonDatabase();
+				const [rows, total] = await Promise.all([
+					db
+						.select({
+							reference: sql<string>`left(${superPromoCodes.codeHash}, 10)`,
+							createdAt: superPromoCodes.createdAt,
+							redeemedAt: superPromoCodes.redeemedAt,
+							recipient: authUsers.email
+						})
+						.from(superPromoCodes)
+						.leftJoin(planGrants, eq(planGrants.id, superPromoCodes.grantId))
+						.leftJoin(authUsers, eq(authUsers.id, planGrants.userId))
+						.orderBy(desc(superPromoCodes.createdAt), asc(superPromoCodes.codeHash))
+						.limit(opts.limit)
+						.offset(offset),
+					db.$count(superPromoCodes)
+				]);
+				promoCodes = rows;
+				totalPromoCodes = total;
+			} catch {
+				errorMessage = 'Unable to load promo codes right now.';
+			}
+			break;
 		case 'users':
 			try {
 				const payload = await listUsers();
@@ -546,6 +587,8 @@ export async function getAdminDashboardData(opts: {
 
 	return {
 		activeTab,
+		promoCodes,
+		totalPromoCodes,
 		users,
 		totalUsers,
 		limit: opts.limit,

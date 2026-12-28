@@ -54,6 +54,7 @@
 		}
 	>;
 	type HistoryPage = {
+		active: { id: string; message: string } | null;
 		messages: {
 			id: string;
 			role: 'assistant' | 'user';
@@ -88,6 +89,46 @@
 	const reactions = new SvelteMap<string, Reaction[]>();
 	let streamReady = false;
 	let disposed = false;
+	let background = $state<HistoryPage['active']>(null);
+	let refreshTimer: ReturnType<typeof setTimeout>;
+
+	async function checkBackground() {
+		if (disposed || !background) return;
+		try {
+			const res = await apiFetch(endpoint + '?status');
+			if (!res.ok) throw new Error();
+			const { active } = await res.json();
+			if (disposed || !background) return;
+			if (active?.id !== background.id) {
+				const previous = background;
+				const history = await loadHistory();
+				if (history && !history.messages.some((m) => m.clientMessageId === previous.id)) {
+					if (previous.message !== INTRO_PROMPT)
+						draft = [previous.message, draft].filter(Boolean).join('\n\n');
+					notice = 'Reply stopped. You can resend your message.';
+				}
+				if (history) return;
+			}
+		} catch {
+			notice = 'Could not check the reply. Retrying…';
+		}
+		if (!disposed) refreshTimer = setTimeout(checkBackground, 2000);
+	}
+
+	async function stopReply() {
+		const id = background?.id ?? replyTo;
+		if (!id) return;
+		try {
+			const res = await apiFetch(endpoint, {
+				method: 'PATCH',
+				body: JSON.stringify({ stop: id })
+			});
+			if (!res.ok) throw new Error();
+			if (!background && replyTo === id) await chat.stop();
+		} catch {
+			notice = 'Could not stop the reply. Try again.';
+		}
+	}
 
 	async function interruptForFollowUp() {
 		const id = replyTo;
@@ -271,12 +312,13 @@
 			interrupted = isAbort || isError || isDisconnect || !finishReason;
 		}
 	});
-	const busy = $derived(chat.status === 'submitted' || chat.status === 'streaming');
+	const busy = $derived(!!background || chat.status === 'submitted' || chat.status === 'streaming');
 	const canReply = $derived(
 		ready && !calling && !busy && !waitingForReply && !loading && !deciding
 	);
 	const canSend = $derived(
 		ready &&
+			!background &&
 			!calling &&
 			!loading &&
 			!deciding &&
@@ -374,6 +416,21 @@
 					]
 				})
 			);
+			if (!cursor && !disposed) {
+				clearTimeout(refreshTimer);
+				background = data.active;
+				if (background) {
+					if (!entries.some((entry) => entry.metadata?.clientId === background?.id)) {
+						entries.push({
+							id: background.id,
+							role: 'user',
+							metadata: { createdAt: new SvelteDate().toISOString() },
+							parts: [{ type: 'text', text: background.message }]
+						});
+					}
+					refreshTimer = setTimeout(checkBackground, 1500);
+				}
+			}
 			const height = viewport?.scrollHeight ?? 0;
 			chat.messages = cursor ? [...entries, ...chat.messages] : entries;
 			before = data.nextBefore;
@@ -395,7 +452,13 @@
 		untrack(
 			() =>
 				void loadHistory().then((history) => {
-					if (history && !history.messages.length && !introStarted) {
+					if (
+						!disposed &&
+						history &&
+						!history.active &&
+						!history.messages.length &&
+						!introStarted
+					) {
 						introStarted = true;
 						void send(true);
 					}
@@ -404,7 +467,7 @@
 		return () => {
 			disposed = true;
 			sendAnimation?.cancel();
-			void chat.stop();
+			clearTimeout(refreshTimer);
 		};
 	});
 
@@ -444,12 +507,13 @@
 			});
 			if (composerBounds && textBounds) animateSentBubble(id, composerBounds, textBounds);
 			await result;
+			if (disposed) return;
 			if (interrupted || chat.error) {
 				const reason = chat.error?.message;
 				chat.messages = previous;
 				chat.clearError();
 				const fresh = await loadHistory();
-				if (!fresh?.messages.some((m) => m.clientMessageId === id)) {
+				if (fresh?.active?.id !== id && !fresh?.messages.some((m) => m.clientMessageId === id)) {
 					restoreDraft();
 					notice = reason || 'Reply stopped. You can resend your message.';
 				}
@@ -469,7 +533,7 @@
 				void send(false, next, true);
 			}
 			await tick();
-			if (document.activeElement === document.body) input?.focus();
+			if (!disposed && document.activeElement === document.body) input?.focus();
 		}
 	}
 	async function decide(approve: boolean) {
@@ -612,7 +676,7 @@
 							variant="outline"
 							size="sm"
 							class="my-3 self-center"
-							disabled={loading || waitingForReply}
+							disabled={loading || waitingForReply || !!background}
 							onclick={() => loadHistory(before)}
 						>
 							{loading ? 'Loading…' : 'Earlier messages'}
@@ -685,7 +749,7 @@
 							{/if}
 						{/each}
 					{/each}
-					{#if waitingForReply && !streamingReply}
+					{#if background || (waitingForReply && !streamingReply)}
 						<span
 							role="status"
 							in:fly={{ y: 10, duration: prefersReducedMotion.current ? 0 : 240 }}
@@ -845,7 +909,7 @@
 				<form
 					class={calling
 						? 'mx-auto w-full max-w-md'
-						: 'flex w-full items-end gap-2 rounded-[26px] border border-border/70 bg-background p-2 shadow-[0_2px_12px_rgb(0_0_0/0.08)] transition-colors focus-within:border-foreground/25'}
+						: 'flex w-full items-end gap-2 rounded-[26px] border border-border/70 bg-background p-2 shadow-[0_2px_12px_rgb(0_0_0/0.08)] transition-colors focus-within:border-foreground/25 dark:bg-card'}
 					onsubmit={(event) => {
 						event.preventDefault();
 						submitDraft();
@@ -896,7 +960,8 @@
 								size="icon"
 								class="size-9 shrink-0 rounded-full"
 								aria-label="Stop reply"
-								onclick={() => chat.stop()}
+								onclick={stopReply}
+								disabled={!background && chat.status === 'submitted'}
 							>
 								<Square />
 							</Button>

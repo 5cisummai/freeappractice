@@ -1,0 +1,31 @@
+import type { PresentedStem } from '#lib/components/questions/presented-question.js';
+export type Player = {
+	id: string;
+	name: string;
+	host: boolean;
+	online: boolean;
+	score: number;
+	submitted: boolean;
+};
+export type Question = PresentedStem & { correctAnswer?: string; explanation?: string };
+export type Snapshot = {
+	code: string;
+	course: string;
+	unit: string;
+	count: number;
+	seconds: number;
+	revision: number;
+	savingResults: boolean;
+	serverTime: number;
+	deadline: number;
+	round: number;
+	index: number;
+	phase: 'lobby' | 'question' | 'reveal' | 'results';
+	players: Player[];
+	me: string;
+	answer: string | null;
+	seq: number;
+	question?: Question;
+	distribution?: Record<string, number>;
+	review?: (Question & { answer: string | null })[];
+};

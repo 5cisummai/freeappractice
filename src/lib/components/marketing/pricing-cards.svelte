@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { building } from '$app/env';
 	import { page } from '$app/state';
 	import Check from '@tabler/icons-svelte/icons/check';
 	import Heart from '@tabler/icons-svelte/icons/heart-filled';
@@ -13,7 +14,7 @@
 	let { actions, afterCards, busy = false }: { actions?: Snippet<[boolean, Period]>; afterCards?: Snippet; busy?: boolean } =
 		$props();
 	let period = $derived<Period>(
-		page.url.searchParams.get('period') === 'yearly' ? 'yearly' : 'monthly'
+		!building && page.url.searchParams.get('period') === 'yearly' ? 'yearly' : 'monthly'
 	);
 	const { monthly, yearly } = PRICES.super;
 	const savings = Math.round((1 - yearly / (monthly * 12)) * 100);

@@ -15,6 +15,31 @@ const threadId = (userId: string) => 'pip:' + userId;
 const owned = (userId: string) =>
 	and(eq(threads.id, threadId(userId)), eq(threads.userId, userId), eq(threads.surface, 'pip'));
 
+export async function activeTurn(userId: string) {
+	const [turn] = await getNeonDatabase()
+		.select({
+			id: sql<string>`${threads.context}->>'activeClient'`,
+			message: sql<string>`${threads.context}->>'activeMessage'`
+		})
+		.from(threads)
+		.where(
+			and(
+				owned(userId),
+				sql`(${threads.context}->>'expires')::timestamptz >= now() and ${threads.context}->>'activeMessage' is not null`
+			)
+		);
+	return turn ?? null;
+}
+
+const released = sql`${threads.context} - 'lease' - 'expires' - 'activeClient' - 'activeMessage' - 'steering'`;
+
+export async function stopTurn(userId: string, clientId: string) {
+	await getNeonDatabase()
+		.update(threads)
+		.set({ context: released })
+		.where(and(owned(userId), sql`${threads.context}->>'activeClient' = ${clientId}`));
+}
+
 export async function readHistory(userId: string, before?: number) {
 	const rows = await getNeonDatabase()
 		.select({
@@ -47,7 +72,7 @@ export async function steerTurn(userId: string, clientId: string) {
 }
 
 // An expiring database lease serializes turns across serverless instances.
-export async function beginTurn(userId: string, clientId: string) {
+export async function beginTurn(userId: string, clientId: string, message: string | null = null) {
 	const db = getNeonDatabase();
 	const id = threadId(userId);
 	await db
@@ -58,7 +83,7 @@ export async function beginTurn(userId: string, clientId: string) {
 	const [row] = await db
 		.update(threads)
 		.set({
-			context: sql`(${threads.context} - 'steering') || jsonb_build_object('activeClient',${clientId}::text,'lease',${token}::text,'expires',now()+interval '2 minutes')`
+			context: sql`(${threads.context} - 'steering') || jsonb_build_object('activeClient',${clientId}::text,'activeMessage',${message}::text,'lease',${token}::text,'expires',now()+interval '2 minutes')`
 		})
 		.where(
 			and(
@@ -93,13 +118,13 @@ export async function beginTurn(userId: string, clientId: string) {
 				.select({ steering: sql<boolean>`${threads.context}->>'steering' = 'true'` })
 				.from(threads)
 				.where(lease);
-			return row?.steering === true;
+			return !row || row.steering === true;
 		},
 		async release() {
 			await db
 				.update(threads)
 				.set({
-					context: sql`${threads.context} - 'lease' - 'expires' - 'activeClient' - 'steering'`
+					context: released
 				})
 				.where(lease);
 		},
@@ -117,7 +142,7 @@ export async function beginTurn(userId: string, clientId: string) {
 			// Commit both messages and the checkpoint atomically, only for the lease owner.
 			const result = await db.execute(sql`
  with saved as (
- update ${threads} set context=(context - 'lease' - 'expires' - 'activeClient' - 'steering' - 'pending' - 'practice') || ${JSON.stringify({ checkpoint: next, practice, pending: proposal ? { id: assistantId, proposal } : undefined })}::jsonb,
+ update ${threads} set context=(${released} - 'pending' - 'practice') || ${JSON.stringify({ checkpoint: next, practice, pending: proposal ? { id: assistantId, proposal } : undefined })}::jsonb,
  last_message_at=now(),updated_at=now() where ${lease} returning id
  )
  insert into ${messages} (id,conversation_id,position,role,content,parts,client_message_id,created_at,updated_at)

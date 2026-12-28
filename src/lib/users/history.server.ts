@@ -51,6 +51,7 @@ type McqHistoryRow = {
 };
 
 type HistorySqlRow = McqHistoryRow & {
+	isLive: boolean;
 	kind: 'mcq' | 'frq' | 'quiz';
 	id: string;
 	quizAttemptId: string | null;
@@ -167,6 +168,7 @@ export async function getPracticeHistoryPage(
 		sources.push(sql`
 			SELECT
 				'mcq'::text AS kind,
+				false AS "isLive",
 				${mcqAttempts.id} AS id,
 				quiz_link."quizAttemptId",
 				quiz_link."quizPosition",
@@ -222,6 +224,7 @@ export async function getPracticeHistoryPage(
 		sources.push(sql`
 			SELECT
 				'frq'::text AS kind,
+				false AS "isLive",
 				${frqAttempts.id} AS id,
 				NULL::text AS "quizAttemptId",
 				NULL::integer AS "quizPosition",
@@ -263,6 +266,7 @@ export async function getPracticeHistoryPage(
 		sources.push(sql`
 			SELECT
 				'quiz'::text AS kind,
+				${quizAttempts.isLive} AS "isLive",
 				${quizAttempts.id} AS id,
 				NULL::text AS "quizAttemptId",
 				NULL::integer AS "quizPosition",
@@ -338,6 +342,7 @@ export async function getPracticeHistoryPage(
 				attempt: {
 					id: row.id,
 					questionId: row.id,
+					isLive: row.isLive,
 					course: row.course,
 					unit: row.unit,
 					requestedCount: Number(row.requestedCount ?? 0),

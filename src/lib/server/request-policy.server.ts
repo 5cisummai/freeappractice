@@ -45,6 +45,9 @@ export function shouldSkipSessionLookup(method: string, pathname: string): boole
 
 export function shouldSkipGlobalApiRateLimit(method: string, pathname: string): boolean {
 	return (
+		// Room handlers allow classroom bursts from one IP and limit individual players.
+		(method === 'POST' && pathname === '/api/live') ||
+		(method === 'GET' && /^\/api\/live\/[A-Z0-9]{6}$/.test(pathname)) ||
 		isAnonymousMcqFetch(method, pathname) ||
 		isResendWebhook(method, pathname) ||
 		isPolarWebhook(method, pathname)

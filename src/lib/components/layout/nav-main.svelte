@@ -2,6 +2,7 @@
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
 	import * as Sidebar from '#lib/components/ui/sidebar/index.js';
+	import TrophyIcon from '@tabler/icons-svelte/icons/trophy-filled';
 	import LessonsIcon from '@tabler/icons-svelte/icons/school-filled';
 	import HomeIconComponent from '@tabler/icons-svelte/icons/home-filled';
 	import BookOpenIconComponent from '@tabler/icons-svelte/icons/book-filled';
@@ -11,7 +12,13 @@
 	import type { Component } from 'svelte';
 
 	type NavHref =
-		'/app/dickie' | '/app' | '/app/practice' | '/app/lessons' | '/app/progress' | '/app/admin';
+		| '/app/dickie'
+		| '/app'
+		| '/app/practice'
+		| '/app/live'
+		| '/app/lessons'
+		| '/app/progress'
+		| '/app/admin';
 
 	type NavItem = {
 		href: NavHref;
@@ -43,11 +50,20 @@
 		return items;
 	});
 
-	const practiceItems: NavItem[] = [
+	const practiceItems = $derived<NavItem[]>([
 		{ href: '/app/practice', label: 'Practice', icon: BookOpenIcon },
+		...(page.data.liveQuizzes
+			? [
+					{
+						href: '/app/live' as const,
+						label: 'Live quizzes',
+						icon: TrophyIcon as unknown as Component
+					}
+				]
+			: []),
 		{ href: '/app/lessons', label: 'Lessons', icon: LessonsIcon as unknown as Component },
 		{ href: '/app/progress', label: 'Progress', icon: BarChart3Icon }
-	];
+	]);
 
 	const adminItems = $derived.by((): NavItem[] => {
 		return isAdmin ? [{ href: '/app/admin', label: 'Admin', icon: ShieldIcon }] : [];

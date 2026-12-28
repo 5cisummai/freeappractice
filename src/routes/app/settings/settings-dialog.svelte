@@ -20,6 +20,7 @@
 	import * as InputGroup from '#lib/components/ui/input-group/index.js';
 	import SearchIcon from '@tabler/icons-svelte/icons/search';
 	import { enhance } from '$app/forms';
+	import { fromAction } from 'svelte/attachments';
 	import { goto, refreshAll } from '$app/navigation';
 	import { page } from '$app/state';
 	import { settingsHref } from '#lib/client/settings-link.js';
@@ -488,7 +489,7 @@
 									<form
 										method="POST"
 										action={resolve('app/settings?/updateCourses')}
-										use:enhanceSettings={() =>
+										{@attach fromAction(enhanceSettings, () => () =>
 											async ({ result, update }) => {
 												if (result.type === 'failure') form = result.data ?? null;
 												else if (result.type === 'success') {
@@ -496,7 +497,7 @@
 													classesOpen = false;
 													await refreshAll();
 												} else await update();
-											}}
+											})}
 										class="flex flex-col gap-4 border-t border-border/60 py-4"
 									>
 										<div class="flex flex-col gap-5">

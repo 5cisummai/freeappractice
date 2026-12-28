@@ -1,7 +1,7 @@
 import type { AppFeedbackCategory } from '#lib/schemas/app-feedback.js';
 import type { BugReportSeverity } from '#lib/schemas/bug-report.js';
 
-export type AdminTab = 'users' | 'cache' | 'quality' | 'feedback';
+export type AdminTab = 'users' | 'cache' | 'quality' | 'feedback' | 'promo-codes';
 
 export type PoolQuestionType = 'mcq' | 'frq';
 
@@ -73,4 +73,11 @@ export interface CacheBucketSummary {
 	lastSuccessAt?: Date | string | null;
 	lastError?: string | null;
 	estimatedRemainingCostUsd: number;
+}
+
+export interface AdminPromoCode {
+	reference: string;
+	createdAt: Date;
+	redeemedAt: Date | null;
+	recipient: string | null;
 }

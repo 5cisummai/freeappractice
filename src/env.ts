@@ -40,6 +40,10 @@ export const variables = defineEnvVars({
 		description: 'Optional transitional env label; prefer APP_ENV.'
 	},
 	FLAG_PREVIEW_BETA: { schema: optional },
+	FLAG_LIVE_QUIZZES: {
+		schema: optional,
+		description: 'Enable live quiz rooms when "true" or "1". Default off.'
+	},
 	FLAG_FRQ_PRACTICE: {
 		schema: optional,
 		description: 'Enable FRQ practice when "true" or "1". Default off.'

@@ -4,6 +4,7 @@
 	import { refreshAll } from '$app/navigation';
 	import { enhance } from '$app/forms';
 	import { untrack } from 'svelte';
+	import { fromAction } from 'svelte/attachments';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { SettingsItem, SettingsSection } from '#lib/components/settings/index.js';
 
@@ -48,7 +49,7 @@
 		action={resolve('app/settings?/updateProfile')}
 		class="ph-mask-pii flex flex-col gap-8"
 		oninput={() => (changed = true)}
-		use:enhanceSettings={() => {
+		{@attach fromAction(enhanceSettings, () => () => {
 			busy = true;
 			return async ({ update, result }) => {
 				try {
@@ -63,7 +64,7 @@
 					busy = false;
 				}
 			};
-		}}
+		})}
 	>
 		<fieldset disabled={busy} class="flex min-w-0 flex-col gap-8">
 			<SettingsSection>

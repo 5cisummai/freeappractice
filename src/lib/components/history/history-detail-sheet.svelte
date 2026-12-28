@@ -61,7 +61,7 @@
 						</Badge>
 					{:else if item.kind === 'quiz'}
 						<Badge variant={item.attempt.scorePercent >= 70 ? 'secondary' : 'outline'}>
-							{item.attempt.scorePercent}% · Quiz
+							{item.attempt.scorePercent}% · {item.attempt.isLive ? 'Live Quiz' : 'Quiz'}
 						</Badge>
 					{:else}
 						<Badge

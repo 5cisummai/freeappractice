@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { fromAction } from 'svelte/attachments';
 	import { resolve } from '$app/paths';
-	import type { SubmitFunction } from './$types';
+	import type { ActionData, SubmitFunction } from './$types';
 	import ArrowLeftIcon from '@tabler/icons-svelte/icons/arrow-left';
 	import BrainIcon from '@tabler/icons-svelte/icons/brain';
 	import CalendarCheckIcon from '@tabler/icons-svelte/icons/calendar-check';
@@ -230,7 +231,7 @@
 		<form
 			id="onboarding-form"
 			method="POST"
-			use:enhance={handleSubmit}
+			{@attach fromAction(enhance<never, NonNullable<ActionData>>, () => handleSubmit)}
 			class="flex min-h-[32rem] flex-col gap-8 rounded-3xl bg-background py-3 sm:min-h-[40rem] sm:gap-10 sm:p-8"
 		>
 			<header class="flex items-center justify-between gap-4">

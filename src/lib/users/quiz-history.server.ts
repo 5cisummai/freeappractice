@@ -125,6 +125,38 @@ export async function persistQuizAttempt(
 	userId: string,
 	input: QuizAttemptInput
 ): Promise<PersistQuizAttemptResult> {
+	return saveQuizAttempt(userId, input);
+}
+
+/** Live metadata comes from the room on the server, never from a client request. */
+export async function saveLiveAttempt(
+	userId: string,
+	quizId: string,
+	course: string,
+	unit: string,
+	startedAt: number,
+	completedAt: number,
+	items: {
+		position: number;
+		questionId: string;
+		selectedAnswer: string | null;
+		timeTakenMs: number;
+	}[]
+): Promise<void> {
+	const result = await saveQuizAttempt(
+		userId,
+		{ quizId, course, unit, startedAt: new Date(startedAt).toISOString(), items },
+		new Date(completedAt)
+	);
+	if (!result.ok) throw new Error(result.error);
+}
+
+async function saveQuizAttempt(
+	userId: string,
+	input: QuizAttemptInput,
+	liveCompletedAt?: Date
+): Promise<PersistQuizAttemptResult> {
+	const isLive = liveCompletedAt !== undefined;
 	const quizId = asTrimmedString(input.quizId);
 	const sharedSlug = asTrimmedString(input.sharedSlug);
 	const practiceSessionId = asTrimmedString(input.practiceSessionId);
@@ -194,13 +226,14 @@ export async function persistQuizAttempt(
 		const [existing] = await db
 			.select({
 				userId: quizAttempts.userId,
+				isLive: quizAttempts.isLive,
 				sharedPracticeSetId: quizAttempts.sharedPracticeSetId,
 				practiceSessionId: quizAttempts.practiceSessionId
 			})
 			.from(quizAttempts)
 			.where(eq(quizAttempts.id, quizId))
 			.limit(1);
-		if (existing && existing.userId !== userId) {
+		if (existing && (existing.userId !== userId || existing.isLive !== isLive)) {
 			return { ok: false, code: 'invalid', error: 'Invalid quiz ID.' };
 		}
 		if (
@@ -230,7 +263,7 @@ export async function persistQuizAttempt(
 		};
 	}
 
-	const completedAt = new Date();
+	const completedAt = liveCompletedAt ?? new Date();
 	const startedAt = parseStartedAt(input.startedAt, completedAt);
 	const answeredCount = items.filter((item) => item.selectedAnswer !== null).length;
 	const correctCount = items.filter((item) => {
@@ -249,6 +282,7 @@ export async function persistQuizAttempt(
 		.insert(quizAttempts)
 		.values({
 			id: persistedQuizId,
+			isLive,
 			userId,
 			practiceSessionId: practiceSessionId || null,
 			course: resolvedApClass,
@@ -270,6 +304,7 @@ export async function persistQuizAttempt(
 		const [existing] = await db
 			.select({
 				userId: quizAttempts.userId,
+				isLive: quizAttempts.isLive,
 				sharedPracticeSetId: quizAttempts.sharedPracticeSetId,
 				practiceSessionId: quizAttempts.practiceSessionId
 			})
@@ -279,6 +314,7 @@ export async function persistQuizAttempt(
 		if (
 			!existing ||
 			existing.userId !== userId ||
+			existing.isLive !== isLive ||
 			existing.sharedPracticeSetId !== expectedSharedPracticeSetId ||
 			existing.practiceSessionId !== (practiceSessionId || null)
 		) {

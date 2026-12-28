@@ -1,10 +1,13 @@
 <script lang="ts">
+	import { goto } from '$app/navigation';
+	import * as Tabs from '#lib/components/ui/tabs/index.js';
+	import TicketIcon from '@tabler/icons-svelte/icons/ticket';
+	import AdminPromoCodes from '#lib/components/admin/admin-promo-codes.svelte';
 	import UsersIcon from '@tabler/icons-svelte/icons/users';
 	import DatabaseZapIcon from '@tabler/icons-svelte/icons/database-cog';
 	import BadgeCheckIcon from '@tabler/icons-svelte/icons/badge';
 	import MessageSquareIcon from '@tabler/icons-svelte/icons/message-filled';
 	import PageShell from '#lib/components/layout/page-shell.svelte';
-	import { Button } from '#lib/components/ui/button/index.js';
 	import AdminUsersDataTable from '#lib/components/admin/admin-users-data-table.svelte';
 	import AdminCacheDashboard from '#lib/components/admin/admin-cache-dashboard.svelte';
 	import AdminQualityDashboard from '#lib/components/admin/admin-quality-dashboard.svelte';
@@ -16,17 +19,14 @@
 
 	const tabItems: Array<{ value: AdminTab; label: string; icon: typeof UsersIcon }> = [
 		{ value: 'users', label: 'Users', icon: UsersIcon },
+		{ value: 'promo-codes', label: 'Promo codes', icon: TicketIcon },
 		{ value: 'cache', label: 'Pool', icon: DatabaseZapIcon },
 		{ value: 'quality', label: 'Quality', icon: BadgeCheckIcon },
 		{ value: 'feedback', label: 'Feedback', icon: MessageSquareIcon }
 	];
 
-	function tabHref(tab: AdminTab): string {
-		const params = [`tab=${tab}`];
-		if (tab === 'users' && data.search) params.push(`search=${encodeURIComponent(data.search)}`);
-		const currentPage = Math.floor(data.offset / data.limit) + 1;
-		if (tab === 'users' && currentPage > 1) params.push(`page=${currentPage}`);
-		return `${resolve('app/admin')}?${params.join('&')}`;
+	function changeTab(tab: string) {
+		if (tab !== data.activeTab) void goto(`${resolve('app/admin')}?tab=${tab}`, { reset: false });
 	}
 </script>
 
@@ -35,42 +35,47 @@
 </svelte:head>
 
 <PageShell title="Admin">
-	<div class="space-y-6">
-		<div class="flex flex-wrap gap-2 border-b border-border/70 pb-3">
-			{#each tabItems as item (item.value)}
-				<Button
-					href={tabHref(item.value)}
-					variant={data.activeTab === item.value ? 'default' : 'ghost'}
-					class="rounded-full"
-					aria-current={data.activeTab === item.value ? 'page' : undefined}
-				>
-					<item.icon />
-					<span>{item.label}</span>
-				</Button>
-			{/each}
+	<Tabs.Root value={data.activeTab} onValueChange={changeTab} activationMode="manual" class="gap-6">
+		<div class="overflow-x-auto border-b">
+			<Tabs.List variant="line" aria-label="Admin sections">
+				{#each tabItems as item (item.value)}
+					<Tabs.Trigger value={item.value} class="flex-none px-3">
+						<item.icon />{item.label}
+					</Tabs.Trigger>
+				{/each}
+			</Tabs.List>
 		</div>
-
-		{#if data.activeTab === 'users'}
-			<AdminUsersDataTable
-				data={data.users}
-				total={data.totalUsers}
-				page={Math.floor(data.offset / data.limit) + 1}
-				pageSize={data.limit}
-				search={data.search}
-				errorMessage={data.errorMessage}
-			/>
-		{:else if data.activeTab === 'cache'}
-			<AdminCacheDashboard buckets={data.cacheBuckets} />
-		{:else if data.activeTab === 'quality'}
-			<AdminQualityDashboard snapshot={data.quality} />
-		{:else if data.activeTab === 'feedback'}
-			<AdminFeedbackDashboard
-				items={data.feedback}
-				total={data.totalFeedback}
-				totalSidebar={data.totalSidebarFeedback}
-				totalBugReports={data.totalBugReports}
-				errorMessage={data.errorMessage}
-			/>
-		{/if}
-	</div>
+		<Tabs.Content value={data.activeTab}>
+			{#if data.activeTab === 'promo-codes'}
+				<AdminPromoCodes
+					rows={data.promoCodes}
+					total={data.totalPromoCodes}
+					offset={data.offset}
+					limit={data.limit}
+					errorMessage={data.errorMessage}
+				/>
+			{:else if data.activeTab === 'users'}
+				<AdminUsersDataTable
+					data={data.users}
+					total={data.totalUsers}
+					page={Math.floor(data.offset / data.limit) + 1}
+					pageSize={data.limit}
+					search={data.search}
+					errorMessage={data.errorMessage}
+				/>
+			{:else if data.activeTab === 'cache'}
+				<AdminCacheDashboard buckets={data.cacheBuckets} />
+			{:else if data.activeTab === 'quality'}
+				<AdminQualityDashboard snapshot={data.quality} />
+			{:else if data.activeTab === 'feedback'}
+				<AdminFeedbackDashboard
+					items={data.feedback}
+					total={data.totalFeedback}
+					totalSidebar={data.totalSidebarFeedback}
+					totalBugReports={data.totalBugReports}
+					errorMessage={data.errorMessage}
+				/>
+			{/if}
+		</Tabs.Content>
+	</Tabs.Root>
 </PageShell>

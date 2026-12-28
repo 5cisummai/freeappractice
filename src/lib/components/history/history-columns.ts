@@ -136,7 +136,7 @@ export function createHistoryColumns(
 							}
 						: row.original.kind === 'quiz'
 							? {
-									label: `${row.original.attempt.scorePercent}% · Quiz`,
+									label: `${row.original.attempt.scorePercent}% · ${row.original.attempt.isLive ? 'Live Quiz' : 'Quiz'}`,
 									classes:
 										row.original.attempt.scorePercent >= FRQ_PASS_THRESHOLD
 											? 'bg-secondary text-secondary-foreground'
