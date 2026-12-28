@@ -45,13 +45,21 @@ export function getAllowedCourses(): Set<string> {
 	return new Set(getCourseNames().filter(isMcqPracticeCourse));
 }
 
-/** When "All Units" is selected (unit === ''), pick a random real unit for the course. */
+export const ALL_UNITS = 'All Units';
+
+/** True when the selector means every catalog unit, not one named bucket. */
+export function isAllUnitsSelection(unit: string | undefined): boolean {
+	const trimmed = unit?.trim() ?? '';
+	return !trimmed || trimmed === ALL_UNITS;
+}
+
+/** When "All Units" is selected (empty or the display label), pick a random real unit. */
 export function resolveEffectiveUnit(
 	course: string,
 	unit: string,
 	unitRange?: readonly number[]
 ): string {
-	if (unit.trim()) return unit.trim();
+	if (!isAllUnitsSelection(unit)) return unit.trim();
 	const allUnits = getUnitsForCourse(course);
 	if (!allUnits.length) return '';
 

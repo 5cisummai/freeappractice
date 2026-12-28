@@ -1,8 +1,16 @@
-import { expect, it, vi } from 'vitest';
+import { beforeEach, expect, it, vi } from 'vitest';
 import { POST } from '../../../src/routes/api/dickie/live/summary/+server.js';
-import { recapToken } from '#lib/dickie/live.server.js';
+import { recapToken, recapId } from '#lib/dickie/live.server.js';
+import { millicreditsFromUsd, usdFromLanguageModelUsage } from '#lib/dickie/usage/credits.js';
 
-const mocks = vi.hoisted(() => ({ commit: vi.fn(), generate: vi.fn(), release: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+	commit: vi.fn(),
+	generate: vi.fn(),
+	release: vi.fn(),
+	settleSuccess: vi.fn(),
+	settleFailure: vi.fn(),
+	releaseHold: vi.fn()
+}));
 vi.mock('$app/env/private', () => ({ OPENAI_API_KEY: 'test', DICKIE_VOICE_IDS: '' }));
 vi.mock('ai', () => ({ generateText: mocks.generate }));
 vi.mock('#lib/auth/route-helpers.server.js', () => ({
@@ -11,7 +19,7 @@ vi.mock('#lib/auth/route-helpers.server.js', () => ({
 			handler(event, 'student')
 }));
 vi.mock('#lib/dickie/access.server.js', () => ({
-	authorizeFeatureRequest: async () => ({ allowed: true })
+	authorizeFeatureRequest: async () => ({ allowed: true, plan: 'super' })
 }));
 vi.mock('#lib/tutor/rate-limit.server.js', () => ({
 	limitDickie: async () => ({ allowed: true })
@@ -21,19 +29,39 @@ vi.mock('#lib/dickie/conversation.server.js', () => ({
 		load: async () => [{ position: 8 }],
 		commit: mocks.commit,
 		release: mocks.release
-	})
+	}),
+	readHistory: async () => ({ messages: [] })
+}));
+vi.mock('#lib/dickie/live-hold.server.js', () => ({
+	settleLiveHoldSuccess: mocks.settleSuccess,
+	settleLiveHoldFailure: mocks.settleFailure,
+	releaseLiveHold: mocks.releaseHold
 }));
 
-function recap() {
+beforeEach(() => {
+	vi.clearAllMocks();
+});
+
+function recap(body: Record<string, unknown> = {}) {
+	const token = recapToken('student');
 	const request = new Request('https://example.org/api/dickie/live/summary', {
 		method: 'POST',
-		body: JSON.stringify({ token: recapToken('student'), transcript: 'You: Explain mitosis' })
+		body: JSON.stringify({ token, transcript: 'You: Explain mitosis', ...body })
 	});
-	return POST({ request } as Parameters<typeof POST>[0]);
+	return { token, response: POST({ request } as Parameters<typeof POST>[0]) };
 }
+
 it('appends the recap to the current conversation without saving the transcript', async () => {
-	mocks.generate.mockResolvedValueOnce({ text: 'Reviewed cell division.' });
-	expect((await recap()).status).toBe(204);
+	const usage = {
+		inputTokens: 1200,
+		outputTokens: 80,
+		totalTokens: 1280,
+		inputTokenDetails: { noCacheTokens: 1200, cacheReadTokens: 0, cacheWriteTokens: 0 },
+		outputTokenDetails: { textTokens: 80, reasoningTokens: 0 }
+	};
+	mocks.generate.mockResolvedValueOnce({ text: 'Reviewed cell division.', usage });
+	const { token, response } = recap();
+	expect((await response).status).toBe(204);
 	expect(mocks.commit).toHaveBeenCalledWith(
 		8,
 		expect.any(String),
@@ -42,9 +70,23 @@ it('appends the recap to the current conversation without saving the transcript'
 		undefined
 	);
 	expect(JSON.stringify(mocks.commit.mock.calls)).not.toContain('Explain mitosis');
+	expect(mocks.settleSuccess).toHaveBeenCalledWith(
+		'student',
+		recapId('student', token),
+		millicreditsFromUsd(usdFromLanguageModelUsage(usage))
+	);
 });
 it('releases the conversation for retry when summarization fails', async () => {
 	mocks.generate.mockRejectedValueOnce(new Error());
-	expect((await recap()).status).toBe(502);
+	const { token, response } = recap();
+	expect((await response).status).toBe(502);
 	expect(mocks.release).toHaveBeenCalledOnce();
+	expect(mocks.settleFailure).toHaveBeenCalledWith('student', recapId('student', token));
+	expect(mocks.settleSuccess).not.toHaveBeenCalled();
+});
+it('releases leftover live credits when the call ends without a recap', async () => {
+	const { token, response } = recap({ release: true, transcript: undefined });
+	expect((await response).status).toBe(204);
+	expect(mocks.releaseHold).toHaveBeenCalledWith('student', recapId('student', token));
+	expect(mocks.generate).not.toHaveBeenCalled();
 });

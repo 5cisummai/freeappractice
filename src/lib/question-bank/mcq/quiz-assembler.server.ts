@@ -1,5 +1,9 @@
 import { STANDALONE_SVG_DIAGRAM_TYPES } from '#lib/question-bank/mcq/diagram-prompt.js';
-import { getUnitsForCourse, isMcqPracticeCourse } from '#lib/catalog/courses.js';
+import {
+	getUnitsForCourse,
+	isAllUnitsSelection,
+	isMcqPracticeCourse
+} from '#lib/catalog/courses.js';
 import { requestPoolRefill } from '#lib/question-bank/pool-refill-queue.server.js';
 import { resolveQuestionMainTopic } from '#lib/question-bank/main-topic.js';
 import {
@@ -90,7 +94,8 @@ export function resolveQuizUnits(
 	unit: string | undefined,
 	unitRange?: readonly number[]
 ): string[] {
-	if (unit?.trim()) return [unit.trim()];
+	const trimmed = unit?.trim() ?? '';
+	if (!isAllUnitsSelection(trimmed)) return [trimmed];
 	const units = getUnitsForCourse(course);
 	if (!units.length) return [];
 	const maxIndex = units.length - 1;

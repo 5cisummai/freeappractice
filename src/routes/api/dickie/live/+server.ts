@@ -5,13 +5,14 @@ import { z } from 'zod';
 import { and, eq, sql } from 'drizzle-orm';
 import { withAuthedHandler } from '#lib/auth/route-helpers.server.js';
 import { authorizeFeatureRequest } from '#lib/dickie/access.server.js';
-import { getCreditUsage } from '#lib/dickie/usage/credits.server.js';
+import { getCreditUsage, refundCredits, reserveCredits } from '#lib/dickie/usage/credits.server.js';
 import { getNeonDatabase } from '#lib/server/neon/db.js';
 import { usageRollups as usage } from '#lib/server/neon/schema.js';
 import { readJsonBody } from '#lib/server/request-body.server.js';
 import { limitDickie } from '#lib/tutor/rate-limit.server.js';
-import { LIVE_MINIMUM } from '#lib/dickie/live.js';
-import { liveVoices, connectLive, recapToken } from '#lib/dickie/live.server.js';
+import { LIVE_START_RESERVE } from '#lib/dickie/live.js';
+import { liveVoices, connectLive, recapId, recapToken } from '#lib/dickie/live.server.js';
+import { clearLiveHold, saveLiveHold } from '#lib/dickie/live-hold.server.js';
 import { buildDickieContext } from '#lib/dickie/context.server.js';
 import { readHistory } from '#lib/dickie/conversation.server.js';
 
@@ -42,7 +43,7 @@ export const POST = withAuthedHandler(
 			return fail(429, 'Please wait before calling again.');
 		const { month, limit, used } = await getCreditUsage(userId, access.plan);
 		const exhausted = () => fail(403, 'Not enough Dickie credits for a live call.');
-		if (limit !== null && used + LIVE_MINIMUM > limit) return exhausted();
+		if (limit !== null && used + LIVE_START_RESERVE > limit) return exhausted();
 		const [study, history] = await Promise.all([
 			buildDickieContext(userId, access.profile, 'AP tutoring', { page: 'dickie' }),
 			readHistory(userId)
@@ -51,18 +52,13 @@ export const POST = withAuthedHandler(
 			.slice(-6)
 			.map(({ role, content }) => ({ role, content: content.slice(0, 600) }));
 		const db = getNeonDatabase();
-		// Reserve atomically so parallel offers cannot spend the same remaining credits.
-		const [reserved] = await db
-			.insert(usage)
-			.values({ userId, month, creditsMilli: LIVE_MINIMUM })
-			.onConflictDoUpdate({
-				target: [usage.userId, usage.month],
-				set: { creditsMilli: sql`${usage.creditsMilli} + ${LIVE_MINIMUM}`, updatedAt: new Date() },
-				setWhere: limit === null ? undefined : sql`${usage.creditsMilli} <= ${limit - LIVE_MINIMUM}`
-			})
-			.returning({ used: usage.creditsMilli });
-		if (!reserved) return exhausted();
+		// Reserve the live minimum plus recap and fallback-chat credits so the call cannot spend them.
+		if (!(await reserveCredits(userId, month, LIVE_START_RESERVE, limit))) return exhausted();
+		const token = recapToken(userId);
+		const holdId = recapId(userId, token);
 		try {
+			if (!holdId) throw new Error('Live recap token missing');
+			await saveLiveHold(userId, holdId, month);
 			const { sdp, sessionId } = await connectLive(
 				parsed.data.sdp,
 				voice.id,
@@ -85,10 +81,7 @@ export const POST = withAuthedHandler(
 				return limit === null ? null : limit - row.used;
 			});
 			scheduleBackgroundTask(meter.done);
-			return Response.json(
-				{ sdp, token: recapToken(userId) },
-				{ headers: { 'Cache-Control': 'no-store' } }
-			);
+			return Response.json({ sdp, token }, { headers: { 'Cache-Control': 'no-store' } });
 		} catch (error) {
 			// SDK errors can include the SDP and study context. Only log diagnostic fields.
 			logger.error('Dickie Live session creation failed', {
@@ -98,10 +91,8 @@ export const POST = withAuthedHandler(
 					.object({ data: z.object({ error: z.object({ param: z.string() }) }) })
 					.safeParse(error).data?.data.error.param
 			});
-			await db
-				.update(usage)
-				.set({ creditsMilli: sql`${usage.creditsMilli} - ${LIVE_MINIMUM}`, updatedAt: new Date() })
-				.where(and(eq(usage.userId, userId), eq(usage.month, month)));
+			if (holdId) await clearLiveHold(userId, holdId).catch(() => undefined);
+			await refundCredits(userId, month, LIVE_START_RESERVE);
 			return fail(502, 'Dickie could not start the call. Your credits were returned.');
 		}
 	},

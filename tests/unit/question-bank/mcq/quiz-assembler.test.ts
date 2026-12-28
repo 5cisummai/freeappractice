@@ -59,8 +59,10 @@ vi.mock('#lib/question-bank/mcq/stimulus-policy.js', () => ({
 
 import {
 	assembleMcqQuiz,
-	requestQuizRefill
+	requestQuizRefill,
+	resolveQuizUnits
 } from '#lib/question-bank/mcq/quiz-assembler.server.js';
+import { getUnitsForCourse } from '#lib/catalog/courses.js';
 import { logger } from '#lib/server/logger.js';
 
 function question(id: string, position?: number) {
@@ -283,6 +285,19 @@ describe('assembleMcqQuiz', () => {
 				stimulusTargetDeviation: 1
 			})
 		);
+	});
+});
+
+describe('resolveQuizUnits', () => {
+	const biologyUnits = getUnitsForCourse('AP Biology');
+
+	it('expands empty and All Units selections across the catalog', () => {
+		expect(resolveQuizUnits('AP Biology', '')).toEqual(biologyUnits);
+		expect(resolveQuizUnits('AP Biology', 'All Units')).toEqual(biologyUnits);
+	});
+
+	it('keeps a named unit as a single bucket', () => {
+		expect(resolveQuizUnits('AP Biology', biologyUnits[0])).toEqual([biologyUnits[0]]);
 	});
 });
 

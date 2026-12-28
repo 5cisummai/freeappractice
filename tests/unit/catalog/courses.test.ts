@@ -16,6 +16,12 @@ describe('resolveEffectiveUnit', () => {
 		expect(resolveEffectiveUnit('AP Biology', '')).toBe(biologyUnits.at(-1));
 	});
 
+	it('treats the All Units label like an empty selection', () => {
+		vi.spyOn(Math, 'random').mockReturnValue(0.999);
+
+		expect(resolveEffectiveUnit('AP Biology', 'All Units')).toBe(biologyUnits.at(-1));
+	});
+
 	it('picks only from the requested custom range', () => {
 		vi.spyOn(Math, 'random').mockReturnValue(0.999);
 

@@ -71,6 +71,14 @@
 		token = '';
 		bars = bars.map(() => 3);
 	}
+	async function releaseHold() {
+		if (!token) return;
+		await apiFetch('/api/dickie/live/summary', {
+			method: 'POST',
+			body: JSON.stringify({ token, release: true }),
+			keepalive: true
+		}).catch(() => undefined);
+	}
 	async function save() {
 		status = 'saving';
 		try {
@@ -86,6 +94,10 @@
 			status = 'retry';
 		}
 	}
+	async function discard() {
+		await releaseHold();
+		reset();
+	}
 	function finish(message = '') {
 		if (!controller) return;
 		release();
@@ -93,7 +105,7 @@
 		if (token && transcript.trim()) void save();
 		else {
 			if (!notice && token) notice = 'No speech was transcribed, so there’s no recap.';
-			reset();
+			void releaseHold().finally(reset);
 		}
 	}
 	function end() {
@@ -248,12 +260,15 @@
 				body: JSON.stringify({ sdp: offer.sdp, voice })
 			});
 			const result = await response.json();
-			if (signal.aborted) return;
 			if (!response.ok) {
-				finish(result.error || failure);
+				if (!signal.aborted) finish(result.error || failure);
 				return;
 			}
 			token = result.token;
+			if (signal.aborted) {
+				void releaseHold().finally(reset);
+				return;
+			}
 			await connection.setRemoteDescription({ type: 'answer', sdp: result.sdp });
 		} catch {
 			if (!signal.aborted) finish(failure);
@@ -303,7 +318,8 @@
 			)} credits/min on standby
 		</p>
 		<p class="mt-1 text-xs text-muted-foreground">
-			Billed by the second, with a 15-second minimum. Calls can last up to {LIVE_MINUTES} minutes.
+			Billed by the second, with a 15-second minimum. Calls can last up to {LIVE_MINUTES} minutes. A recap
+			uses credits, and a small amount is held for chat if the recap fails.
 		</p>
 		<p class="my-5 text-sm text-muted-foreground">
 			OpenAI receives your audio, study context, and recent messages. Dickie saves a recap in this
@@ -335,7 +351,7 @@
 	>
 		{#if status === 'retry'}Recap didn’t save.<Button type="button" size="sm" onclick={save}>
 				Retry
-			</Button><Button type="button" size="sm" variant="ghost" onclick={reset}>Discard</Button>
+			</Button><Button type="button" size="sm" variant="ghost" onclick={discard}>Discard</Button>
 		{:else}{status === 'ending' ? 'Ending call…' : 'Saving call recap…'}{/if}
 	</div>
 {:else}

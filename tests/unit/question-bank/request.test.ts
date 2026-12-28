@@ -41,6 +41,17 @@ describe('validateQuestionRequest', () => {
 		).toBe(400);
 	});
 
+	it('accepts an empty unit and the All Units label', () => {
+		expect(validateQuestionRequest({ course: 'AP Biology' })).toMatchObject({
+			ok: true,
+			value: { unit: '' }
+		});
+		expect(validateQuestionRequest({ course: 'AP Biology', unit: 'All Units' })).toMatchObject({
+			ok: true,
+			value: { unit: 'All Units' }
+		});
+	});
+
 	it('rejects unit aliases outside the course catalog', async () => {
 		const result = await errorBody(
 			validateQuestionRequest({ course: 'AP Biology', unit: 'Unit 1' })

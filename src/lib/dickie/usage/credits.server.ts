@@ -45,3 +45,43 @@ export async function chargeCredits(
 			}
 		});
 }
+
+/** Atomically hold millicredits if the monthly limit still has room. Unlimited plans always succeed. */
+export async function reserveCredits(
+	userId: string,
+	month: string,
+	millicredits: number,
+	limit: number | null
+): Promise<boolean> {
+	if (millicredits <= 0) return true;
+	const [reserved] = await getNeonDatabase()
+		.insert(usageRollups)
+		.values({ userId, month, creditsMilli: millicredits, updatedAt: new Date() })
+		.onConflictDoUpdate({
+			target: [usageRollups.userId, usageRollups.month],
+			set: {
+				creditsMilli: sql`${usageRollups.creditsMilli} + ${millicredits}`,
+				updatedAt: new Date()
+			},
+			setWhere:
+				limit === null ? undefined : sql`${usageRollups.creditsMilli} <= ${limit - millicredits}`
+		})
+		.returning({ used: usageRollups.creditsMilli });
+	return Boolean(reserved);
+}
+
+/** Return previously reserved millicredits without dropping usage below zero. */
+export async function refundCredits(
+	userId: string,
+	month: string,
+	millicredits: number
+): Promise<void> {
+	if (millicredits <= 0) return;
+	await getNeonDatabase()
+		.update(usageRollups)
+		.set({
+			creditsMilli: sql`greatest(0, ${usageRollups.creditsMilli} - ${millicredits})`,
+			updatedAt: new Date()
+		})
+		.where(and(eq(usageRollups.userId, userId), eq(usageRollups.month, month)));
+}

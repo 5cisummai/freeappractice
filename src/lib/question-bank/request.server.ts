@@ -1,5 +1,5 @@
 import { getSubtopics } from '#lib/catalog/subtopics.js';
-import { getAllowedCourses, getUnitsForCourse } from '#lib/catalog/courses.js';
+import { ALL_UNITS, getAllowedCourses, getUnitsForCourse } from '#lib/catalog/courses.js';
 
 const MAX_COURSE_LEN = 120;
 const MAX_UNIT_LEN = 200;
@@ -107,7 +107,7 @@ export function validateQuestionRequest(body: unknown): QuestionRequestResult {
 	}
 	if (
 		trimmedUnit &&
-		trimmedUnit !== 'All Units' &&
+		trimmedUnit !== ALL_UNITS &&
 		!getUnitsForCourse(trimmedCourse).includes(trimmedUnit)
 	) {
 		return {

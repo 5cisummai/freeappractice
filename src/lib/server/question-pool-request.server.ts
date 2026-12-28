@@ -1,4 +1,5 @@
 import { dev } from '$app/env';
+import { resolveEffectiveUnit } from '#lib/catalog/courses.js';
 import { validateQuestionRequest } from '#lib/question-bank/request.server.js';
 import { limitQuestionPoolRequests } from '#lib/server/api-rate-limit.server.js';
 import {
@@ -86,8 +87,15 @@ export function createQuestionPoolRequest(request: Request) {
 		}
 
 		course = validated.value.course;
-		unit = validated.value.unit.trim();
-		return { ok: true as const, body, value: validated.value };
+		unit = resolveEffectiveUnit(course, validated.value.unit);
+		if (!unit) {
+			recordMetric(400, 'error', false, 'validation');
+			return {
+				ok: false as const,
+				response: Response.json({ error: 'unit must be a supported course unit' }, { status: 400 })
+			};
+		}
+		return { ok: true as const, body, value: { ...validated.value, unit } };
 	}
 
 	return { path, recordMetric, prepare };
