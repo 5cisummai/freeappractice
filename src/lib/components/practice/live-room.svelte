@@ -23,7 +23,7 @@
 	let exitConfirmOpen = $state(false);
 	let joining = $state(false),
 		busy = $state(false),
-		reconnecting = $state(false);
+		connection = $state<'connected' | 'reconnecting' | 'closed'>('connected');
 	let nickname = $state(''),
 		message = $state(''),
 		expanded = $state(false);
@@ -73,17 +73,20 @@
 		const events = new EventSource('/api/live/' + code);
 		stream = events;
 		events.onmessage = (event) => {
-			reconnecting = false;
+			connection = 'connected';
 			receive(JSON.parse(event.data));
 		};
 		events.onerror = () => {
-			reconnecting = true;
+			connection = events.readyState === EventSource.CLOSED ? 'closed' : 'reconnecting';
 		};
 		events.addEventListener('removed', () => {
 			events.close();
+			message =
+				room?.phase === 'lobby'
+					? 'The lobby closed or your spot expired. Return to Live quizzes to join another room.'
+					: 'This room is no longer available.';
 			room = undefined;
-			message = 'This room is no longer available.';
-			reconnecting = false;
+			connection = 'connected';
 		});
 	}
 
@@ -119,7 +122,10 @@
 				listen();
 			}
 		} catch (error) {
+			if (action === 'resume' && room) connection = 'closed';
 			if (error instanceof JoinRequired) {
+				room = undefined;
+				connection = 'connected';
 				joining = true;
 				return;
 			}
@@ -149,7 +155,25 @@
 </script>
 
 {#snippet status()}
-	{#if reconnecting}<p role="status" class="text-sm text-muted-foreground">Reconnecting…</p>{/if}
+	{#if connection !== 'connected'}
+		<div class="flex items-center justify-between gap-3">
+			<p role="status" class="text-sm text-muted-foreground">
+				{connection === 'closed' ? 'Connection lost.' : 'Reconnecting…'}
+			</p>
+			<Button
+				size="sm"
+				variant="outline"
+				disabled={busy}
+				onclick={() => {
+					stream?.close();
+					connection = 'reconnecting';
+					void act('resume');
+				}}
+			>
+				Retry connection
+			</Button>
+		</div>
+	{/if}
 	{#if message}<p role="alert" class="text-sm text-destructive">{message}</p>{/if}
 {/snippet}
 
@@ -345,7 +369,14 @@
 			</Card>
 		</PageShell>
 	{:else if room.phase === 'lobby'}
-		<LiveLobby {room} {signedIn} {busy} {reconnecting} {message} onStart={() => act('start')} />
+		<LiveLobby
+			{room}
+			{signedIn}
+			{busy}
+			reconnecting={connection !== 'connected'}
+			{status}
+			onStart={() => act('start')}
+		/>
 	{:else if room.phase === 'results'}
 		<div class="grid items-start gap-6 lg:grid-cols-[20rem_1fr]">
 			<Card class="gap-4 px-6">

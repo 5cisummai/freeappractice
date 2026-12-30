@@ -34,6 +34,21 @@ export type Room = {
 };
 export const identityKey = (who: Identity) => (who.userId ? 'u:' + who.userId : 'g:' + who.guestId);
 export const online = (seat: Seat, now: number) => now - seat.seen < 10000;
+// The first seat owns host permissions. Only signed-in players can inherit them.
+export function refreshLobby(r: Room, now: number) {
+	if (r.phase !== 'lobby') return;
+	const active = r.seats.filter((p) => now - p.seen < 60_000);
+	if (active.length === r.seats.length) return;
+	if (active[0] !== r.seats[0]) {
+		delete r.preparing;
+		const successor = active.findIndex((p) => p.userId && online(p, now));
+		if (successor < 0) active.length = 0;
+		else active.unshift(...active.splice(successor, 1));
+	}
+	r.seats = active;
+	r.revision++;
+}
+
 export function advance(r: Room, now: number) {
 	if (r.phase === 'question') {
 		const present = r.seats.filter((p) => online(p, now));

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onDestroy } from 'svelte';
+	import { onDestroy, type Snippet } from 'svelte';
 	import { resolve } from '$app/paths';
 	import PageShell from '#lib/components/layout/page-shell.svelte';
 	import Copy from '@tabler/icons-svelte/icons/copy';
@@ -17,14 +17,14 @@
 		signedIn,
 		busy,
 		reconnecting,
-		message,
+		status,
 		onStart
 	}: {
 		room: Snapshot;
 		signedIn: boolean;
 		busy: boolean;
 		reconnecting: boolean;
-		message: string;
+		status: Snippet;
 		onStart: () => void;
 	} = $props();
 	const host = $derived(room.players.find((p) => p.host));
@@ -158,11 +158,12 @@
 		</ul>
 		<div class="flex flex-col gap-4 border-t pt-5 sm:flex-row sm:items-center sm:justify-between">
 			<p class="text-sm text-muted-foreground" role="status">
-				{#if reconnecting}Reconnecting…{:else if isHost}{ready
+				{#if isHost}{ready
 						? 'Start when everyone is here.'
 						: 'Invite at least one more player to start.'}
 				{:else if host?.online}Waiting for {host.name} to start the quiz…
-				{:else}Waiting for the host to reconnect…{/if}
+				{:else}The host has one minute to reconnect. Hosting then passes to a signed-in player. If
+					none are online, the lobby closes.{/if}
 			</p>
 			{#if isHost}<Button
 					class="sm:px-5"
@@ -172,6 +173,6 @@
 					<Play class="size-4" />{busy ? 'Preparing quiz…' : 'Start quiz'}
 				</Button>{/if}
 		</div>
-		{#if message}<p role="alert" class="text-destructive">{message}</p>{/if}
+		{@render status()}
 	</Card>
 </PageShell>

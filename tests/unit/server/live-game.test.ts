@@ -1,5 +1,5 @@
 import { it, expect } from 'vitest';
-import { answer, advance, snapshot, type Room } from '#lib/practice/live/game.js';
+import { answer, advance, refreshLobby, snapshot, type Room } from '#lib/practice/live/game.js';
 
 function room(): Room {
 	return {
@@ -72,4 +72,44 @@ it('allows ten seconds for reconnection before finishing early', () => {
 	expect(r.phase).toBe('question');
 	advance(r, 10000);
 	expect(r.phase).toBe('reveal');
+});
+
+it('hands a lobby to the first online signed-in player after the host grace period', () => {
+	const r = room();
+	r.phase = 'lobby';
+	r.preparing = 59000;
+	const guest = r.seats[1];
+	guest.seen = 59000;
+	const next = { ...guest, id: 'next', userId: 'student2' };
+	r.seats.push({ ...next, id: 'offline', seen: 40000 }, next);
+	refreshLobby(r, 59999);
+	expect(r.seats[0].id).toBe('host');
+	refreshLobby(r, 60000);
+	expect(
+		snapshot(r, next, 60000)
+			.players.filter((p) => p.host)
+			.map((p) => p.id)
+	).toEqual(['next']);
+	expect(r.seats).toContain(guest);
+	expect(r.preparing).toBeUndefined();
+	expect(r.revision).toBe(2);
+});
+
+it('closes an abandoned lobby instead of granting guests host permissions', () => {
+	const r = room();
+	r.phase = 'lobby';
+	r.seats[1].seen = 60000;
+	refreshLobby(r, 60000);
+	expect(r.seats).toHaveLength(0);
+});
+
+it('keeps a returning host and never transfers an active quiz', () => {
+	const r = room();
+	r.phase = 'lobby';
+	r.seats[0].seen = 59999;
+	refreshLobby(r, 60000);
+	expect(r.seats.map((p) => p.id)).toEqual(['host']);
+	r.phase = 'question';
+	refreshLobby(r, 120000);
+	expect(r.seats[0].id).toBe('host');
 });

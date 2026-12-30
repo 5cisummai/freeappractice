@@ -15,6 +15,7 @@ import {
 	answer,
 	identityKey,
 	online,
+	refreshLobby,
 	snapshot,
 	type Identity,
 	type Room,
@@ -103,7 +104,8 @@ async function locked<T>(code: string, change: (r: Room, now: number) => T) {
 		const before = r.revision;
 		advance(r, now);
 		const result = change(r, now);
-		if (before !== r.revision)
+		if (r.phase === 'lobby' && !r.seats.length) await tx.delete(liveRooms).where(where);
+		else if (before !== r.revision)
 			await tx
 				.update(liveRooms)
 				.set({ state: r, updatedAt: new Date(now) })
@@ -243,13 +245,8 @@ export async function tickRoom(code: string, identities: Identity[]): Promise<(S
 				r.revision++;
 			}
 		}
-		if (r.phase === 'lobby') {
-			const active = r.seats.filter((s, i) => !i || now - s.seen < 60000);
-			if (active.length !== r.seats.length) {
-				r.seats = active;
-				r.revision++;
-			}
-		}
+		refreshLobby(r, now);
+		if (!r.seats.length) return { views: clients.map(() => null), job: undefined };
 		let job: Room | undefined;
 		if (r.pending.length && (r.savingUntil ?? 0) <= now) {
 			r.savingUntil = now + 120000;
