@@ -69,6 +69,30 @@ export function matchAppliedChecksum(
 	return 'mismatch';
 }
 
+// The release file contains the four original canary files byte-for-byte.
+// Only skip a contiguous prefix whose checksums match the database ledger.
+async function pendingV2Sql(sql: MigrationExecutor, contents: string): Promise<string> {
+	const ids = ['0010_v2', '0011_oval_cyclops', '0012_long_triathlon', '0013_chunky_mephistopheles'];
+	const boundary = '\n\n--> statement-breakpoint\n\n';
+	const parts = contents.split(boundary);
+	if (parts.length !== ids.length) throw new Error('Invalid v2 migration boundaries');
+	const applied = (await sql.query(
+		'SELECT id, checksum FROM public._neon_schema_migrations'
+	)) as Array<{ id: string; checksum: string }>;
+	let prefix = 0;
+	for (const [index, id] of ids.entries()) {
+		const row = applied.find((entry) => entry.id === id);
+		if (!row) continue;
+		if (index !== prefix || row.checksum !== checksum(parts[index])) {
+			throw new Error(
+				`Inconsistent canary migration history at ${id}. Verify the ledger before upgrading.`
+			);
+		}
+		prefix++;
+	}
+	return parts.slice(prefix).join(boundary);
+}
+
 export async function applyCommittedMigrations(
 	sql: MigrationExecutor,
 	options: { migrationsDirectory: string; through?: string }
@@ -151,7 +175,8 @@ export async function applyCommittedMigrations(
 			}
 		}
 
-		const statements: MigrationStatement[] = splitMigrationStatements(contents).map((text) => ({
+		const pending = id === '0010_release_2_0' ? await pendingV2Sql(sql, contents) : contents;
+		const statements: MigrationStatement[] = splitMigrationStatements(pending).map((text) => ({
 			text
 		}));
 		statements.push({

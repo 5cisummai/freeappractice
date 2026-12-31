@@ -233,3 +233,35 @@ CREATE INDEX "plan_subscriptions_status_idx" ON "app"."plan_subscriptions" USING
 CREATE INDEX "plan_grants_user_expiry_idx" ON "app"."plan_grants" USING btree ("user_id","starts_at","expires_at");--> statement-breakpoint
 CREATE UNIQUE INDEX "plan_grants_user_plan_indefinite_unrevoked_uq" ON "app"."plan_grants" USING btree ("user_id","plan") WHERE "app"."plan_grants"."revoked_at" is null and "app"."plan_grants"."expires_at" >= '9999-12-31 23:59:59+00'::timestamptz;--> statement-breakpoint
 ALTER TABLE "app"."user_profiles" ADD CONSTRAINT "user_profiles_username_uq" UNIQUE("username");
+
+--> statement-breakpoint
+
+CREATE TABLE "app"."super_promo_codes" (
+	"code_hash" text PRIMARY KEY NOT NULL,
+	"created_by" text NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"redeemed_at" timestamp with time zone,
+	"grant_id" text
+);
+--> statement-breakpoint
+ALTER TABLE "app"."super_promo_codes" ADD CONSTRAINT "super_promo_codes_grant_id_plan_grants_id_fk" FOREIGN KEY ("grant_id") REFERENCES "app"."plan_grants"("id") ON DELETE set null ON UPDATE no action;
+
+--> statement-breakpoint
+
+CREATE TABLE "ops"."prod_sync_state" (
+	"key" text PRIMARY KEY NOT NULL,
+	"fingerprint" text NOT NULL,
+	"conflict" text
+);
+
+
+--> statement-breakpoint
+
+CREATE TABLE "app"."live_rooms" (
+	"code" text PRIMARY KEY NOT NULL,
+	"state" jsonb NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+--> statement-breakpoint
+ALTER TABLE "app"."quiz_attempts" ADD COLUMN "is_live" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+CREATE INDEX "live_rooms_updated_idx" ON "app"."live_rooms" USING btree ("updated_at");

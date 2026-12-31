@@ -166,3 +166,47 @@ describe('applyCommittedMigrations', () => {
 		).rejects.toThrow('Applied migration was modified or renamed: 0003_slippery_prowler.sql');
 	});
 });
+
+describe('2.0 release migration', () => {
+	const file = '0010_release_2_0.sql';
+	const canary = {
+		'0010_v2': 'd73819480ec1a3c1fdc2dc0dde886b299fd0c230be52b9ca5354d8ec2b7138e7',
+		'0011_oval_cyclops': 'c4d00c8c187cf642f5ca1057d26750f1b83872471a4f4f26181a4b8016c95162',
+		'0012_long_triathlon': '16da79c8774498bfcdad96d280c89a84c8d8eb278c0d01e60da0a6cc602cce55',
+		'0013_chunky_mephistopheles': '8f7d1c8fe9df99d60c744dd5f483de27ea2f8de5a4b9a18fcd8ac0b351f8d4b2'
+	};
+
+	async function upgrade(history: Record<string, string>) {
+		const directory = await mkdtemp(join(tmpdir(), 'v2-migrations-'));
+		const contents = await readFile(join('drizzle', file), 'utf8');
+		await writeFile(join(directory, file), contents);
+		const db = createMemoryExecutor(history);
+		await applyCommittedMigrations(db.executor, { migrationsDirectory: directory });
+		expect(db.ledger.get('0010_release_2_0')).toBe(checksum(contents));
+		return db.executed;
+	}
+
+	it('preserves main tables and columns and backfills legacy subscriptions', async () => {
+		const ddl = (await upgrade({})).join('\n');
+		expect(ddl).not.toMatch(/\bDROP\s+(TABLE|COLUMN|SCHEMA)\b|\bTRUNCATE\b|\bDELETE FROM\b/i);
+		expect(ddl).toContain(`ADD COLUMN "provider" text DEFAULT 'stripe' NOT NULL`);
+	});
+
+	it('adopts a fully migrated canary without replaying any DDL', async () => {
+		expect(await upgrade(canary)).toEqual([]);
+	});
+
+	it('runs only the outstanding changes on a partial canary', async () => {
+		const ddl = (await upgrade({ '0010_v2': canary['0010_v2'] })).join('\n');
+		expect(ddl).not.toContain('RENAME');
+		expect(ddl).toContain('CREATE TABLE "app"."super_promo_codes"');
+		expect(ddl).toContain('CREATE TABLE "app"."live_rooms"');
+	});
+
+	it.each<Record<string, string>>([
+		{ '0010_v2': 'changed' },
+		{ '0012_long_triathlon': canary['0012_long_triathlon'] }
+	])('rejects a mismatched or incomplete history %j', async (history) => {
+		await expect(upgrade(history)).rejects.toThrow('Inconsistent canary migration history');
+	});
+});
