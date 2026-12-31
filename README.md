@@ -140,7 +140,21 @@ Commonly needed for full functionality:
 | `PUBLIC_DESMOS_API_KEY`                                                                 | In-app Desmos calculator (runtime public env; hostname-scoped key from desmos.com/my-api)          |
 | `GITHUB_BUG_REPORT_TOKEN`                                                               | GitHub Issues API for in-app bug reports                                                           |
 | `CRON_SECRET`                                                                           | Secures Railway cron routes (`Authorization: Bearer …`); required in production for scheduled jobs |
-| `FLAG_*`                                                                                | Feature flags (`FLAG_FRQ_PRACTICE`, `FLAG_FULL_LENGTH_EXAMS`, `FLAG_STIMULUS_QUESTIONS`)           |
+| `POSTHOG_FLAGS_SECRET` | Optional server-only key for local feature flag evaluation (`feature_flag:read`) |
+
+### Feature flags
+
+Manage the six server flags in [PostHog](https://us.posthog.com/project/486732/feature-flags).
+Target the person property `app_deployment` with `prod`, `v2`, or `development`.
+Development uses `development`. Other builds use `PUBLIC_POSTHOG_DEPLOYMENT` when set,
+otherwise the v2 Railway hostname selects `v2` and everything else uses `prod`.
+Each deployment shares one synthetic identity, so percentage rollouts apply to deployments,
+not individual students. Set a release condition to 100% to enable it for everyone in that group.
+
+The server caches results for 30 seconds per process. Without `POSTHOG_FLAGS_SECRET`,
+the SDK evaluates remotely with the public project token. An unavailable service leaves
+the previous snapshot in place. Cold starts default to off. The preview database sync job
+still requires its separate `FLAG_PREVIEW_BETA=true` write guard.
 
 ### Dickie personalization configuration
 

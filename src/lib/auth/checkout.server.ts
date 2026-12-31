@@ -8,9 +8,12 @@ const checkoutSelection = z.strictObject({
 	slug: z.enum(POLAR_CHECKOUT_PRODUCTS.map(({ slug }) => slug))
 });
 
-export function assertCheckoutSelection(ctx: { path: string; body?: unknown }): void {
+export async function assertCheckoutSelection(ctx: {
+	path: string;
+	body?: unknown;
+}): Promise<void> {
 	if (ctx.path !== '/checkout') return;
-	if (isSupporterCodeOnly()) {
+	if (await isSupporterCodeOnly()) {
 		throw new APIError('FORBIDDEN', { message: 'Redeem a code to access Supporter.' });
 	}
 	if (!checkoutSelection.safeParse(ctx.body).success) {
@@ -19,5 +22,5 @@ export function assertCheckoutSelection(ctx: { path: string; body?: unknown }): 
 }
 
 export const restrictCheckout = createAuthMiddleware(async (ctx) => {
-	assertCheckoutSelection(ctx);
+	await assertCheckoutSelection(ctx);
 });

@@ -263,12 +263,13 @@ const appHandle: Handle = async ({ event, resolve }) => {
 };
 
 export function init() {
-	if (building || !isLiveQuizzesEnabled()) return;
+	if (building) return;
 	let running = false;
 	const timer = setInterval(async () => {
 		if (running) return;
 		running = true;
 		try {
+			if (!(await isLiveQuizzesEnabled())) return;
 			const { maintainRooms } = await import('#lib/practice/live/room.server.js');
 			await maintainRooms();
 		} catch (error) {

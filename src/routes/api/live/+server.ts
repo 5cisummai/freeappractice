@@ -5,7 +5,7 @@ import { logger } from '#lib/server/logger.js';
 import { liveAccess, throttle } from './access.server.js';
 
 export const POST: RequestHandler = async (event) => {
-	const identity = liveAccess(event);
+	const identity = await liveAccess(event);
 	if (identity instanceof Response) return identity;
 	const { request } = event;
 	if (

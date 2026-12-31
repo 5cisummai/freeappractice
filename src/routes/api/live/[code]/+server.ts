@@ -79,8 +79,8 @@ function getRoom(code: string) {
 	return room;
 }
 
-export const GET: RequestHandler = (event) => {
-	const identity = liveAccess(event);
+export const GET: RequestHandler = async (event) => {
+	const identity = await liveAccess(event);
 	if (identity instanceof Response) return identity;
 	const code = event.params.code ?? '';
 	if (!/^[A-Z0-9]{6}$/.test(code)) return new Response(null, { status: 404 });

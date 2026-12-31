@@ -5,7 +5,7 @@ import { assertOAuthConsentEligible } from './oauth-consent.server.js';
 
 /** Shared Better Auth before-hook: billing eligibility + OAuth consent eligibility. */
 export const authBeforeHooks = createAuthMiddleware(async (ctx) => {
-	assertCheckoutSelection(ctx);
+	await assertCheckoutSelection(ctx);
 	if (ctx.path === '/checkout' || ctx.path === '/customer/portal') {
 		const session = await getSessionFromCtx(ctx);
 		if (!session) throw new APIError('UNAUTHORIZED', { message: 'Authentication required' });

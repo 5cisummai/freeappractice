@@ -22,8 +22,8 @@ export function throttle(identifier: string, limit: number, windowMs: number) {
 	}
 }
 
-export function liveAccess({ request, cookies, locals, url }: RequestEvent) {
-	if (!isLiveQuizzesEnabled())
+export async function liveAccess({ request, cookies, locals, url }: RequestEvent) {
+	if (!(await isLiveQuizzesEnabled()))
 		return Response.json({ error: 'Live quizzes are unavailable.' }, { status: 404 });
 
 	// A whole classroom may join or answer behind a single school IP.

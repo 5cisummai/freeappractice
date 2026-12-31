@@ -39,27 +39,7 @@ export const variables = defineEnvVars({
 		schema: optional,
 		description: 'Optional transitional env label; prefer APP_ENV.'
 	},
-	FLAG_PREVIEW_BETA: { schema: optional },
-	FLAG_SUPPORTER_CODE_ONLY: {
-		schema: optional,
-		description: 'Replace new Supporter checkouts with code requests and redemption. Default off.'
-	},
-	FLAG_LIVE_QUIZZES: {
-		schema: optional,
-		description: 'Enable live quiz rooms when "true" or "1". Default off.'
-	},
-	FLAG_FRQ_PRACTICE: {
-		schema: optional,
-		description: 'Enable FRQ practice when "true" or "1". Default off.'
-	},
-	FLAG_FULL_LENGTH_EXAMS: {
-		schema: optional,
-		description: 'Enable full-length exams when "true" or "1". Default off.'
-	},
-	FLAG_STIMULUS_QUESTIONS: {
-		schema: optional,
-		description: 'Enable stimulus MCQs / Examfig when "true" or "1". Default off.'
-	},
+	POSTHOG_FLAGS_SECRET: { schema: optional },
 	REDIS_IDENTIFIER_SECRET: { schema: optional },
 	PARALLEL_API_KEY: { schema: optional },
 	AI_GATEWAY_BASE_URL: { schema: optional },

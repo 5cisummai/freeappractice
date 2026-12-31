@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { isSupporterCodeOnly } from '#lib/flags.js';
 import { restrictCheckout } from '#lib/auth/checkout.server.js';
 
-vi.mock('#lib/flags.js', () => ({ isSupporterCodeOnly: vi.fn(() => false) }));
+vi.mock('#lib/flags.js', () => ({ isSupporterCodeOnly: vi.fn(async () => false) }));
 vi.mock('#lib/server/neon/db.js', () => ({ getNeonDatabase: vi.fn() }));
 
 const baseURL = 'http://localhost:3000';
@@ -41,7 +41,7 @@ function submit(body: unknown) {
 
 describe('Polar checkout policy', () => {
 	it('blocks direct checkout in code-only mode', async () => {
-		vi.mocked(isSupporterCodeOnly).mockReturnValueOnce(true);
+		vi.mocked(isSupporterCodeOnly).mockResolvedValueOnce(true);
 		expect((await submit({ slug: 'super-monthly' })).status).toBe(403);
 	});
 
