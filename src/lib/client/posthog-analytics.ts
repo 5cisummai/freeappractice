@@ -1,3 +1,5 @@
+import { derived, writable } from 'svelte/store';
+import { deploymentKeys, flagDeployment } from '#lib/flag-scope.js';
 import posthog from 'posthog-js';
 import { building, dev } from '$app/env';
 import { PUBLIC_POSTHOG_DEPLOYMENT, PUBLIC_POSTHOG_PROJECT_TOKEN } from '$app/env/public';
@@ -6,6 +8,53 @@ import type { AnalyticsConsent } from '#lib/client/analytics-consent.js';
 import { getPostHogOperationDisposition } from '#lib/client/posthog-consent-policy.js';
 
 let initialized = false;
+const flagIdentity = writable<string | undefined>(undefined);
+
+function deployment() {
+	return flagDeployment(PUBLIC_POSTHOG_DEPLOYMENT, window.location.hostname);
+}
+
+// Share one refresh across mounted experiments. Ignore the SDK's immediate replay:
+// it can still contain the anonymous assignment just after identify().
+const visitorFlags = derived<typeof flagIdentity, { identity: string } | undefined>(
+	flagIdentity,
+	(identity, set) => {
+		set(undefined);
+		if (!identity) return;
+		let subscribed = false;
+		const unsubscribe = posthog.onFeatureFlags((_, __, context) => {
+			if (!subscribed) return;
+			if (
+				context?.errorsLoading ||
+				readAnalyticsConsent() !== 'granted' ||
+				posthog.get_distinct_id() !== identity
+			) {
+				set(undefined);
+				return;
+			}
+			set({ identity });
+		});
+		subscribed = true;
+		posthog.setPersonPropertiesForFlags({ app_deployment: deployment() }, false);
+		posthog.reloadFeatureFlags();
+		return unsubscribe;
+	}
+);
+
+// Subscribe at the point of exposure. The SDK owns anonymous identity and event deduplication.
+export function visitorFlag(key: string) {
+	return derived(visitorFlags, (ready) => {
+		if (
+			!ready ||
+			deploymentKeys.some((global) => global === key) ||
+			readAnalyticsConsent() !== 'granted' ||
+			posthog.get_distinct_id() !== ready.identity
+		)
+			return undefined;
+		return posthog.getFeatureFlag(key, { fresh: true });
+	});
+}
+
 const MAX_PENDING_OPERATIONS = 100;
 
 type PostHogOperation =
@@ -40,7 +89,7 @@ export function initPostHogAnalytics() {
 			if (event) {
 				event.properties = {
 					...event.properties,
-					app_deployment: PUBLIC_POSTHOG_DEPLOYMENT?.trim() || 'prod'
+					app_deployment: deployment()
 				};
 			}
 			return event;
@@ -83,9 +132,11 @@ export function applyPostHogConsent(consent: AnalyticsConsent) {
 			sendPostHogOperation(operation);
 		}
 		pendingOperations = [];
+		flagIdentity.set(posthog.get_distinct_id());
 		return;
 	}
 
+	flagIdentity.set(undefined);
 	if (consent === 'denied') {
 		pendingOperations = [];
 		// Explicit reject: cookieless_mode on_reject still sends privacy-preserving page traffic.
@@ -116,7 +167,11 @@ export function capturePostHogPageleave(url?: string) {
 export function resetPostHogUser(options: { clearPersistence?: boolean } = {}) {
 	pendingOperations = [];
 	if (initialized && typeof window !== 'undefined') {
+		flagIdentity.set(undefined);
 		posthog.reset(options.clearPersistence ?? false);
+		if (readAnalyticsConsent() === 'granted') {
+			flagIdentity.set(posthog.get_distinct_id());
+		}
 	}
 }
 
@@ -124,6 +179,7 @@ export function resetPostHogConsent() {
 	pendingOperations = [];
 	if (!initialized || typeof window === 'undefined') return;
 
+	flagIdentity.set(undefined);
 	posthog.opt_out_capturing();
 	posthog.reset(true);
 }
@@ -162,6 +218,7 @@ function sendPostHogOperation(operation: PostHogOperation): void {
 			return;
 		case 'identify':
 			posthog.identify(operation.distinctId, operation.properties);
+			flagIdentity.set(posthog.get_distinct_id());
 			return;
 		case 'pageview':
 			posthog.capture('$pageview', operation.url ? { $current_url: operation.url } : undefined);

@@ -156,6 +156,29 @@ the SDK evaluates remotely with the public project token. An unavailable service
 the previous snapshot in place. Cold starts default to off. The preview database sync job
 still requires its separate `FLAG_PREVIEW_BETA=true` write guard.
 
+#### Per-person rollouts and experiments
+
+Use a separate PostHog key for each user rollout or experiment. The six deployment
+keys above are reserved. Choose a boolean flag for a percentage rollout or an experiment
+with named variants and a conversion metric for an A/B test. Match the evaluation runtime
+to the surface. Add an `app_deployment` condition to limit a test to v2.
+
+- Browser UI: import `visitorFlag` from `#lib/client/posthog-analytics.js`. In the component
+  shown to eligible visitors, declare `const copy = visitorFlag('practice-copy')` and
+  branch on `$copy === 'test'`. The store subscribes through Svelte and uses PostHog's
+  anonymous ID until identification. Login can change the assignment. Browser analytics
+  are disabled in local dev.
+- Server: import `getUserFlag` from `#lib/flags.js`. In an authenticated handler, use
+  `const enabled = (await getUserFlag(event, 'practice-hints')) === true`.
+  The server takes the user ID from locals and shares one evaluation per request.
+  Local development suppresses exposure events. Keep authorization checks independent.
+
+Both APIs require analytics consent. Handle `undefined` as the baseline and compare
+variant names explicitly, since even `'control'` is truthy. The SDK tracks exposure
+when you read a decision. Avoid speculative reads in preloads or hidden components.
+For server decisions, pass the result to the UI instead of evaluating the same key
+again. Use trusted, fixed flag keys and never expose an arbitrary flag lookup endpoint.
+
 ### Dickie personalization configuration
 
 Dickie and tutor memory are available to signed-in students aged 13 or older.

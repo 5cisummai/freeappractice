@@ -7,34 +7,65 @@ import {
 } from '$app/env/public';
 import { PostHog } from 'posthog-node';
 
-// These switches apply to an entire deployment, including anonymous traffic and jobs.
+import { deploymentKeys as keys, flagDeployment } from '#lib/flag-scope.js';
+import { hasAnalyticsConsent } from '#lib/server/analytics-consent.js';
+import type { RequestEvent } from '@sveltejs/kit';
+
 const deployment = dev
 	? 'development'
-	: PUBLIC_POSTHOG_DEPLOYMENT?.trim() ||
-		(RAILWAY_PUBLIC_DOMAIN === 'v2.freeappractice.org' ? 'v2' : 'prod');
-const keys = [
-	'preview-beta',
-	'supporter-code-only',
-	'live-quizzes',
-	'frq-practice',
-	'full-length-exams',
-	'stimulus-questions'
-] as const;
-
+	: flagDeployment(PUBLIC_POSTHOG_DEPLOYMENT, RAILWAY_PUBLIC_DOMAIN);
 let client: PostHog | undefined;
 let refresh: Promise<void> | undefined;
 let expires = 0;
 let snapshot: Record<string, boolean> = {};
 
+function getClient() {
+	return (client ??= new PostHog(PUBLIC_POSTHOG_PROJECT_TOKEN, {
+		host: PUBLIC_POSTHOG_HOST,
+		secretKey: POSTHOG_FLAGS_SECRET || undefined,
+		featureFlagsRequestTimeoutMs: 1000,
+		fetchRetryCount: 0,
+		flushAt: 1
+	}));
+}
+
+// Only the SDK's flag definitions are shared across people. A request owns its decisions.
+const evaluations = new WeakMap<Request, ReturnType<PostHog['evaluateFlags']>>();
+
+export async function getUserFlag(
+	{ request, locals }: Pick<RequestEvent, 'request' | 'locals'>,
+	key: string
+): Promise<boolean | string | undefined> {
+	if (
+		building ||
+		!PUBLIC_POSTHOG_PROJECT_TOKEN ||
+		!locals.userId ||
+		!hasAnalyticsConsent(request) ||
+		keys.some((global) => global === key)
+	)
+		return undefined;
+
+	try {
+		let pending = evaluations.get(request);
+		if (!pending) {
+			pending = getClient().evaluateFlags(locals.userId, {
+				personProperties: { app_deployment: deployment },
+				disableGeoip: true
+			});
+			evaluations.set(request, pending);
+		}
+		const flags = await pending;
+		// Reading a flag records exposure. Fetching the snapshot alone does not.
+		return flags.getFlag(key, { sendFeatureFlagEvents: !dev });
+	} catch (error) {
+		console.warn('PostHog user flag unavailable', error);
+		return undefined;
+	}
+}
+
 async function refreshFlags() {
 	try {
-		client ??= new PostHog(PUBLIC_POSTHOG_PROJECT_TOKEN, {
-			host: PUBLIC_POSTHOG_HOST,
-			secretKey: POSTHOG_FLAGS_SECRET || undefined,
-			featureFlagsRequestTimeoutMs: 1000,
-			fetchRetryCount: 0
-		});
-		const flags = await client.getAllFlags(`freeappractice:${deployment}`, {
+		const flags = await getClient().getAllFlags(`freeappractice:${deployment}`, {
 			personProperties: { app_deployment: deployment },
 			disableGeoip: true,
 			flagKeys: [...keys]
