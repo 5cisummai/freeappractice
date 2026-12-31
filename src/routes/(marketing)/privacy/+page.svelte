@@ -191,12 +191,12 @@
 					or other high-impact opportunities.
 				</p>
 				<p class="mt-2">
-					Dickie memory is optional and is limited to learning preferences, stable study constraints,
-					and recurring course misconceptions. It is not a transcript store. We use a pseudonymous
-					identifier rather than your account ID for this memory. You can pause memory reads and
-					writes, inspect saved facts, delete individual facts, or delete all facts in Supporter
-					setup. After Supporter access ends, Dickie memory is retained for up to 90 days before
-					scheduled deletion, unless you delete it sooner or delete your account.
+					Dickie memory is optional and is limited to learning preferences, stable study
+					constraints, and recurring course misconceptions. It is not a transcript store. We use a
+					pseudonymous identifier rather than your account ID for this memory. You can pause memory
+					reads and writes, inspect saved facts, delete individual facts, or delete all facts in
+					Supporter setup. After Supporter access ends, Dickie memory is retained for up to 90 days
+					before scheduled deletion, unless you delete it sooner or delete your account.
 				</p>
 				<p class="mt-2">
 					Supporter Coach and question Tutor use separate durable conversation threads, while

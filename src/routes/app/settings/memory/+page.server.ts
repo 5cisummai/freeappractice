@@ -18,7 +18,13 @@ export const load: PageServerLoad = async ({ locals }) => {
 	const memoryAvailable = isTutorMemoryConfigured();
 	const memoryConfiguration = getTutorMemoryConfiguration();
 	if (!memoryAvailable) {
-		return { needsDisclosure, memoryAvailable, memoryConfiguration, loadError: false, memories: [] };
+		return {
+			needsDisclosure,
+			memoryAvailable,
+			memoryConfiguration,
+			loadError: false,
+			memories: []
+		};
 	}
 
 	try {

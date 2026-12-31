@@ -43,7 +43,7 @@
 	import { resetPostHogUser } from '#lib/client/posthog-analytics.js';
 	import { onboardingCourseGroups } from '#lib/onboarding-courses.js';
 	import type { TutorTeachingStyle } from '#lib/dickie/personalization/types.js';
-	const APP_VERSION = '1.10.13';
+	const APP_VERSION = '2.0.0';
 	import CheckIcon from '@tabler/icons-svelte/icons/check';
 	import { userPrefersMode } from 'mode-watcher';
 	import { toast } from 'svelte-sonner';
@@ -489,15 +489,14 @@
 									<form
 										method="POST"
 										action={resolve('app/settings?/updateCourses')}
-										{@attach fromAction(enhanceSettings, () => () =>
-											async ({ result, update }) => {
-												if (result.type === 'failure') form = result.data ?? null;
-												else if (result.type === 'success') {
-													form = null;
-													classesOpen = false;
-													await refreshAll();
-												} else await update();
-											})}
+										{@attach fromAction(enhanceSettings, () => () => async ({ result, update }) => {
+											if (result.type === 'failure') form = result.data ?? null;
+											else if (result.type === 'success') {
+												form = null;
+												classesOpen = false;
+												await refreshAll();
+											} else await update();
+										})}
 										class="flex flex-col gap-4 border-t border-border/60 py-4"
 									>
 										<div class="flex flex-col gap-5">

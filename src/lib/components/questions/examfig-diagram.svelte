@@ -113,7 +113,9 @@
 			</Dialog.Description>
 			<div class="flex items-center border-b border-border/60 pr-2">
 				<div class="min-w-0 flex-1 [&>div]:border-0">{@render toolbar(false)}</div>
-				<Dialog.Close class="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
+				<Dialog.Close
+					class="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+				>
 					<span class="sr-only">Close expanded diagram</span><span aria-hidden="true">✕</span>
 				</Dialog.Close>
 			</div>

@@ -6,6 +6,36 @@
 
 	const changelog = [
 		{
+			version: '2.0.0',
+			date: 'December 30, 2026',
+			sections: [
+				{
+					title: 'New Features',
+					items: [
+						'Work through lessons at your own pace, get feedback on answers, and resume where you left off',
+						'Supporters can study with Dickie by text or voice, follow live captions, and revisit call recaps in chat',
+						'Turn on memory to let Dickie remember your study preferences and recurring mistakes. Review saved memories or pause memory in Settings',
+						'Where live quizzes are enabled, host a timed quiz or join with a room code. Guests can play with a nickname, and signed-in players can revisit results in their practice history'
+					]
+				},
+				{
+					title: 'Improvements',
+					items: [
+						'The redesigned dashboard brings your courses and the last seven days of practice together',
+						'Bookmark questions during quizzes and use the question menu to jump between them',
+						'Open Settings without leaving your current page and compare plans or redeem a Supporter code in Billing'
+					]
+				},
+				{
+					title: 'Changes',
+					items: [
+						'Supporter replaces Super and includes personalized lessons, monthly AI credits, and a profile badge',
+						'Classrooms, organizations, and study plans have been retired. You can still share quizzes by link'
+					]
+				}
+			]
+		},
+		{
 			version: '1.10.13',
 			date: 'December 17, 2026',
 			sections: [
@@ -1828,7 +1858,7 @@
 <EditorialPage
 	title="Changelog"
 	description="Release notes and updates for Free AP Practice."
-	meta="Last Updated: December 17, 2026"
+	meta="Last Updated: December 30, 2026"
 >
 	<div>
 		{#each changelog as entry (entry.version)}

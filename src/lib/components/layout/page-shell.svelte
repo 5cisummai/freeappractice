@@ -26,7 +26,10 @@
 	<header class="flex items-start justify-between gap-4">
 		<div class="min-w-0 space-y-2">
 			<h1
-				class={['font-display text-3xl leading-[1.12] font-medium tracking-tight text-balance sm:text-4xl', { 'ph-mask-pii': maskTitle }]}
+				class={[
+					'font-display text-3xl leading-[1.12] font-medium tracking-tight text-balance sm:text-4xl',
+					{ 'ph-mask-pii': maskTitle }
+				]}
 			>
 				{title}
 			</h1>

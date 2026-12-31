@@ -94,7 +94,9 @@
 		const expanded = codeBlock.cloneNode(true) as HTMLElement;
 		expanded.classList.add('!m-0', 'flex', 'max-h-[85vh]', 'flex-col');
 		expanded.querySelector('pre')?.classList.add('overflow-auto');
-		const closeButton = expanded.querySelector<HTMLButtonElement>('[data-rich-code-action="expand"]');
+		const closeButton = expanded.querySelector<HTMLButtonElement>(
+			'[data-rich-code-action="expand"]'
+		);
 		closeButton?.setAttribute('aria-label', 'Close expanded code');
 		closeButton?.setAttribute('title', 'Close');
 		if (closeButton) closeButton.innerHTML = '<span aria-hidden="true">&#10005;</span>';
