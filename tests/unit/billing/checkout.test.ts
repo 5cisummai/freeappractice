@@ -2,8 +2,10 @@ import { checkout, polar } from '@polar-sh/better-auth';
 import { createAppPolarClient } from '#lib/billing/polar.server.js';
 import { betterAuth } from 'better-auth';
 import { describe, expect, it, vi } from 'vitest';
+import { isSupporterCodeOnly } from '#lib/flags.js';
 import { restrictCheckout } from '#lib/auth/checkout.server.js';
 
+vi.mock('#lib/flags.js', () => ({ isSupporterCodeOnly: vi.fn(() => false) }));
 vi.mock('#lib/server/neon/db.js', () => ({ getNeonDatabase: vi.fn() }));
 
 const baseURL = 'http://localhost:3000';
@@ -38,6 +40,11 @@ function submit(body: unknown) {
 }
 
 describe('Polar checkout policy', () => {
+	it('blocks direct checkout in code-only mode', async () => {
+		vi.mocked(isSupporterCodeOnly).mockReturnValueOnce(true);
+		expect((await submit({ slug: 'super-monthly' })).status).toBe(403);
+	});
+
 	it.each(['super-monthly', 'super-yearly'])('requires authentication for %s', async (slug) => {
 		expect((await submit({ slug })).status).toBe(401);
 	});

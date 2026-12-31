@@ -35,11 +35,15 @@
 	<Dialog.Root>
 		<Dialog.Trigger>
 			{#snippet child({ props })}
-				<Item {...props} variant="muted" class="font-medium">
-					<Ticket class="size-5 shrink-0 text-primary" aria-hidden="true" />
-					{data.polarAvailable ? 'Or enter a promo code' : 'Enter a promo code'}
-					<ArrowRight class="ml-auto size-4 shrink-0" aria-hidden="true" />
-				</Item>
+				{#if data.supporterCodeOnly}
+					<Button {...props} class="w-full">Redeem a code</Button>
+				{:else}
+					<Item {...props} variant="muted" class="font-medium">
+						<Ticket class="size-5 shrink-0 text-primary" aria-hidden="true" />
+						{data.polarAvailable ? 'Or enter a promo code' : 'Enter a promo code'}
+						<ArrowRight class="ml-auto size-4 shrink-0" aria-hidden="true" />
+					</Item>
+				{/if}
 			{/snippet}
 		</Dialog.Trigger>
 		<Dialog.Content class="gap-5 rounded-2xl font-display sm:max-w-[400px]">
@@ -60,7 +64,7 @@
 {/snippet}
 
 <PageShell title="Billing">
-	{#if !data.polarAvailable && data.plan === 'free'}
+	{#if !data.supporterCodeOnly && !data.polarAvailable && data.plan === 'free'}
 		<Card class="mx-auto max-w-lg gap-5 rounded-2xl p-6 shadow-none sm:p-8">
 			<div class="space-y-2">
 				<h2 class="font-display text-xl font-semibold">Supporter pricing is coming soon</h2>
@@ -74,7 +78,9 @@
 	{:else}
 		<PricingCards {busy}>
 			{#snippet actions(paid, period)}
-				{#if paid && data.plan === 'free'}
+				{#if paid && data.plan === 'free' && data.supporterCodeOnly}
+					{@render promoDialog()}
+				{:else if paid && data.plan === 'free'}
 					<div class="grid gap-2">
 						{#if !data.canCheckout}
 							<p class="text-center text-sm text-muted-foreground">
@@ -98,7 +104,7 @@
 				{/if}
 			{/snippet}
 			{#snippet afterCards()}
-				{#if data.plan === 'free'}
+				{#if data.plan === 'free' && !data.supporterCodeOnly}
 					{@render promoDialog()}
 				{/if}
 			{/snippet}

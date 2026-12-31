@@ -11,11 +11,15 @@
 	import type { Snippet } from 'svelte';
 
 	type Period = keyof typeof PRICES.super;
-	let { actions, afterCards, busy = false }: { actions?: Snippet<[boolean, Period]>; afterCards?: Snippet; busy?: boolean } =
-		$props();
+	let {
+		actions,
+		afterCards,
+		busy = false
+	}: { actions?: Snippet<[boolean, Period]>; afterCards?: Snippet; busy?: boolean } = $props();
 	let period = $derived<Period>(
 		!building && page.url.searchParams.get('period') === 'yearly' ? 'yearly' : 'monthly'
 	);
+	const codeOnly = $derived(page.data.supporterCodeOnly);
 	const { monthly, yearly } = PRICES.super;
 	const savings = Math.round((1 - yearly / (monthly * 12)) * 100);
 	const plans = [
@@ -49,7 +53,7 @@
 	<Tabs.List aria-label="Billing frequency" class="mx-auto">
 		<Tabs.Trigger value="monthly" disabled={busy} class="px-4">Monthly</Tabs.Trigger>
 		<Tabs.Trigger value="yearly" disabled={busy} class="px-4">
-			Yearly <span class="text-xs text-primary">Save {savings}%</span>
+			Yearly {#if !codeOnly}<span class="text-xs text-primary">Save {savings}%</span>{/if}
 		</Tabs.Trigger>
 	</Tabs.List>
 	<Tabs.Content value={period} class="grid gap-4 md:grid-cols-2 md:gap-5">
@@ -84,24 +88,41 @@
 								!active && (rate === 'monthly' ? '-translate-y-2' : 'translate-y-2')
 							]}
 						>
-							<p class="flex items-baseline gap-2">
-								<span class="text-5xl font-medium tracking-tight">
-									${paid ? (rate === 'yearly' ? (yearly / 12).toFixed(2) : monthly) : 0}
-								</span>
-								<span class="text-sm text-muted-foreground">{paid ? '/ month' : 'forever'}</span>
-							</p>
-							<p class="mt-1 text-xs text-muted-foreground">
-								{paid
-									? rate === 'yearly'
-										? `$${yearly} billed annually`
-										: 'Billed monthly'
-									: 'No payment required'}
-							</p>
+							{#if paid && codeOnly}
+								<p class="flex items-baseline gap-2 text-muted-foreground">
+									<s class="text-5xl font-medium tracking-tight decoration-2">
+										${rate === 'yearly' ? yearly : monthly}
+									</s>
+									<span class="text-sm">/ {rate === 'yearly' ? 'year' : 'month'}</span>
+								</p>
+								<p class="mt-1 text-xs text-muted-foreground">Available by code only</p>
+							{:else}
+								<p class="flex items-baseline gap-2">
+									<span class="text-5xl font-medium tracking-tight">
+										${paid ? (rate === 'yearly' ? (yearly / 12).toFixed(2) : monthly) : 0}
+									</span>
+									<span class="text-sm text-muted-foreground">{paid ? '/ month' : 'forever'}</span>
+								</p>
+								<p class="mt-1 text-xs text-muted-foreground">
+									{paid
+										? rate === 'yearly'
+											? `$${yearly} billed annually`
+											: 'Billed monthly'
+										: 'No payment required'}
+								</p>
+							{/if}
 						</div>
 					{/each}
 				</div>
 				{#if actions}
 					{@render actions(paid, period)}
+				{:else if paid && codeOnly}
+					<Button
+						class="w-full"
+						href="mailto:support@freeappractice.org?subject=Supporter%20code%20request"
+					>
+						Request a code
+					</Button>
 				{:else}
 					<Button
 						class="w-full"

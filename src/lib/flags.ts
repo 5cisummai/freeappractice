@@ -1,5 +1,6 @@
 import {
 	FLAG_PREVIEW_BETA,
+	FLAG_SUPPORTER_CODE_ONLY,
 	FLAG_FRQ_PRACTICE,
 	FLAG_FULL_LENGTH_EXAMS,
 	FLAG_LIVE_QUIZZES,
@@ -13,6 +14,10 @@ function parseEnvFlag(value: string | undefined, defaultValue: boolean): boolean
 	if (normalized === 'true' || normalized === '1') return true;
 	if (normalized === 'false' || normalized === '0') return false;
 	return defaultValue;
+}
+
+export function isSupporterCodeOnly(): boolean {
+	return parseEnvFlag(FLAG_SUPPORTER_CODE_ONLY, false);
 }
 
 export function isPreviewBeta() {
