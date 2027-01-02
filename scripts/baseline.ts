@@ -1,9 +1,9 @@
-import history from './neon-baseline-history.json';
+import history from './baseline-history.json';
 
-export const NEON_BASELINE_ID = '0000_baseline';
+export const BASELINE_ID = '0000_baseline';
 
 /** Adopt the generated baseline only after the entire previous history was applied. */
-export function canAdoptNeonBaseline(applied: Array<{ id: string; checksum: string }>): boolean {
+export function canAdoptBaseline(applied: Array<{ id: string; checksum: string }>): boolean {
 	if (applied.length === 0) return false;
 
 	const checksums = new Map(applied.map((row) => [row.id, row.checksum]));

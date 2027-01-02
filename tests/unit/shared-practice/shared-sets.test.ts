@@ -5,8 +5,8 @@ const mocks = vi.hoisted(() => ({
 	getQuestionsLookupMap: vi.fn()
 }));
 
-vi.mock('#lib/server/neon/db.js', () => ({
-	getNeonDatabase: () => ({ execute: mocks.execute })
+vi.mock('#lib/server/db/db.js', () => ({
+	getDatabase: () => ({ execute: mocks.execute })
 }));
 
 vi.mock('#lib/question-bank/mcq/repository.server.js', () => ({
@@ -63,7 +63,7 @@ describe('createSharedQuiz', () => {
 		expect(mocks.execute).not.toHaveBeenCalled();
 	});
 
-	it('casts VALUES types so Neon HTTP does not insert text into integer/timestamptz columns', async () => {
+	it('casts VALUES types so PostgreSQL does not insert text into integer/timestamptz columns', async () => {
 		const created = await createSharedQuiz({
 			questionIds: ['question-1'],
 			unit: 'Unit 1',

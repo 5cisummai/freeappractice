@@ -1,7 +1,7 @@
 /** Read-only SQL verification; no reports or schema objects are created. */
 import assert from 'node:assert/strict';
 import { getViewConfig, PgDialect } from 'drizzle-orm/pg-core';
-import { feedbackAnalyticsReports } from '../src/lib/server/neon/schema/feedback-analytics';
+import { feedbackAnalyticsReports } from '../src/lib/server/db/schema/feedback-analytics';
 import { withScriptClient, withScriptPool } from './pg-client.ts';
 
 const definition = getViewConfig(feedbackAnalyticsReports).query!;

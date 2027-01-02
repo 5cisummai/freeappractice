@@ -16,7 +16,7 @@ Free AP Practice is an AP exam preparation platform with MCQs, FRQs, progress tr
 - `src/lib/users`, `src/lib/auth` — Accounts, progress, history, bookmarks
 - `src/lib/agent`, `src/lib/tutor`, `src/lib/billing` — Coach, Tutor, study plans, billing
 - `src/lib/admin` — Operational dashboards
-- `src/lib/server/neon` — Database schema and client
+- `src/lib/server/db` — Database schema and client
 - `scripts` — Operations and maintenance
 
 PostgreSQL is the only application database. Domain functions access Drizzle directly. Do not introduce unnecessary architectural layers.
@@ -65,7 +65,7 @@ Use the configured models when available. Otherwise, choose the closest suitable
 
 ## Database Migrations
 
-Schema: `src/lib/server/neon/schema/`
+Schema: `src/lib/server/db/schema/`
 
 1. Modify Drizzle schema definitions.
 2. Run `pnpm run db:generate`.

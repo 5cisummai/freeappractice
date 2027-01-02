@@ -31,7 +31,7 @@ Practice data is stored per user. Shared practice quizzes are public slug links;
 | Browser preferences, consent, drafts, and transient state                                                    | Cookies, localStorage, sessionStorage                                                                           | Browser storage and feature-specific expiration; clearing server practice data does not clear all local state.                                              |
 | Analytics, errors, traces, logs, and request metadata                                                        | PostHog, Sentry, Railway hosting logs, and configured browser telemetry                                         | Provider-specific retention and deletion; not established by a database cascade.                                                                            |
 
-Exact table definitions and foreign-key actions are in [Drizzle schemas](../src/lib/server/neon/schema/). PostgreSQL also stores shared question content and operational queues; these are separate from account-owned practice records.
+Exact table definitions and foreign-key actions are in [Drizzle schemas](../src/lib/server/db/schema/). PostgreSQL also stores shared question content and operational queues; these are separate from account-owned practice records.
 
 ## AI processing and memory
 

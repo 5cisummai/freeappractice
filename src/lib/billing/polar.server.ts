@@ -4,8 +4,8 @@ import { createPolarCore } from '@polar-sh/sdk/2026-10';
 import { listProducts } from '@polar-sh/sdk/2026-10/services/products';
 
 import { isPlan, type Plan } from '#lib/billing/plans.js';
-import { getNeonDatabase } from '#lib/server/neon/db.js';
-import { planSubscriptions } from '#lib/server/neon/schema.js';
+import { getDatabase } from '#lib/server/db/db.js';
+import { planSubscriptions } from '#lib/server/db/schema.js';
 
 export const POLAR_PROVIDER = 'polar' as const;
 
@@ -207,7 +207,7 @@ export async function syncPolarSubscription(
 		updatedAt: eventAt
 	};
 
-	const db = getNeonDatabase();
+	const db = getDatabase();
 	await db
 		.insert(planSubscriptions)
 		.values({
@@ -259,7 +259,7 @@ export async function getPolarBillingSummary(
 	userId: string,
 	accessReason: PolarBillingSummary['accessReason']
 ): Promise<PolarBillingSummary> {
-	const db = getNeonDatabase();
+	const db = getDatabase();
 	const [row] = await db
 		.select({
 			cancelAtPeriodEnd: planSubscriptions.cancelAtPeriodEnd,

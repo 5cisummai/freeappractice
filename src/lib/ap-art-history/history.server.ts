@@ -1,5 +1,5 @@
-import { getNeonDatabase } from '#lib/server/neon/db.js';
-import { apArtHistoryApiHistory } from '#lib/server/neon/schema/ap-art-history.js';
+import { getDatabase } from '#lib/server/db/db.js';
+import { apArtHistoryApiHistory } from '#lib/server/db/schema/ap-art-history.js';
 import { logger } from '#lib/server/logger.js';
 
 export type ApArtHistoryApiHistoryInput = {
@@ -15,7 +15,7 @@ export type ApArtHistoryApiHistoryInput = {
 export async function recordApArtHistoryApiRequest(
 	input: ApArtHistoryApiHistoryInput
 ): Promise<void> {
-	const db = getNeonDatabase();
+	const db = getDatabase();
 	const at = new Date();
 	await db.insert(apArtHistoryApiHistory).values({
 		id: crypto.randomUUID(),

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { and, eq, isNull, lte, or } from 'drizzle-orm';
-import { getNeonDatabase } from '#lib/server/neon/db.js';
-import { poolBucketWriteLocks } from '#lib/server/neon/schema.js';
+import { getDatabase } from '#lib/server/db/db.js';
+import { poolBucketWriteLocks } from '#lib/server/db/schema.js';
 import {
 	countActivePoolRowsForServing,
 	type PoolBucketKey
@@ -35,7 +35,7 @@ export async function writePoolBucketBelowTarget<T>(
 		unit: bucket.unit
 	};
 	const owner = randomUUID();
-	const db = getNeonDatabase();
+	const db = getDatabase();
 	try {
 		await db
 			.insert(poolBucketWriteLocks)

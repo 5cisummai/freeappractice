@@ -2,8 +2,8 @@ import { randomUUID } from 'node:crypto';
 import { and, asc, eq, isNull, lte } from 'drizzle-orm';
 import { deleteAllTutorMemoriesById } from '#lib/dickie/memory/service.server.js';
 import { logger } from '#lib/server/logger.js';
-import { getNeonDatabase } from '#lib/server/neon/db.js';
-import { superCleanupJobs } from '#lib/server/neon/schema.js';
+import { getDatabase } from '#lib/server/db/db.js';
+import { superCleanupJobs } from '#lib/server/db/schema.js';
 import { deletePostHogUser } from '#lib/server/posthog.js';
 import { purgeKnownRedisControlsForUser } from '#lib/dickie/usage/controls.server.js';
 import { getMem0UserId } from '#lib/dickie/personalization/profile.server.js';
@@ -14,7 +14,7 @@ const RETRY_DELAY_MS = 60 * 60 * 1000;
 /** Runs before Better Auth removes the account. */
 export async function prepareAccountDeletion(userId: string): Promise<void> {
 	const mem0UserId = await getMem0UserId(userId);
-	const db = getNeonDatabase();
+	const db = getDatabase();
 	const [existing] = await db
 		.select({ id: superCleanupJobs.id })
 		.from(superCleanupJobs)
@@ -43,7 +43,7 @@ export async function processAccountDeletionCleanup(
 ): Promise<'completed' | 'retried'> {
 	await cleanupCoachImages(new Date(), userId);
 	await purgeKnownRedisControlsForUser(userId);
-	const db = getNeonDatabase();
+	const db = getDatabase();
 	const [job] = await db
 		.select()
 		.from(superCleanupJobs)
@@ -81,7 +81,7 @@ export async function processAccountDeletionCleanup(
 }
 
 export async function runPendingAccountCleanup(now = new Date(), batchSize = 50) {
-	const jobs = await getNeonDatabase()
+	const jobs = await getDatabase()
 		.select({ userId: superCleanupJobs.userId })
 		.from(superCleanupJobs)
 		.where(

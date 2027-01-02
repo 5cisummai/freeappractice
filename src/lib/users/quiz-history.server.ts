@@ -1,11 +1,11 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { eq } from 'drizzle-orm';
-import { getNeonDatabase } from '#lib/server/neon/db.js';
+import { getDatabase } from '#lib/server/db/db.js';
 import { getQuestionsLookupMap } from '#lib/question-bank/mcq/repository.server.js';
 import { sanitizeAttemptTimeMs } from '#lib/users/attempt-time.js';
 import { persistQuestionAttempt } from '#lib/users/attempt-write.server.js';
 import { getSharedQuizForCompletion } from '#lib/shared-practice/shared-sets.server.js';
-import { quizAttemptQuestions, quizAttempts } from '#lib/server/neon/schema.js';
+import { quizAttemptQuestions, quizAttempts } from '#lib/server/db/schema.js';
 import {
 	PracticeAccessError,
 	finishPracticeSession,
@@ -221,7 +221,7 @@ async function saveQuizAttempt(
 		};
 	}
 
-	const db = getNeonDatabase();
+	const db = getDatabase();
 	if (quizId) {
 		const [existing] = await db
 			.select({

@@ -25,7 +25,7 @@ import {
 	computeContentHash,
 	isDuplicateKeyError
 } from '#lib/question-bank/util.server.js';
-import { getNeonDatabase } from '#lib/server/neon/db.js';
+import { getDatabase } from '#lib/server/db/db.js';
 import { resolveQuestionMainTopic } from '#lib/question-bank/main-topic.js';
 import {
 	getStimulusPolicy,
@@ -153,7 +153,7 @@ async function insertHotPoolDoc(
 }
 
 /**
- * Worker-only: AI → Neon PostgreSQL active library.
+ * Worker-only: AI → PostgreSQL active library.
  * Must not be imported by request-path selection modules.
  */
 export async function generateQuestionForPool(
@@ -309,7 +309,7 @@ export async function persistStimulusSetToPool(
 	});
 
 	try {
-		const result = await getNeonDatabase().execute(sql`
+		const result = await getDatabase().execute(sql`
 			WITH input AS (
 				SELECT
 					item->>'questionId' AS question_id,

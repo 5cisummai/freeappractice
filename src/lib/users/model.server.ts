@@ -1,7 +1,7 @@
 import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { selectValidCourses } from '#lib/users/course-selection.js';
 import type { IProgress, IQuestionAttempt } from '#lib/users/records.server.js';
-import { getNeonDatabase } from '#lib/server/neon/db.js';
+import { getDatabase } from '#lib/server/db/db.js';
 import {
 	bookmarks,
 	mcqAttempts,
@@ -10,13 +10,13 @@ import {
 	userProfiles,
 	userProgress,
 	userCourses
-} from '#lib/server/neon/schema.js';
+} from '#lib/server/db/schema.js';
 /** Persist only the user's selected courses instead of rewriting their full profile. */
 export async function updateUserCourses(userId: string, courses: string[]): Promise<void> {
 	const validatedCourses = selectValidCourses(courses, true);
 	if (!validatedCourses) throw new Error('Invalid course selection');
 	courses = validatedCourses;
-	const db = getNeonDatabase();
+	const db = getDatabase();
 	await db.transaction(async (tx) => {
 		await tx
 			.update(userProfiles)
@@ -53,14 +53,14 @@ function whereFor(filter: ProfileFilter) {
 }
 
 export async function createUserProfile(userId: string): Promise<void> {
-	await getNeonDatabase()
+	await getDatabase()
 		.insert(userProfiles)
 		.values({ userId })
 		.onConflictDoNothing({ target: userProfiles.userId });
 }
 
 export async function getUserCourses(userId: string): Promise<string[]> {
-	const rows = await getNeonDatabase()
+	const rows = await getDatabase()
 		.select({ course: userCourses.course })
 		.from(userCourses)
 		.where(eq(userCourses.userId, userId))
@@ -69,7 +69,7 @@ export async function getUserCourses(userId: string): Promise<string[]> {
 }
 
 export async function getUserProgress(userId: string): Promise<IProgress[]> {
-	const rows = await getNeonDatabase()
+	const rows = await getDatabase()
 		.select()
 		.from(userProgress)
 		.where(and(eq(userProgress.userId, userId), isNull(userProgress.organizationId)));
@@ -91,7 +91,7 @@ export type UserDashboardProfile = Pick<IUserProfile, 'courses' | 'progress' | '
 export async function getUserDashboardProfile(
 	userId: string
 ): Promise<UserDashboardProfile | null> {
-	const db = getNeonDatabase();
+	const db = getDatabase();
 	const [profiles, courses, progress] = await Promise.all([
 		db
 			.select({
@@ -109,7 +109,7 @@ export async function getUserDashboardProfile(
 }
 
 export async function countUserProfiles(filter: ProfileFilter = {}): Promise<number> {
-	const [row] = await getNeonDatabase()
+	const [row] = await getDatabase()
 		.select({ count: sql<number>`count(*)::int` })
 		.from(userProfiles)
 		.where(whereFor(filter));
@@ -118,7 +118,7 @@ export async function countUserProfiles(filter: ProfileFilter = {}): Promise<num
 
 export async function deleteUserProfiles(userIds: string[]): Promise<void> {
 	if (!userIds.length) return;
-	const db = getNeonDatabase();
+	const db = getDatabase();
 	await db.transaction(async (tx) => {
 		await tx.delete(userCourses).where(inArray(userCourses.userId, userIds));
 		await tx.delete(userProgress).where(inArray(userProgress.userId, userIds));

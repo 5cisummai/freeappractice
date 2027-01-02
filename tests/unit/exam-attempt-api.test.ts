@@ -15,7 +15,7 @@ vi.mock('#lib/auth/route-helpers.server.js', () => ({
 vi.mock('#lib/users/practice-context.server.js', () => ({
 	requirePracticeSession: vi.fn()
 }));
-vi.mock('#lib/server/neon/schema.js', () => ({
+vi.mock('#lib/server/db/schema.js', () => ({
 	examAttempts: { id: {}, userId: {}, status: {}, revision: {} }
 }));
 vi.mock('drizzle-orm', () => ({
@@ -23,8 +23,8 @@ vi.mock('drizzle-orm', () => ({
 	eq: (...args: unknown[]) => args,
 	sql: (...args: unknown[]) => args
 }));
-vi.mock('#lib/server/neon/db.js', () => ({
-	getNeonDatabase: () => ({
+vi.mock('#lib/server/db/db.js', () => ({
+	getDatabase: () => ({
 		select: () => ({
 			from: () => ({ where: () => ({ limit: async () => (mocks.row ? [mocks.row] : []) }) })
 		}),

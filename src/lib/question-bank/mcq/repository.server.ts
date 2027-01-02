@@ -2,14 +2,14 @@ import { assertMcqSubtopic, normalizeMcqEnrichment, type McqEnrichment } from '.
 import { ZodError } from 'zod';
 import { randomUUID } from 'node:crypto';
 import { and, eq, gte, inArray, lt, not, notInArray, or, sql } from 'drizzle-orm';
-import { getNeonDatabase } from '#lib/server/neon/db.js';
+import { getDatabase } from '#lib/server/db/db.js';
 import {
 	mcqQuestions,
 	questionRecentTopics,
 	questionRegistry,
 	type McqQuestionPayload
-} from '#lib/server/neon/schema.js';
-import { questionBucketFields } from '#lib/server/neon/jsonb.js';
+} from '#lib/server/db/schema.js';
+import { questionBucketFields } from '#lib/server/db/jsonb.js';
 import { parseMcqQuestionPayload } from '#lib/question-bank/mcq/payload-schema.js';
 import { copyStimulusFields } from '#lib/question-bank/mcq/types.js';
 import { resolveQuestionMainTopic } from '#lib/question-bank/main-topic.js';
@@ -245,7 +245,7 @@ export async function countActiveMcqQuestions(
 	allowStimulusQuestions = true,
 	subtopicIds?: string[]
 ): Promise<number> {
-	const [row] = await getNeonDatabase()
+	const [row] = await getDatabase()
 		.select({ count: sql<number>`count(*)` })
 		.from(mcqQuestions)
 		.where(
@@ -267,7 +267,7 @@ export async function countActiveMcqQuestionsByBucket(
 	const bucketFilter = buckets?.length
 		? or(...buckets.map(({ course, unit }) => and(eq(courseField, course), eq(unitField, unit))))
 		: undefined;
-	const rows = await getNeonDatabase()
+	const rows = await getDatabase()
 		.select({
 			course: courseField,
 			unit: unitField,
@@ -316,7 +316,7 @@ export async function createCanonicalMcqQuestion(input: CanonicalMcqInput): Prom
 		stimulusPosition: input.stimulusPosition ?? null,
 		stimulusQuestionCount: input.stimulusQuestionCount ?? null
 	};
-	const db = getNeonDatabase();
+	const db = getDatabase();
 	const row = await db.transaction(async (tx) => {
 		await tx
 			.insert(questionRegistry)
@@ -374,7 +374,7 @@ export async function findCachedQuestionByPool(input: {
 	onDatabaseInit?: (elapsedMs: number) => void;
 	allowStimulusQuestions?: boolean;
 }): Promise<McqPoolQuestion | null> {
-	const db = getNeonDatabase(input.onDatabaseInit);
+	const db = getDatabase(input.onDatabaseInit);
 	const rows = await db
 		.select(poolQuestionSelection)
 		.from(mcqQuestions)
@@ -395,7 +395,7 @@ export async function findCachedQuestionsByPool(input: {
 	onDatabaseInit?: (elapsedMs: number) => void;
 	allowStimulusQuestions?: boolean;
 }): Promise<McqPoolQuestion[]> {
-	const db = getNeonDatabase(input.onDatabaseInit);
+	const db = getDatabase(input.onDatabaseInit);
 	const createQuery = (fromPivot: 'after' | 'before') =>
 		db
 			.select(poolQuestionSelection)
@@ -423,7 +423,7 @@ export async function findCachedQuestionsByPool(input: {
 }
 
 export async function findCachedQuestion(questionId: string): Promise<IQuestion | null> {
-	const rows = await getNeonDatabase()
+	const rows = await getDatabase()
 		.select()
 		.from(mcqQuestions)
 		.where(eq(mcqQuestions.questionId, questionId))
@@ -436,7 +436,7 @@ export async function findCachedQuestions(
 	options?: { servableOnly: boolean }
 ): Promise<IQuestion[]> {
 	if (!questionIds.length) return [];
-	const rows = await getNeonDatabase()
+	const rows = await getDatabase()
 		.select()
 		.from(mcqQuestions)
 		.where(
@@ -480,7 +480,7 @@ export async function findActiveQuestionsForQuiz(input: {
 	const excludeQuestionIds = [
 		...new Set((input.excludeQuestionIds ?? []).map((id) => id.trim()).filter(Boolean))
 	];
-	const db = getNeonDatabase();
+	const db = getDatabase();
 	const bucketPredicate = and(
 		eq(mcqQuestions.active, true),
 		eq(courseField, input.course),
@@ -593,7 +593,7 @@ function toStoredQuestion(question: IQuestion): StoredQuestion {
 	});
 }
 
-/** Resolve an MCQ body from its canonical Neon row. */
+/** Resolve an MCQ body from its canonical PostgreSQL row. */
 export async function getQuestionById(questionId: string): Promise<StoredQuestion> {
 	const normalizedId = questionId.trim();
 	if (!normalizedId) throw new Error('Question id is required');
@@ -603,7 +603,7 @@ export async function getQuestionById(questionId: string): Promise<StoredQuestio
 	return toStoredQuestion(question);
 }
 
-/** Build a lookup map from canonical Neon MCQ rows. */
+/** Build a lookup map from canonical PostgreSQL MCQ rows. */
 export async function getQuestionsLookupMap(
 	questionIds: string[],
 	options?: { servableOnly: boolean }

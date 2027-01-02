@@ -6,8 +6,8 @@ import { getAgeConfirmedAt } from '#lib/dickie/personalization/profile.server.js
 import { MCP_PROGRESS_SCOPE, mcpResource } from '#lib/auth/mcp-config.server.js';
 import { auth } from '#lib/auth/server.js';
 import { getCourseNames } from '#lib/catalog/courses.js';
-import { getNeonDatabase } from '#lib/server/neon/db.js';
-import { authUsers } from '#lib/server/neon/schema.js';
+import { getDatabase } from '#lib/server/db/db.js';
+import { authUsers } from '#lib/server/db/schema.js';
 import { getUserProgress } from '#lib/users/model.server.js';
 import type { RequestHandler } from './$types';
 
@@ -30,7 +30,7 @@ const handler = createMcpHandler(
 			},
 			async ({ course }) => {
 				const [accounts, ageConfirmed] = await Promise.all([
-					getNeonDatabase()
+					getDatabase()
 						.select({
 							emailVerified: authUsers.emailVerified,
 							banned: authUsers.banned,

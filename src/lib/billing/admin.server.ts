@@ -1,13 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import { and, count, desc, eq, gt, gte, inArray, isNotNull, isNull, lte, ne } from 'drizzle-orm';
 import { isDuplicateKeyError } from '#lib/question-bank/util.server.js';
-import { getNeonDatabase } from '#lib/server/neon/db.js';
+import { getDatabase } from '#lib/server/db/db.js';
 import {
 	planGrants,
 	planSubscriptions,
 	superCleanupJobs,
 	tutorProfiles
-} from '#lib/server/neon/schema.js';
+} from '#lib/server/db/schema.js';
 import { getPlanAccess } from '#lib/billing/subscriptions.server.js';
 import { isPlan, type Plan } from '#lib/billing/plans.js';
 import {
@@ -112,7 +112,7 @@ function toGrantView(grant: {
 }
 
 export async function getPlanAdminOverview(now = new Date()): Promise<PlanAdminOverview> {
-	const db = getNeonDatabase();
+	const db = getDatabase();
 	const [subscriptionCounts, activeGrantCount, subscriptions, jobs] = await Promise.all([
 		db
 			.select({ status: planSubscriptions.status, total: count() })
@@ -176,7 +176,7 @@ export async function createPlanGrant(
 		reason: string;
 		createdBy: string;
 	},
-	db = getNeonDatabase()
+	db = getDatabase()
 ): Promise<PlanGrantView> {
 	if (input.expiresAt <= input.startsAt) throw new Error('A grant must expire after it starts');
 	const plan = input.plan ?? 'super';
@@ -203,69 +203,12 @@ export async function createPlanGrant(
 	return toGrantView(grant);
 }
 
-const FREE_BETA_INDEFINITE_GRANT_REASON = 'Converted free Super beta claim to an indefinite grant';
-
-export async function grantIndefiniteSuperToClaimedFreeBetaUsers(
-	createdBy: string,
-	now = new Date()
-): Promise<{ granted: number; skipped: number }> {
-	const db = getNeonDatabase();
-	const claimed = await db
-		.select({ userId: tutorProfiles.userId })
-		.from(tutorProfiles)
-		.where(isNotNull(tutorProfiles.superFreeBetaClaimedAt));
-	if (claimed.length === 0) return { granted: 0, skipped: 0 };
-
-	const existingIndefinite = await db
-		.select({ userId: planGrants.userId })
-		.from(planGrants)
-		.where(
-			and(
-				inArray(
-					planGrants.userId,
-					claimed.map((row) => row.userId)
-				),
-				eq(planGrants.plan, 'super'),
-				isNull(planGrants.revokedAt),
-				gte(planGrants.expiresAt, new Date(INDEFINITE_GRANT_EXPIRES_AT))
-			)
-		);
-	const alreadyGranted = new Set(existingIndefinite.map((row) => row.userId));
-	const toGrant = claimed.filter((row) => !alreadyGranted.has(row.userId));
-	if (toGrant.length === 0) return { granted: 0, skipped: claimed.length };
-
-	const expiresAt = new Date(INDEFINITE_GRANT_EXPIRES_AT);
-	const inserted = await db
-		.insert(planGrants)
-		.values(
-			toGrant.map((user) => ({
-				id: randomUUID(),
-				userId: user.userId,
-				plan: 'super' as const,
-				startsAt: now,
-				expiresAt,
-				reason: FREE_BETA_INDEFINITE_GRANT_REASON,
-				createdBy
-			}))
-		)
-		.onConflictDoNothing()
-		.returning({ userId: planGrants.userId });
-	if (inserted.length === 0) return { granted: 0, skipped: claimed.length };
-
-	const userIds = inserted.map((row) => row.userId);
-	await db
-		.update(tutorProfiles)
-		.set({ superEndedAt: null, memoryPurgedAt: null, updatedAt: now })
-		.where(inArray(tutorProfiles.userId, userIds));
-	return { granted: inserted.length, skipped: claimed.length - inserted.length };
-}
-
 export async function grantIndefiniteSuperToUser(
 	userId: string,
 	createdBy: string,
 	now = new Date()
 ): Promise<{ granted: boolean }> {
-	const [existing] = await getNeonDatabase()
+	const [existing] = await getDatabase()
 		.select({ id: planGrants.id })
 		.from(planGrants)
 		.where(
@@ -298,7 +241,7 @@ export async function revokeActivePlanGrantsForUser(
 	userId: string,
 	revokedAt = new Date()
 ): Promise<number> {
-	const grants = await getNeonDatabase()
+	const grants = await getDatabase()
 		.select({ id: planGrants.id })
 		.from(planGrants)
 		.where(
@@ -317,7 +260,7 @@ export async function revokeActivePlanGrantsForUser(
 
 export async function revokePlanGrant(grantId: string, revokedAt = new Date()): Promise<boolean> {
 	if (!grantId.trim()) return false;
-	const db = getNeonDatabase();
+	const db = getDatabase();
 	const [grant] = await db
 		.select()
 		.from(planGrants)
@@ -343,7 +286,7 @@ export async function retrySuperCleanupJob(
 		)
 	)
 		return false;
-	const result = await getNeonDatabase()
+	const result = await getDatabase()
 		.update(superCleanupJobs)
 		.set({ nextAttemptAt, updatedAt: new Date() })
 		.where(

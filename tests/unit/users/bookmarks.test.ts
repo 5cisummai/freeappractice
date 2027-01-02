@@ -10,8 +10,8 @@ const mocks = vi.hoisted(() => ({
 	capturePostHogServerEvent: vi.fn()
 }));
 
-vi.mock('#lib/server/neon/db.js', () => ({
-	getNeonDatabase: () => ({
+vi.mock('#lib/server/db/db.js', () => ({
+	getDatabase: () => ({
 		select: mocks.select,
 		execute: mocks.execute
 	})

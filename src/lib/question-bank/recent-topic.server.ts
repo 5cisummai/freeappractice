@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { and, desc, eq, ne, sql } from 'drizzle-orm';
-import { getNeonDatabase } from '#lib/server/neon/db.js';
-import { questionRecentTopics } from '#lib/server/neon/schema.js';
+import { getDatabase } from '#lib/server/db/db.js';
+import { questionRecentTopics } from '#lib/server/db/schema.js';
 
 const DEFAULT_WINDOW = 20;
 type QuestionKind = 'mcq' | 'frq';
@@ -32,7 +32,7 @@ export async function recordRecentTopic(opts: {
 	const topicsCovered = opts.topicsCovered.trim();
 	if (!topicsCovered) return;
 
-	await getNeonDatabase()
+	await getDatabase()
 		.insert(questionRecentTopics)
 		.values({
 			id: randomUUID(),
@@ -50,7 +50,7 @@ export async function getRecentTopics(opts: {
 	unit: string;
 	limit?: number;
 }): Promise<string[]> {
-	const docs = await getNeonDatabase()
+	const docs = await getDatabase()
 		.select({ topicsCovered: questionRecentTopics.topicsCovered })
 		.from(questionRecentTopics)
 		.where(
@@ -80,7 +80,7 @@ export async function getRecentTopicsByBucket(
 	}
 	if (!unique.size) return topics;
 
-	const result = await getNeonDatabase().execute<{
+	const result = await getDatabase().execute<{
 		kind: QuestionKind;
 		course: string;
 		unit: string;
@@ -118,7 +118,7 @@ export async function getRecentTopicsByBucket(
 }
 
 export async function getLatestRecentTopics(limit = 10): Promise<RecentTopicSummary[]> {
-	return getNeonDatabase()
+	return getDatabase()
 		.select({
 			course: questionRecentTopics.course,
 			unit: questionRecentTopics.unit,

@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 
-/** Check if a Neon/PostgreSQL write hit a unique constraint. */
+/** Check if a PostgreSQL write hit a unique constraint. */
 export function isDuplicateKeyError(err: unknown): boolean {
 	if (typeof err !== 'object' || err === null) return false;
 	const e = err as { code?: number | string; cause?: unknown };

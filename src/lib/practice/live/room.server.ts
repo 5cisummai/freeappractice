@@ -1,8 +1,8 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import { error, isHttpError } from '@sveltejs/kit';
 import { eq, sql, or, lt } from 'drizzle-orm';
-import { getNeonDatabase } from '#lib/server/neon/db.js';
-import { liveRooms } from '#lib/server/neon/schema.js';
+import { getDatabase } from '#lib/server/db/db.js';
+import { liveRooms } from '#lib/server/db/schema.js';
 import {
 	assembleMcqQuiz,
 	QuizPoolWarmingError
@@ -83,7 +83,7 @@ async function create(body: Record<string, unknown>, who: Identity) {
 			deadline: 0,
 			pending: []
 		};
-		const rows = await getNeonDatabase()
+		const rows = await getDatabase()
 			.insert(liveRooms)
 			.values({ code, state: room })
 			.onConflictDoNothing()
@@ -95,7 +95,7 @@ async function create(body: Record<string, unknown>, who: Identity) {
 
 // Never hold the row lock while assembling questions or writing practice history.
 async function locked<T>(code: string, change: (r: Room, now: number) => T) {
-	return getNeonDatabase().transaction(async (tx) => {
+	return getDatabase().transaction(async (tx) => {
 		const where = eq(liveRooms.code, code);
 		const [row] = await tx.select().from(liveRooms).where(where).for('update');
 		if (!row) error(404, 'Room not found.');
@@ -259,7 +259,7 @@ export async function tickRoom(code: string, identities: Identity[]): Promise<(S
 	return views;
 }
 export async function maintainRooms() {
-	const db = getNeonDatabase();
+	const db = getDatabase();
 	const stale = lt(liveRooms.updatedAt, new Date(Date.now() - expiry));
 	const pending = sql`jsonb_array_length(${liveRooms.state}->'pending') > 0`;
 	await db.delete(liveRooms).where(sql`${stale} and not (${pending})`);

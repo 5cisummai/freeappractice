@@ -2,8 +2,8 @@ import { deleteAllTutorMemoriesById } from '#lib/dickie/memory/service.server.js
 import { randomUUID } from 'node:crypto';
 import { and, asc, eq, gt, inArray, isNull, lte } from 'drizzle-orm';
 import { logger } from '#lib/server/logger.js';
-import { getNeonDatabase } from '#lib/server/neon/db.js';
-import { planGrants, superCleanupJobs, tutorProfiles } from '#lib/server/neon/schema.js';
+import { getDatabase } from '#lib/server/db/db.js';
+import { planGrants, superCleanupJobs, tutorProfiles } from '#lib/server/db/schema.js';
 import { getPlanAccess } from '#lib/billing/subscriptions.server.js';
 import { planHasFeature } from '#lib/billing/plans.js';
 
@@ -26,7 +26,7 @@ function memoryRetentionCutoff(now: Date): Date {
 type CleanupJob = typeof superCleanupJobs.$inferSelect;
 
 async function retryCleanupJob(
-	db: ReturnType<typeof getNeonDatabase>,
+	db: ReturnType<typeof getDatabase>,
 	job: CleanupJob,
 	error: unknown
 ): Promise<number> {
@@ -42,7 +42,7 @@ async function retryCleanupJob(
 }
 
 async function processCleanupJob(
-	db: ReturnType<typeof getNeonDatabase>,
+	db: ReturnType<typeof getDatabase>,
 	job: CleanupJob,
 	now: Date
 ): Promise<'completed' | 'retried'> {
@@ -94,14 +94,14 @@ async function processCleanupJob(
 }
 
 /**
- * Daily, idempotent maintenance. Durable user data stays in Neon/Mem0; Redis is intentionally
+ * Daily, idempotent maintenance. Durable user data stays in PostgreSQL/Mem0; Redis is intentionally
  * not involved here because jobs must survive restarts and downtime.
  */
 export async function runAgentRetention(
 	now = new Date(),
 	batchSize = DEFAULT_BATCH_SIZE
 ): Promise<SuperMaintenanceSummary> {
-	const db = getNeonDatabase();
+	const db = getDatabase();
 	await cleanupCoachImages(now);
 
 	const cutoff = memoryRetentionCutoff(now);

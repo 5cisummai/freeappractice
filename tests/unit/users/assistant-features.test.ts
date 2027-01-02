@@ -2,8 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({ limit: vi.fn() }));
 
-vi.mock('#lib/server/neon/db.js', () => ({
-	getNeonDatabase: () => ({
+vi.mock('#lib/server/db/db.js', () => ({
+	getDatabase: () => ({
 		select: () => ({
 			from: () => ({ where: () => ({ limit: mocks.limit }) })
 		})

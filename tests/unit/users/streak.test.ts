@@ -6,8 +6,8 @@ const mocks = vi.hoisted(() => ({
 	execute: vi.fn()
 }));
 
-vi.mock('#lib/server/neon/db.js', () => ({
-	getNeonDatabase: () => ({ execute: mocks.execute })
+vi.mock('#lib/server/db/db.js', () => ({
+	getDatabase: () => ({ execute: mocks.execute })
 }));
 
 import { getCurrentMcqStreaksForUsers, getCurrentStreak } from '#lib/users/streak.server.js';

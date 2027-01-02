@@ -28,7 +28,7 @@ vi.mock('#lib/question-bank/frq/profiles.server.js', () => ({
 	getFrqFormat: () => null
 }));
 vi.mock('#lib/server/logger.js', () => ({ logger: { error: vi.fn() } }));
-vi.mock('#lib/server/neon/db.js', () => ({ getNeonDatabase: vi.fn() }));
+vi.mock('#lib/server/db/db.js', () => ({ getDatabase: vi.fn() }));
 vi.mock('#lib/users/practice-context.server.js', () => ({
 	PracticeAccessError: class extends Error {},
 	finishPracticeSession: vi.fn(),

@@ -11,13 +11,13 @@
 import 'dotenv/config';
 import { and, eq, lt, or } from 'drizzle-orm';
 import { deleteAppDataDocuments } from '../src/lib/users/delete-app-data-documents.server.ts';
-import { getNeonDatabase } from '../src/lib/server/neon/db';
+import { getDatabase } from '../src/lib/server/db/db';
 import {
 	authAccounts,
 	authSessions,
 	authUsers,
 	authVerifications
-} from '../src/lib/server/neon/schema';
+} from '../src/lib/server/db/schema';
 import {
 	assertSafeEmail,
 	assertSafeUserId,
@@ -54,7 +54,7 @@ function cutoffFromDays(days: number, now = new Date()): Date {
 }
 
 async function loadCandidates(cutoff: Date): Promise<CleanupCandidate[]> {
-	const db = getNeonDatabase();
+	const db = getDatabase();
 	const docs = await db
 		.select({
 			id: authUsers.id,
@@ -89,7 +89,7 @@ async function loadCandidates(cutoff: Date): Promise<CleanupCandidate[]> {
 }
 
 async function deleteOneUnverifiedUser(candidate: CleanupCandidate, cutoff: Date) {
-	const db = getNeonDatabase();
+	const db = getDatabase();
 	const userId = assertSafeUserId(candidate.id);
 	const email = assertSafeEmail(candidate.email);
 
@@ -151,61 +151,57 @@ async function main() {
 	const confirm = process.argv.includes('--confirm');
 	const days = parseDays();
 	const cutoff = cutoffFromDays(days);
-	try {
-		console.log(`Connecting to Neon PostgreSQL…`);
-		getNeonDatabase();
-		console.log(`Connected. Cutoff: createdAt < ${cutoff.toISOString()} (${days} day(s)).`);
-		console.log('Target table: auth.users only (never legacy users).');
+	console.log(`Connecting to PostgreSQL…`);
+	getDatabase();
+	console.log(`Connected. Cutoff: createdAt < ${cutoff.toISOString()} (${days} day(s)).`);
+	console.log('Target table: auth.users only (never legacy users).');
 
-		const db = getNeonDatabase();
-		const verifiedBefore = (
-			await db.select({ id: authUsers.id }).from(authUsers).where(eq(authUsers.emailVerified, true))
-		).length;
-		const candidates = await loadCandidates(cutoff);
-		if (candidates.some((c) => c.emailVerified !== false)) {
-			throw new Error('Safety abort: candidate list includes a non-unverified user');
-		}
-
-		if (candidates.length === 0) {
-			console.log('No eligible unverified users.');
-			return;
-		}
-
-		console.log(`\nEligible unverified users (${candidates.length}):`);
-		for (const c of candidates) {
-			console.log(
-				`  - ${c.email}  id=${c.id}  createdAt=${c.createdAt.toISOString()}  emailVerified=${String(c.emailVerified)}`
-			);
-		}
-
-		if (!confirm) {
-			console.log('\nDry-run only. Re-run with --confirm to delete these users.');
-			return;
-		}
-
-		console.log('\nDeleting…');
-		let deletedCount = 0;
-		for (const candidate of candidates) {
-			if (await deleteOneUnverifiedUser(candidate, cutoff)) {
-				deletedCount += 1;
-				console.log(`  deleted ${candidate.email} (${candidate.id})`);
-			}
-		}
-
-		const verifiedAfter = (
-			await db.select({ id: authUsers.id }).from(authUsers).where(eq(authUsers.emailVerified, true))
-		).length;
-		if (verifiedAfter !== verifiedBefore) {
-			throw new Error(
-				`Safety abort: verified user count changed (${verifiedBefore} → ${verifiedAfter})`
-			);
-		}
-
-		console.log(`\n✓ Deleted ${deletedCount} of ${candidates.length} candidate(s).`);
-		console.log(`Verified users unchanged: ${verifiedAfter}`);
-	} finally {
-		// Neon HTTP has no client/socket to disconnect.
+	const db = getDatabase();
+	const verifiedBefore = (
+		await db.select({ id: authUsers.id }).from(authUsers).where(eq(authUsers.emailVerified, true))
+	).length;
+	const candidates = await loadCandidates(cutoff);
+	if (candidates.some((c) => c.emailVerified !== false)) {
+		throw new Error('Safety abort: candidate list includes a non-unverified user');
 	}
+
+	if (candidates.length === 0) {
+		console.log('No eligible unverified users.');
+		return;
+	}
+
+	console.log(`\nEligible unverified users (${candidates.length}):`);
+	for (const c of candidates) {
+		console.log(
+			`  - ${c.email}  id=${c.id}  createdAt=${c.createdAt.toISOString()}  emailVerified=${String(c.emailVerified)}`
+		);
+	}
+
+	if (!confirm) {
+		console.log('\nDry-run only. Re-run with --confirm to delete these users.');
+		return;
+	}
+
+	console.log('\nDeleting…');
+	let deletedCount = 0;
+	for (const candidate of candidates) {
+		if (await deleteOneUnverifiedUser(candidate, cutoff)) {
+			deletedCount += 1;
+			console.log(`  deleted ${candidate.email} (${candidate.id})`);
+		}
+	}
+
+	const verifiedAfter = (
+		await db.select({ id: authUsers.id }).from(authUsers).where(eq(authUsers.emailVerified, true))
+	).length;
+	if (verifiedAfter !== verifiedBefore) {
+		throw new Error(
+			`Safety abort: verified user count changed (${verifiedBefore} → ${verifiedAfter})`
+		);
+	}
+
+	console.log(`\n✓ Deleted ${deletedCount} of ${candidates.length} candidate(s).`);
+	console.log(`Verified users unchanged: ${verifiedAfter}`);
 }
 
 const isDirectRun =

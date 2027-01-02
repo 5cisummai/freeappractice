@@ -1,7 +1,7 @@
 import { and, eq, inArray } from 'drizzle-orm';
 import { mcqServableQualityPredicate } from '#lib/question-bank/quality/serving-filter.server.js';
-import { getNeonDatabase } from '#lib/server/neon/db.js';
-import { mcqQuestions } from '#lib/server/neon/schema.js';
+import { getDatabase } from '#lib/server/db/db.js';
+import { mcqQuestions } from '#lib/server/db/schema.js';
 import sampleQuestionsSnapshot from './data/unit-sample-questions.json';
 import {
 	getSeoSampleQuestionsForSlug,
@@ -19,7 +19,7 @@ export async function getSeoSampleQuestionsForPage(
 	if (questionIds.length === 0) return [];
 
 	try {
-		const rows = await getNeonDatabase()
+		const rows = await getDatabase()
 			.select({ questionId: mcqQuestions.questionId, data: mcqQuestions.data })
 			.from(mcqQuestions)
 			.where(

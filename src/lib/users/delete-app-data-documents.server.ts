@@ -1,5 +1,5 @@
 import { inArray } from 'drizzle-orm';
-import { getNeonDatabase } from '#lib/server/neon/db.js';
+import { getDatabase } from '#lib/server/db/db.js';
 import {
 	coachAudits,
 	frqAttempts,
@@ -8,14 +8,14 @@ import {
 	questionFeedback,
 	tutorProfiles,
 	usageRollups
-} from '#lib/server/neon/schema.js';
+} from '#lib/server/db/schema.js';
 import { deleteUserProfiles } from '#lib/users/model.server.js';
 
 /** Delete all application-owned rows for the supplied users. */
 export async function deleteAppDataDocuments(userIds: string[]): Promise<void> {
 	if (userIds.length === 0) return;
 
-	const db = getNeonDatabase();
+	const db = getDatabase();
 	await Promise.all([
 		deleteUserProfiles(userIds),
 		db.delete(tutorProfiles).where(inArray(tutorProfiles.userId, userIds)),

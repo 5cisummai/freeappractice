@@ -24,7 +24,7 @@
 		"seo:export-samples": "tsx scripts/export-seo-sample-questions.ts",
 		"db:sync-preview": "tsx scripts/sync-prod-to-v2.ts",
 		"db:generate": "drizzle-kit generate --config=drizzle.config.ts",
-		"db:apply": "tsx scripts/apply-neon-migrations.ts",
+		"db:apply": "tsx scripts/apply-migrations.ts",
 		"db:backfill-retire-bad-quality": "tsx scripts/backfill-retire-bad-quality-questions.ts",
 		"db:backfill-mcq-option-shuffle": "tsx scripts/backfill-mcq-option-shuffle.ts",
 		"db:sync-ap-art-history": "tsx scripts/ap-art-history/sync-works.ts",

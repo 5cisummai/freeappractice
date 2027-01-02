@@ -15,8 +15,8 @@ import {
 } from '#lib/question-bank/mcq/quiz-assembler.server.js';
 import { isStimulusQuestionsEnabled } from '#lib/flags.js';
 import { QUESTION_POOL_CONFIG } from '#lib/question-bank/pool-constants.js';
-import { getNeonDatabase } from '#lib/server/neon/db.js';
-import { examAttempts, frqAttempts, mcqAttempts } from '#lib/server/neon/schema.js';
+import { getDatabase } from '#lib/server/db/db.js';
+import { examAttempts, frqAttempts, mcqAttempts } from '#lib/server/db/schema.js';
 import { logger } from '#lib/server/logger.js';
 
 /**
@@ -52,7 +52,7 @@ async function recentPracticeQuestionIds(
 	course: string,
 	mode: 'mcq' | 'frq'
 ): Promise<string[]> {
-	const db = getNeonDatabase();
+	const db = getDatabase();
 	if (mode === 'frq') {
 		const rows = await db
 			.select({ questionId: frqAttempts.questionId })
@@ -72,7 +72,7 @@ async function recentPracticeQuestionIds(
 }
 
 async function recentExamQuestionIds(userId: string, course: string): Promise<string[]> {
-	const rows = await getNeonDatabase()
+	const rows = await getDatabase()
 		.select({ sections: examAttempts.sections })
 		.from(examAttempts)
 		.where(and(eq(examAttempts.userId, userId), eq(examAttempts.course, course)))

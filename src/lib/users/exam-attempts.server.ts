@@ -1,6 +1,6 @@
 import { and, desc, eq, sql } from 'drizzle-orm';
-import { getNeonDatabase } from '#lib/server/neon/db.js';
-import { examAttempts } from '#lib/server/neon/schema.js';
+import { getDatabase } from '#lib/server/db/db.js';
+import { examAttempts } from '#lib/server/db/schema.js';
 import type { ExamSection } from '#lib/exams/session.js';
 import {
 	requirePracticeSession,
@@ -25,7 +25,7 @@ export async function createExamAttempt(
 		}))
 	);
 	const session = await startPracticeSession(userId, 'exam', questionRefs, input.course);
-	const [attempt] = await getNeonDatabase()
+	const [attempt] = await getDatabase()
 		.insert(examAttempts)
 		.values({
 			id: crypto.randomUUID(),
@@ -48,7 +48,7 @@ export async function createExamAttempt(
 }
 
 export async function listExamAttempts(userId: string) {
-	return getNeonDatabase()
+	return getDatabase()
 		.select({
 			id: examAttempts.id,
 			course: examAttempts.course,
@@ -64,7 +64,7 @@ export async function listExamAttempts(userId: string) {
 }
 
 export async function getExamAttempt(userId: string, id: string) {
-	const [attempt] = await getNeonDatabase()
+	const [attempt] = await getDatabase()
 		.select()
 		.from(examAttempts)
 		.where(and(eq(examAttempts.id, id), eq(examAttempts.userId, userId)))
@@ -75,7 +75,7 @@ export async function getExamAttempt(userId: string, id: string) {
 }
 
 export async function mutateExamAttempt(userId: string, id: string, input: ExamMutation) {
-	const db = getNeonDatabase();
+	const db = getDatabase();
 	const [current] = await db
 		.select()
 		.from(examAttempts)

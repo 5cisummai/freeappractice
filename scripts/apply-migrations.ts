@@ -8,7 +8,7 @@
  */
 import { resolve } from 'node:path';
 import { createScriptPool } from './pg-client';
-import { applyCommittedMigrations, type MigrationExecutor } from './neon-migrations';
+import { applyCommittedMigrations, type MigrationExecutor } from './migrations';
 
 const pool = createScriptPool();
 const executor: MigrationExecutor = {

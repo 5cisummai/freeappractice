@@ -4,7 +4,7 @@ import {
 	QUESTION_POOL_CONFIG,
 	poolTargetForBucket
 } from '#lib/question-bank/pool-constants.js';
-import { getNeonDatabase } from '#lib/server/neon/db.js';
+import { getDatabase } from '#lib/server/db/db.js';
 import {
 	authUsers,
 	planGrants,
@@ -12,8 +12,8 @@ import {
 	frqQuestions,
 	mcqQuestions,
 	poolRefillStates
-} from '#lib/server/neon/schema.js';
-import { questionBucketFields } from '#lib/server/neon/jsonb.js';
+} from '#lib/server/db/schema.js';
+import { questionBucketFields } from '#lib/server/db/jsonb.js';
 import { and, asc, count, desc, eq, inArray, isNull, lte, max, min, or, sql } from 'drizzle-orm';
 import {
 	listCatalogBuckets,
@@ -115,7 +115,7 @@ async function aggregateActiveBuckets(
 	questionType: PoolRefillQuestionType
 ): Promise<Map<string, BucketAggRow>> {
 	const map = new Map<string, BucketAggRow>();
-	const db = getNeonDatabase();
+	const db = getDatabase();
 	const mcqBucket = questionBucketFields(mcqQuestions.data);
 	const frqBucket = questionBucketFields(frqQuestions.data);
 	const rows =
@@ -249,7 +249,7 @@ export async function getPoolReadinessSnapshot(): Promise<{
 	const [mcqActive, frqActive, refillStates] = await Promise.all([
 		aggregateActiveBuckets('mcq'),
 		aggregateActiveBuckets('frq'),
-		getNeonDatabase().select().from(poolRefillStates)
+		getDatabase().select().from(poolRefillStates)
 	]);
 
 	const refillByType = {
@@ -347,7 +347,7 @@ export async function cancelPoolBucketRefill(
 	bucket: PoolBucketKey
 ): Promise<{ cancelled: boolean }> {
 	const now = new Date();
-	const rows = await getNeonDatabase()
+	const rows = await getDatabase()
 		.update(poolRefillStates)
 		.set({
 			status: 'idle',
@@ -382,7 +382,7 @@ export async function retirePoolBucketQuestions(
 	quantity: number
 ): Promise<{ retired: number; enqueued: true }> {
 	const table = bucket.questionType === 'mcq' ? mcqQuestions : frqQuestions;
-	const db = getNeonDatabase();
+	const db = getDatabase();
 	const { course, unit } = questionBucketFields(table.data);
 	const rows = await db
 		.select({ questionId: table.questionId })
@@ -411,7 +411,7 @@ export async function retireOldestPoolPercent(
 		throw new Error('percent must be between 1 and 100');
 	}
 
-	const db = getNeonDatabase();
+	const db = getDatabase();
 	const now = new Date();
 	const retireSql = (table: 'mcq_questions' | 'frq_questions') => sql`
 		WITH ranked AS (
@@ -457,7 +457,7 @@ export async function retireOldestPoolPercent(
 	}
 
 	// Reconcile catalog deficits sequentially instead of launching one refill request
-	// per affected bucket at once. This avoids a large Neon HTTP fan-out and skips
+	// per affected bucket at once. This avoids a burst of database queries and skips
 	// legacy/non-catalog buckets returned by the bulk retirement query.
 	const enqueued = await enqueueAllCatalogDeficits();
 	return {
@@ -526,7 +526,7 @@ export async function getAdminDashboardData(opts: {
 	switch (activeTab) {
 		case 'promo-codes':
 			try {
-				const db = getNeonDatabase();
+				const db = getDatabase();
 				const [rows, total] = await Promise.all([
 					db
 						.select({

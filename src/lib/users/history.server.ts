@@ -1,12 +1,12 @@
 import type { HistoryItem, HistorySummary, QuestionAttempt } from '#lib/users/types.js';
 import { sql, type SQL } from 'drizzle-orm';
-import { getNeonDatabase } from '#lib/server/neon/db.js';
+import { getDatabase } from '#lib/server/db/db.js';
 import {
 	frqAttempts,
 	mcqAttempts,
 	quizAttemptQuestions,
 	quizAttempts
-} from '#lib/server/neon/schema.js';
+} from '#lib/server/db/schema.js';
 import { FRQ_PASS_THRESHOLD } from '#lib/users/history-constants.js';
 type PracticeHistoryPageResult = {
 	items: HistoryItem[];
@@ -137,7 +137,7 @@ export async function getPracticeHistoryPage(
 		};
 	}
 
-	const db = getNeonDatabase();
+	const db = getDatabase();
 	const from = parseHistoryDate(filters.from);
 	const to = parseHistoryDate(filters.to, true);
 	const searchText = search?.trim();

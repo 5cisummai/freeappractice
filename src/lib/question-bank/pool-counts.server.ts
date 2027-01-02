@@ -1,6 +1,6 @@
 import { and, eq, inArray, sql } from 'drizzle-orm';
-import { getNeonDatabase } from '#lib/server/neon/db.js';
-import { poolRefillStates } from '#lib/server/neon/schema.js';
+import { getDatabase } from '#lib/server/db/db.js';
+import { poolRefillStates } from '#lib/server/db/schema.js';
 import { isStimulusQuestionsEnabled } from '#lib/flags.js';
 import {
 	countActiveMcqQuestions,
@@ -70,7 +70,7 @@ export async function countOpenPoolRefillJobs(
 	const conditions = [inArray(poolRefillStates.status, [...OPEN_REFILL_STATUSES])];
 	if (questionType) conditions.push(eq(poolRefillStates.questionType, questionType));
 
-	const [row] = await getNeonDatabase()
+	const [row] = await getDatabase()
 		.select({ count: sql<number>`count(*)` })
 		.from(poolRefillStates)
 		.where(and(...conditions));
@@ -94,7 +94,7 @@ function databaseTimestamp(value: unknown): Date | null {
 
 /** Read refill health aggregates in one SQL query instead of loading state rows. */
 export async function getPoolRefillHealthCounts(): Promise<PoolRefillHealthCounts> {
-	const [row] = await getNeonDatabase()
+	const [row] = await getDatabase()
 		.select({
 			emptyObserved: sql<number>`count(*) filter (where ${poolRefillStates.observedCount} = 0)`,
 			failedJobs: sql<number>`count(*) filter (where ${poolRefillStates.status} = 'failed')`,

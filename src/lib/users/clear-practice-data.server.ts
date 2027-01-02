@@ -1,5 +1,5 @@
 import { eq } from 'drizzle-orm';
-import { getNeonDatabase } from '#lib/server/neon/db.js';
+import { getDatabase } from '#lib/server/db/db.js';
 import {
 	bookmarks,
 	frqAttempts,
@@ -9,14 +9,14 @@ import {
 	userProgress,
 	practiceSessions,
 	seenQuestions
-} from '#lib/server/neon/schema.js';
+} from '#lib/server/db/schema.js';
 
 /**
  * Clears practice progress for a user while keeping the account.
  * Removes MCQ history, mastery progress, bookmarks, and FRQ attempts.
  */
 export async function clearPracticeDataForUser(userId: string): Promise<void> {
-	const db = getNeonDatabase();
+	const db = getDatabase();
 	await db.transaction(async (tx) => {
 		await tx.delete(userProgress).where(eq(userProgress.userId, userId));
 		await tx.delete(mcqAttempts).where(eq(mcqAttempts.userId, userId));

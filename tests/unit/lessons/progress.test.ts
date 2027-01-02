@@ -1,10 +1,10 @@
 import { expect, it, vi } from 'vitest';
 import { getAllowedCourses } from '#lib/catalog/courses.js';
-import { getNeonDatabase } from '#lib/server/neon/db.js';
-import { lessons } from '#lib/server/neon/schema.js';
+import { getDatabase } from '#lib/server/db/db.js';
+import { lessons } from '#lib/server/db/schema.js';
 import { saveProgress } from '#lib/lessons/store.server.js';
 
-vi.mock('#lib/server/neon/db.js', () => ({ getNeonDatabase: vi.fn() }));
+vi.mock('#lib/server/db/db.js', () => ({ getDatabase: vi.fn() }));
 
 it('resumes on the next step and reveals feedback only after submitting the check', async () => {
 	const data = {
@@ -49,7 +49,7 @@ it('resumes on the next step and reveals feedback only after submitting the chec
 			})
 		})
 	};
-	vi.mocked(getNeonDatabase).mockReturnValue(db as unknown as ReturnType<typeof getNeonDatabase>);
+	vi.mocked(getDatabase).mockReturnValue(db as unknown as ReturnType<typeof getDatabase>);
 	const update = (payload: Parameters<typeof saveProgress>[2]) =>
 		saveProgress('student', 'example', payload, { canLoadDickie: false });
 	const next = await update({ completeBlockId: 'intro', currentBlockId: 'check' });

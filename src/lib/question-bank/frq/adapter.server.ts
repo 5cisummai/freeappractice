@@ -7,9 +7,9 @@ import {
 import { countActiveFrqQuestions } from '#lib/question-bank/frq/model.server.js';
 import { getFrqCourseNames } from '#lib/question-bank/frq/profiles.server.js';
 import { frqServableQualityPredicate } from '#lib/question-bank/quality/serving-filter.server.js';
-import { getNeonDatabase } from '#lib/server/neon/db.js';
-import { frqQuestions } from '#lib/server/neon/schema.js';
-import { questionBucketFields } from '#lib/server/neon/jsonb.js';
+import { getDatabase } from '#lib/server/db/db.js';
+import { frqQuestions } from '#lib/server/db/schema.js';
+import { questionBucketFields } from '#lib/server/db/jsonb.js';
 import { poolTargetForBucket, type QuestionPoolConfig } from '#lib/question-bank/pool-constants.js';
 import type { PoolKindAdapter, PoolKindBucket } from '#lib/question-bank/pool-kinds.server.js';
 
@@ -41,7 +41,7 @@ async function countActiveByBucket(
 				})
 			)
 		: undefined;
-	const rows = await getNeonDatabase()
+	const rows = await getDatabase()
 		.select({
 			course,
 			unit,

@@ -2,8 +2,8 @@ import { and, count, desc, eq, inArray } from 'drizzle-orm';
 import type { AdminFeedbackItem } from '#lib/admin/types.js';
 import type { AppFeedbackCategory } from '#lib/schemas/app-feedback.js';
 import type { BugReportSeverity } from '#lib/schemas/bug-report.js';
-import { getNeonDatabase } from '#lib/server/neon/db.js';
-import { appFeedback, authUsers, bugReports, questionQuality } from '#lib/server/neon/schema.js';
+import { getDatabase } from '#lib/server/db/db.js';
+import { appFeedback, authUsers, bugReports, questionQuality } from '#lib/server/db/schema.js';
 
 const FEEDBACK_CATEGORY_SET = new Set<string>([
 	'general',
@@ -37,7 +37,7 @@ async function listSidebarFeedbackForAdmin(limit: number): Promise<{
 	items: AdminFeedbackItem[];
 	total: number;
 }> {
-	const db = getNeonDatabase();
+	const db = getDatabase();
 	const rows = await db
 		.select({
 			id: appFeedback.id,
@@ -74,7 +74,7 @@ async function listBugReportsForAdmin(limit: number): Promise<{
 	items: AdminFeedbackItem[];
 	total: number;
 }> {
-	const db = getNeonDatabase();
+	const db = getDatabase();
 	const rows = await db
 		.select({
 			id: bugReports.id,
@@ -141,7 +141,7 @@ export async function listFeedbackTabForAdmin(limit = 50): Promise<{
 	];
 	const verdictByQuestionId = new Map<string, 'good' | 'bad'>();
 	if (questionIds.length > 0) {
-		const rows = await getNeonDatabase()
+		const rows = await getDatabase()
 			.select({
 				questionId: questionQuality.questionId,
 				finalVerdict: questionQuality.finalVerdict

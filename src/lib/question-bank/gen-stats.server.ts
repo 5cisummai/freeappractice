@@ -1,9 +1,9 @@
-import { getNeonDatabase } from '#lib/server/neon/db.js';
+import { getDatabase } from '#lib/server/db/db.js';
 import {
 	questionGenerationByCourse,
 	questionGenerationByGlobalUnit,
 	questionGenerationByUnit
-} from '#lib/server/neon/schema.js';
+} from '#lib/server/db/schema.js';
 export interface GenerationStatsPayload {
 	byCourse: Record<string, number>;
 	byUnit: Record<string, number>;
@@ -12,7 +12,7 @@ export interface GenerationStatsPayload {
 }
 
 export async function getGenerationStatsForApi(): Promise<GenerationStatsPayload> {
-	const db = getNeonDatabase() as any;
+	const db = getDatabase() as any;
 	const [classes, units, details] = await Promise.all([
 		db.select().from(questionGenerationByCourse as any),
 		db.select().from(questionGenerationByGlobalUnit as any),

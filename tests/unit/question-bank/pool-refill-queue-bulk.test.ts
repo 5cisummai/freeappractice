@@ -5,7 +5,7 @@ const mocks = vi.hoisted(() => ({
 	db: { insert: vi.fn(), update: vi.fn(), select: vi.fn(), execute: vi.fn() }
 }));
 
-vi.mock('#lib/server/neon/db.js', () => ({ getNeonDatabase: () => mocks.db }));
+vi.mock('#lib/server/db/db.js', () => ({ getDatabase: () => mocks.db }));
 vi.mock('#lib/question-bank/gen-stats.server.js', () => ({
 	getMcqGenerationCountsByCourse: vi.fn(async () => ({}))
 }));

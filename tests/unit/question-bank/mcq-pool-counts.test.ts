@@ -4,8 +4,8 @@ import type { SQL } from 'drizzle-orm';
 
 const mocks = vi.hoisted(() => ({ where: null as SQL | null }));
 
-vi.mock('#lib/server/neon/db.js', () => ({
-	getNeonDatabase: () => ({
+vi.mock('#lib/server/db/db.js', () => ({
+	getDatabase: () => ({
 		select: () => ({
 			from: () => ({
 				where: (predicate: SQL) => ({

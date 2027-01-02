@@ -1,4 +1,4 @@
-import { apArtHistoryWorks } from '#lib/server/neon/schema/ap-art-history.js';
+import { apArtHistoryWorks } from '#lib/server/db/schema/ap-art-history.js';
 
 type WorkSelect = typeof apArtHistoryWorks.$inferSelect;
 

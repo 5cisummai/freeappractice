@@ -8,12 +8,12 @@ import {
 	isEmailDeliveryId
 } from '#lib/auth/email-delivery.js';
 import { logger } from '#lib/server/logger.js';
-import { getNeonDatabase } from '#lib/server/neon/db.js';
-import { emailDeliveries, resendWebhookEvents } from '#lib/server/neon/schema.js';
+import { getDatabase } from '#lib/server/db/db.js';
+import { emailDeliveries, resendWebhookEvents } from '#lib/server/db/schema.js';
 
-const db = new Proxy({} as ReturnType<typeof getNeonDatabase>, {
+const db = new Proxy({} as ReturnType<typeof getDatabase>, {
 	get: (_target, property) => {
-		const database = getNeonDatabase();
+		const database = getDatabase();
 		const value = Reflect.get(database, property, database);
 		return typeof value === 'function' ? value.bind(database) : value;
 	}

@@ -6,7 +6,7 @@ import {
 	mcqServableQualityPredicate,
 	ownQualityNotBadPredicate
 } from '#lib/question-bank/quality/serving-filter.server.js';
-import { frqQuestions, mcqQuestions } from '#lib/server/neon/schema.js';
+import { frqQuestions, mcqQuestions } from '#lib/server/db/schema.js';
 
 describe('quality serving filters', () => {
 	const db = drizzle.mock();

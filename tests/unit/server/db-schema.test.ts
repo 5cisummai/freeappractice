@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { drizzleAdapter } from '@better-auth/drizzle-adapter';
 import { drizzle } from 'drizzle-orm/node-postgres';
-import { betterAuthSchema } from '#lib/server/neon/schema.js';
+import { betterAuthSchema } from '#lib/server/db/schema.js';
 
 const authAdapterOptions = {
 	advanced: { database: { joins: true } },
@@ -44,7 +44,7 @@ async function compileAdapterJoin(
 	return compiledQuery;
 }
 
-describe('Neon Drizzle schema', () => {
+describe('PostgreSQL Drizzle schema', () => {
 	it.each([
 		['user', 'account'],
 		['user', 'session'],

@@ -178,7 +178,7 @@ describe('QuestionBank selection boundary', () => {
 		expect(outcome.status).toBe('failed');
 	});
 
-	it('records Neon client initialization separately from pool query time', async () => {
+	it('records Drizzle client initialization separately from pool query time', async () => {
 		const metrics = {
 			questionType: 'mcq' as const,
 			dbConnectMs: 0,

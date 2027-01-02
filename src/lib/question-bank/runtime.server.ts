@@ -50,7 +50,7 @@ export interface QuestionBankConfig<TDoc extends PoolDocument, TCached> {
 export type QuestionPathMetrics = {
 	questionType: 'mcq' | 'frq';
 	segment?: 'pool_hit' | 'pool_warming' | 'pool_error';
-	/** Neon HTTP client initialization; awaited network/SQL time is poolQueryMs. */
+	/** Drizzle client initialization; awaited network/SQL time is poolQueryMs. */
 	dbConnectMs: number;
 	poolQueryMs: number;
 };

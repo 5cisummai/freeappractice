@@ -2,7 +2,7 @@
  * scripts/retire-question-pool.ts
  *
  * Explicitly retire active PostgreSQL pool rows (set active=false). History and
- * bookmarks continue resolving the same Neon rows, but practice becomes
+ * bookmarks continue resolving the same PostgreSQL rows, but practice becomes
  * unavailable for affected buckets until refill restores inventory.
  *
  * Always prints an impact report. Writes require an explicit confirmation token.
@@ -15,9 +15,9 @@
 
 import 'dotenv/config';
 import { and, eq, sql } from 'drizzle-orm';
-import { getNeonDatabase } from '../src/lib/server/neon/db';
-import { frqQuestions, mcqQuestions } from '../src/lib/server/neon/schema';
-import { questionPayloadTextField } from '../src/lib/server/neon/jsonb';
+import { getDatabase } from '../src/lib/server/db/db';
+import { frqQuestions, mcqQuestions } from '../src/lib/server/db/schema';
+import { questionPayloadTextField } from '../src/lib/server/db/jsonb';
 
 const DATABASE_URL = process.env.DATABASE_URL;
 if (!DATABASE_URL) {
@@ -68,7 +68,7 @@ async function summarize(
 ): Promise<{ total: number; buckets: BucketRow[] }> {
 	const course = questionPayloadTextField(table.data, 'course');
 	const unit = questionPayloadTextField(table.data, 'unit');
-	const rows = await getNeonDatabase()
+	const rows = await getDatabase()
 		.select({
 			course,
 			unit,
@@ -108,7 +108,7 @@ async function main() {
 	}
 
 	console.log(
-		'Retiring Neon pool rows makes practice unavailable for affected buckets until refill restores them.'
+		'Retiring PostgreSQL pool rows makes practice unavailable for affected buckets until refill restores them.'
 	);
 
 	const includeMcq = typeFilter === 'all' || typeFilter === 'mcq';
@@ -146,7 +146,7 @@ async function main() {
 
 	let retired = 0;
 	if (includeMcq && mcq.total > 0) {
-		const result = await getNeonDatabase()
+		const result = await getDatabase()
 			.update(mcqQuestions)
 			.set({ active: false })
 			.where(and(...buildConditions(mcqQuestions)))
@@ -155,7 +155,7 @@ async function main() {
 		console.log(`✓ Retired ${result.length} MCQ row(s).`);
 	}
 	if (includeFrq && frq.total > 0) {
-		const result = await getNeonDatabase()
+		const result = await getDatabase()
 			.update(frqQuestions)
 			.set({ active: false })
 			.where(and(...buildConditions(frqQuestions)))

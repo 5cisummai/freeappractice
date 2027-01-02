@@ -963,7 +963,7 @@
 				{
 					title: 'Reliability',
 					items: [
-						'Moved question storage from legacy S3-backed paths into Neon PostgreSQL for a more durable serving library'
+						'Moved question storage from legacy S3-backed paths into PostgreSQL for a more durable serving library'
 					]
 				}
 			]

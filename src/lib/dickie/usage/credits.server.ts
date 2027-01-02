@@ -1,8 +1,8 @@
 import { and, eq, sql } from 'drizzle-orm';
 import { millicreditsFromCredits, type CreditUsage } from './credits.js';
 import { planLimit, type Plan } from '#lib/billing/plans.js';
-import { getNeonDatabase } from '#lib/server/neon/db.js';
-import { usageRollups } from '#lib/server/neon/schema.js';
+import { getDatabase } from '#lib/server/db/db.js';
+import { usageRollups } from '#lib/server/db/schema.js';
 
 function currentUtcMonth(now = new Date()): string {
 	return `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, '0')}`;
@@ -15,7 +15,7 @@ export async function getCreditUsage(
 	now = new Date()
 ): Promise<CreditUsage> {
 	const month = currentUtcMonth(now);
-	const [row] = await getNeonDatabase()
+	const [row] = await getDatabase()
 		.select({ creditsMilli: usageRollups.creditsMilli })
 		.from(usageRollups)
 		.where(and(eq(usageRollups.userId, userId), eq(usageRollups.month, month)))
@@ -34,7 +34,7 @@ export async function chargeCredits(
 	millicredits: number
 ): Promise<void> {
 	if (millicredits <= 0) return;
-	await getNeonDatabase()
+	await getDatabase()
 		.insert(usageRollups)
 		.values({ userId, month, creditsMilli: millicredits, updatedAt: new Date() })
 		.onConflictDoUpdate({
@@ -54,7 +54,7 @@ export async function reserveCredits(
 	limit: number | null
 ): Promise<boolean> {
 	if (millicredits <= 0) return true;
-	const [reserved] = await getNeonDatabase()
+	const [reserved] = await getDatabase()
 		.insert(usageRollups)
 		.values({ userId, month, creditsMilli: millicredits, updatedAt: new Date() })
 		.onConflictDoUpdate({
@@ -77,7 +77,7 @@ export async function refundCredits(
 	millicredits: number
 ): Promise<void> {
 	if (millicredits <= 0) return;
-	await getNeonDatabase()
+	await getDatabase()
 		.update(usageRollups)
 		.set({
 			creditsMilli: sql`greatest(0, ${usageRollups.creditsMilli} - ${millicredits})`,

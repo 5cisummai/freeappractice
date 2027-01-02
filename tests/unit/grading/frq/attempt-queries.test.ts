@@ -2,8 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({ select: vi.fn() }));
 
-vi.mock('#lib/server/neon/db.js', () => ({
-	getNeonDatabase: () => ({ select: mocks.select })
+vi.mock('#lib/server/db/db.js', () => ({
+	getDatabase: () => ({ select: mocks.select })
 }));
 vi.mock('ai', async (load) => ({ ...(await load<typeof import('ai')>()), generateText: vi.fn() }));
 vi.mock('#lib/question-bank/frq/profiles.server.js', () => ({ getFrqCourseProfile: vi.fn() }));

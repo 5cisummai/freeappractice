@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { and, desc, eq, isNull, or, sql } from 'drizzle-orm';
-import { getNeonDatabase } from '#lib/server/neon/db.js';
-import { lessonProgress, lessons } from '#lib/server/neon/schema.js';
+import { getDatabase } from '#lib/server/db/db.js';
+import { lessonProgress, lessons } from '#lib/server/db/schema.js';
 import {
 	ALL_AP_COURSES,
 	gradeLessonAnswer,
@@ -97,7 +97,7 @@ export async function upsertHandcraftedLesson(
 	document: LessonDocument
 ): Promise<{ id: string }> {
 	const data = normalizeLessonDocument(document, 'handcrafted');
-	const db = getNeonDatabase();
+	const db = getDatabase();
 	await db
 		.insert(lessons)
 		.values({
@@ -132,7 +132,7 @@ export async function saveDickieLesson(
 ): Promise<{ id: string }> {
 	const data = normalizeLessonDocument(document, 'pip');
 	const id = `pip-${proposalId}`;
-	const db = getNeonDatabase();
+	const db = getDatabase();
 	await db.insert(lessons).values({
 		id,
 		source: 'pip',
@@ -151,7 +151,7 @@ export async function listLessons(
 	userId: string,
 	options: AccessOptions & { course?: string }
 ): Promise<LessonSummary[]> {
-	const db = getNeonDatabase();
+	const db = getDatabase();
 	const ownership = options.canLoadDickie
 		? or(isNull(lessons.userId), eq(lessons.userId, userId))
 		: isNull(lessons.userId);
@@ -202,13 +202,13 @@ export async function listLessons(
 }
 
 async function loadLessonRow(id: string) {
-	const db = getNeonDatabase();
+	const db = getDatabase();
 	const [row] = await db.select().from(lessons).where(eq(lessons.id, id)).limit(1);
 	return row ?? null;
 }
 
 async function loadProgress(userId: string, lessonId: string) {
-	const db = getNeonDatabase();
+	const db = getDatabase();
 	const [row] = await db
 		.select()
 		.from(lessonProgress)
@@ -302,7 +302,7 @@ export async function saveProgress(
 	const allDone = completedBlockIds.length === document.blocks.length;
 	const completedAt = allDone ? (existing?.completedAt ?? new Date()) : null;
 
-	const db = getNeonDatabase();
+	const db = getDatabase();
 	await db
 		.insert(lessonProgress)
 		.values({
@@ -332,7 +332,7 @@ export async function listLessonTitlesForContext(
 	userId: string,
 	limit = 8
 ): Promise<{ catalog: string[]; mine: string[] }> {
-	const db = getNeonDatabase();
+	const db = getDatabase();
 	const [catalog, mine] = await Promise.all([
 		db
 			.select({ title: lessons.title, course: lessons.course })

@@ -9,8 +9,8 @@ import {
 	type Plan
 } from '#lib/billing/plans.js';
 import { FREE_PLAN_ACCESS, type AccessReason, type PlanAccess } from '#lib/billing/types.js';
-import { getNeonDatabase } from '#lib/server/neon/db.js';
-import { planGrants, planSubscriptions } from '#lib/server/neon/schema.js';
+import { getDatabase } from '#lib/server/db/db.js';
+import { planGrants, planSubscriptions } from '#lib/server/db/schema.js';
 
 type GrantRow = { plan: string };
 type SubscriptionRow = Pick<
@@ -67,7 +67,7 @@ export function resolvePlanAccess(
 export async function readPlanAccess(
 	userId: string,
 	now = new Date(),
-	db = getNeonDatabase()
+	db = getDatabase()
 ): Promise<PlanAccess> {
 	const [subscriptions, grants] = await Promise.all([
 		db

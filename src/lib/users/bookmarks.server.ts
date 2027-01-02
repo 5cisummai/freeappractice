@@ -3,11 +3,11 @@ import {
 	getQuestionsByIds,
 	type StoredQuestion
 } from '#lib/question-bank/mcq/repository.server.js';
-import { getNeonDatabase } from '#lib/server/neon/db.js';
-import { bookmarks } from '#lib/server/neon/schema.js';
+import { getDatabase } from '#lib/server/db/db.js';
+import { bookmarks } from '#lib/server/db/schema.js';
 
 export async function getBookmarkedQuestionIds(userId: string): Promise<string[]> {
-	const rows = await getNeonDatabase()
+	const rows = await getDatabase()
 		.select({ questionId: bookmarks.questionId })
 		.from(bookmarks)
 		.where(and(eq(bookmarks.userId, userId), isNull(bookmarks.organizationId)));
@@ -16,7 +16,7 @@ export async function getBookmarkedQuestionIds(userId: string): Promise<string[]
 
 /** Return bookmarked questions in the order in which the user saved them. */
 export async function getBookmarkedQuestions(userId: string): Promise<StoredQuestion[]> {
-	const rows = await getNeonDatabase()
+	const rows = await getDatabase()
 		.select({ questionId: bookmarks.questionId })
 		.from(bookmarks)
 		.where(and(eq(bookmarks.userId, userId), isNull(bookmarks.organizationId)))
@@ -33,7 +33,7 @@ export async function getBookmarkedQuestions(userId: string): Promise<StoredQues
  * the bookmarked state, so both callers return true for that case.
  */
 export async function toggleBookmark(userId: string, questionId: string): Promise<boolean> {
-	const result = await getNeonDatabase().execute<{ bookmarked: boolean }>(sql`
+	const result = await getDatabase().execute<{ bookmarked: boolean }>(sql`
 		WITH existing AS MATERIALIZED (
 			SELECT 1
 			FROM ${bookmarks}

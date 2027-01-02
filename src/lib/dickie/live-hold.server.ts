@@ -1,6 +1,6 @@
 import { and, eq, sql } from 'drizzle-orm';
-import { getNeonDatabase } from '#lib/server/neon/db.js';
-import { conversations as threads } from '#lib/server/neon/schema.js';
+import { getDatabase } from '#lib/server/db/db.js';
+import { conversations as threads } from '#lib/server/db/schema.js';
 import { chargeCredits, refundCredits } from '#lib/dickie/usage/credits.server.js';
 import { LIVE_CONVERSATION_HOLD, LIVE_RECAP_HOLD } from '#lib/dickie/live.js';
 
@@ -34,7 +34,7 @@ function asHold(value: unknown): LiveHold | null {
 }
 
 async function readHold(userId: string): Promise<LiveHold | null> {
-	const [row] = await getNeonDatabase()
+	const [row] = await getDatabase()
 		.select({ context: threads.context })
 		.from(threads)
 		.where(owned(userId))
@@ -43,7 +43,7 @@ async function readHold(userId: string): Promise<LiveHold | null> {
 }
 
 async function writeHold(userId: string, hold: LiveHold | null): Promise<void> {
-	const db = getNeonDatabase();
+	const db = getDatabase();
 	await db
 		.insert(threads)
 		.values({ id: threadId(userId), userId, title: 'Dickie', surface: 'pip' })

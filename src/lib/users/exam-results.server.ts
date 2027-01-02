@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { and, eq, sql } from 'drizzle-orm';
-import { getNeonDatabase } from '#lib/server/neon/db.js';
-import { examAttempts } from '#lib/server/neon/schema.js';
+import { getDatabase } from '#lib/server/db/db.js';
+import { examAttempts } from '#lib/server/db/schema.js';
 import {
 	gradeFrqAttempt,
 	FrqAttemptInProgressError,
@@ -46,7 +46,7 @@ function parseSavedResponses(value: string | undefined): Record<string, string> 
 }
 
 export async function getExamResults(userId: string, id: string) {
-	const db = getNeonDatabase();
+	const db = getDatabase();
 	const [attempt] = await db
 		.select()
 		.from(examAttempts)
@@ -116,7 +116,7 @@ export type ExamResults = Extract<
 >['value'];
 
 export async function gradeExamItem(userId: string, id: string, itemId: string) {
-	const db = getNeonDatabase();
+	const db = getDatabase();
 	const [attempt] = await db
 		.select()
 		.from(examAttempts)

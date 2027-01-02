@@ -1,5 +1,5 @@
 /**
- * Shared Neon migration helpers used by `pnpm run db:apply`.
+ * Shared PostgreSQL migration helpers used by `pnpm run db:apply`.
  *
  * Extracted so checksum matching and apply order can be unit-tested without
  * opening a database connection.
@@ -7,7 +7,7 @@
 import { createHash } from 'node:crypto';
 import { readdir, readFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
-import { canAdoptNeonBaseline, NEON_BASELINE_ID } from './neon-baseline';
+import { canAdoptBaseline, BASELINE_ID } from './baseline';
 
 const statementBreakpoint = /--> statement-breakpoint/g;
 
@@ -160,11 +160,11 @@ export async function applyCommittedMigrations(
 			}
 		}
 
-		if (id === NEON_BASELINE_ID) {
+		if (id === BASELINE_ID) {
 			const applied = (await sql.query(
 				'SELECT id, checksum FROM public._neon_schema_migrations'
 			)) as Array<{ id: string; checksum: string }>;
-			if (canAdoptNeonBaseline(applied)) {
+			if (canAdoptBaseline(applied)) {
 				await sql.query(
 					'INSERT INTO public._neon_schema_migrations (id, checksum) VALUES ($1, $2)',
 					[id, digest]

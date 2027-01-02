@@ -16,7 +16,7 @@ import {
 	requireGatewayCredential
 } from '#lib/server/gateway-credentials.server.js';
 import { getMem0UserId, getTutorProfileView } from '#lib/dickie/personalization/profile.server.js';
-import { getPgPool } from '#lib/server/neon/db.js';
+import { getPgPool } from '#lib/server/db/db.js';
 
 let memoryClient: Mem0Memory | null | undefined;
 let clientCredential: string | undefined;

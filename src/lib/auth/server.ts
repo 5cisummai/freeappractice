@@ -34,8 +34,8 @@ import {
 } from '#lib/billing/polar.server.js';
 
 import bcrypt from 'bcryptjs';
-import { getNeonDatabase } from '#lib/server/neon/db.js';
-import { betterAuthSchema } from '#lib/server/neon/schema.js';
+import { getDatabase } from '#lib/server/db/db.js';
+import { betterAuthSchema } from '#lib/server/db/schema.js';
 import {
 	sendChangeEmailConfirmationEmail,
 	sendConfirmationEmail,
@@ -64,9 +64,9 @@ import { captureAnonymousServerMetric } from '#lib/server/posthog.js';
 import { limitNameLength } from '#lib/auth/name-policy.js';
 import { ONBOARDING_COOKIE_NAME, ONBOARDING_PENDING_COOKIE_OPTIONS } from '#lib/onboarding.js';
 
-const db = new Proxy({} as ReturnType<typeof getNeonDatabase>, {
+const db = new Proxy({} as ReturnType<typeof getDatabase>, {
 	get: (_target, property) => {
-		const database = getNeonDatabase();
+		const database = getDatabase();
 		const value = Reflect.get(database, property, database);
 		return typeof value === 'function' ? value.bind(database) : value;
 	}

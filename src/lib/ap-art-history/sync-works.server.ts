@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm';
-import { getNeonDatabase } from '#lib/server/neon/db.js';
-import { apArtHistoryWorks } from '#lib/server/neon/schema/ap-art-history.js';
+import { getDatabase } from '#lib/server/db/db.js';
+import { apArtHistoryWorks } from '#lib/server/db/schema/ap-art-history.js';
 import { parseApArtHistoryCsv } from '#lib/ap-art-history/parse-csv.js';
 import type { ApArtHistoryWorkRow } from '#lib/ap-art-history/types.js';
 
@@ -27,7 +27,7 @@ function rowToInsert(row: ApArtHistoryWorkRow) {
 
 export async function upsertApArtHistoryWorks(rows: ApArtHistoryWorkRow[]): Promise<number> {
 	if (rows.length === 0) return 0;
-	const db = getNeonDatabase();
+	const db = getDatabase();
 	const values = rows.map(rowToInsert);
 	const now = new Date();
 

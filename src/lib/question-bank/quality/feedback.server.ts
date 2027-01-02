@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { eq, sql } from 'drizzle-orm';
-import { getNeonDatabase } from '#lib/server/neon/db.js';
-import { questionFeedback, questionRegistry } from '#lib/server/neon/schema.js';
+import { getDatabase } from '#lib/server/db/db.js';
+import { questionFeedback, questionRegistry } from '#lib/server/db/schema.js';
 import { isDuplicateKeyError } from '#lib/question-bank/util.server.js';
 import type { FeedbackSummary, FeedbackType } from './types.js';
 
@@ -32,14 +32,14 @@ export async function submitQuestionFeedback(opts: {
 }): Promise<{ accepted: boolean; summary: FeedbackSummary }> {
 	const questionId = opts.questionId.trim();
 	if (!questionId) throw new Error('Question not found');
-	const [{ questionExists }] = await getNeonDatabase()
+	const [{ questionExists }] = await getDatabase()
 		.select({ questionExists: sql<number>`count(*)::int` })
 		.from(questionRegistry)
 		.where(eq(questionRegistry.questionId, questionId));
 	if (!questionExists) throw new Error('Question not found');
 	let accepted = false;
 	try {
-		const inserted = await getNeonDatabase()
+		const inserted = await getDatabase()
 			.insert(questionFeedback)
 			.values({
 				id: randomUUID(),
@@ -59,7 +59,7 @@ export async function submitQuestionFeedback(opts: {
 			throw error;
 		}
 	}
-	const db = getNeonDatabase();
+	const db = getDatabase();
 	const [aggregates, [{ uniqueReporters }]] = await Promise.all([
 		db
 			.select({

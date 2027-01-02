@@ -1,8 +1,8 @@
 import { isPaidPlan } from '#lib/billing/plans.js';
 import { readPlanAccess } from '#lib/billing/subscriptions.server.js';
 import { and, eq, sql } from 'drizzle-orm';
-import { getNeonDatabase } from '#lib/server/neon/db.js';
-import { authUsers, userProfiles, mcqAttempts, frqAttempts } from '#lib/server/neon/schema.js';
+import { getDatabase } from '#lib/server/db/db.js';
+import { authUsers, userProfiles, mcqAttempts, frqAttempts } from '#lib/server/db/schema.js';
 import { getCurrentStreak } from './streak.server.js';
 import { getUserCourses } from './model.server.js';
 import { avatars, usernameSchema, type ProfileSettings } from './public-profile.js';
@@ -17,7 +17,7 @@ const columns = {
 };
 
 export async function getProfileSettings(userId: string) {
-	const [row] = await getNeonDatabase()
+	const [row] = await getDatabase()
 		.select(columns)
 		.from(userProfiles)
 		.where(eq(userProfiles.userId, userId));
@@ -43,7 +43,7 @@ export async function saveProfileSettings(
 		updatedAt: new Date()
 	};
 	try {
-		await getNeonDatabase()
+		await getDatabase()
 			.insert(userProfiles)
 			.values({ userId, ...values })
 			.onConflictDoUpdate({ target: userProfiles.userId, set: values });
@@ -62,7 +62,7 @@ async function practiceCounts(userId: string, zone: string, lifetime: boolean, a
 		? sql`CASE WHEN instant >= ${start} THEN to_char(instant at time zone ${zone}, 'YYYY-MM-DD') END`
 		: sql`NULL::text`;
 	// Older answers share one null bucket for lifetime totals and never appear in daily activity.
-	const result = await getNeonDatabase().execute<{ day: string | null; total: number }>(sql`
+	const result = await getDatabase().execute<{ day: string | null; total: number }>(sql`
 		WITH answers AS (
 			SELECT ${mcqAttempts.attemptedAt} AS instant FROM ${mcqAttempts}
 			WHERE ${mcqAttempts.userId} = ${userId} AND ${mcqAttempts.wasCorrect} IS NOT NULL
@@ -119,7 +119,7 @@ export async function buildProfile(userId: string, p: Profile, zone: string, cre
 export async function getPublicProfile(handle: string) {
 	const username = usernameSchema.safeParse(handle);
 	if (!username.success) return null;
-	const [row] = await getNeonDatabase()
+	const [row] = await getDatabase()
 		.select({
 			...columns,
 			userId: userProfiles.userId,

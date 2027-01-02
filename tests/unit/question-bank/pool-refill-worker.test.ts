@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PgDialect } from 'drizzle-orm/pg-core';
 import type { PoolRefillState } from '#lib/question-bank/pool-refill-types.server.js';
-import { poolGenerationBudgets, poolRefillStates } from '#lib/server/neon/schema.js';
+import { poolGenerationBudgets, poolRefillStates } from '#lib/server/db/schema.js';
 
 const mocks = vi.hoisted(() => {
 	const state = {
@@ -22,7 +22,7 @@ const mocks = vi.hoisted(() => {
 	};
 });
 
-vi.mock('#lib/server/neon/db.js', () => ({ getNeonDatabase: () => mocks.db }));
+vi.mock('#lib/server/db/db.js', () => ({ getDatabase: () => mocks.db }));
 vi.mock('#lib/question-bank/pool-refill-queue.server.js', () => ({
 	countActivePoolRowsForServing: vi.fn(async (_type: string, course: string, unit: string) =>
 		mocks.state.completedBuckets.has(`${course}\u0000${unit}`) ? 1 : 0

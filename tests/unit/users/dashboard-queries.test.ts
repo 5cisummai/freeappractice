@@ -6,8 +6,8 @@ const mocks = vi.hoisted(() => ({
 	getFrqProgressForUser: vi.fn()
 }));
 
-vi.mock('#lib/server/neon/db.js', () => ({
-	getNeonDatabase: () => ({ select: mocks.select, execute: mocks.execute })
+vi.mock('#lib/server/db/db.js', () => ({
+	getDatabase: () => ({ select: mocks.select, execute: mocks.execute })
 }));
 vi.mock('#lib/grading/frq/attempts.server.js', () => ({
 	getFrqProgressForUser: mocks.getFrqProgressForUser

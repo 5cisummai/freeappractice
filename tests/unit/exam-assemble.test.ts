@@ -40,8 +40,8 @@ vi.mock('#lib/server/logger.js', () => ({
 	logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() }
 }));
 
-vi.mock('#lib/server/neon/db.js', () => ({
-	getNeonDatabase: () => ({
+vi.mock('#lib/server/db/db.js', () => ({
+	getDatabase: () => ({
 		select: (cols: Record<string, unknown>) => ({
 			from: () => ({
 				where: () => ({
@@ -57,7 +57,7 @@ vi.mock('#lib/server/neon/db.js', () => ({
 	})
 }));
 
-vi.mock('#lib/server/neon/schema.js', () => ({
+vi.mock('#lib/server/db/schema.js', () => ({
 	mcqAttempts: { userId: {}, course: {}, questionId: {}, createdAt: {}, id: {} },
 	frqAttempts: { userId: {}, course: {}, questionId: {}, createdAt: {}, id: {} },
 	examAttempts: { userId: {}, course: {}, sections: {}, startedAt: {}, id: {} }

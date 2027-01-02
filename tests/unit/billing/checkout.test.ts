@@ -6,7 +6,7 @@ import { isSupporterCodeOnly } from '#lib/flags.js';
 import { restrictCheckout } from '#lib/auth/checkout.server.js';
 
 vi.mock('#lib/flags.js', () => ({ isSupporterCodeOnly: vi.fn(async () => false) }));
-vi.mock('#lib/server/neon/db.js', () => ({ getNeonDatabase: vi.fn() }));
+vi.mock('#lib/server/db/db.js', () => ({ getDatabase: vi.fn() }));
 
 const baseURL = 'http://localhost:3000';
 const auth = betterAuth({

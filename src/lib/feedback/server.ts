@@ -2,8 +2,8 @@ import { randomUUID } from 'node:crypto';
 import { limitFeedback } from '#lib/feedback/rate-limit.server.js';
 import { appFeedbackSchema } from '#lib/schemas/app-feedback.js';
 import { logger } from '#lib/server/logger.js';
-import { getNeonDatabase } from '#lib/server/neon/db.js';
-import { appFeedback } from '#lib/server/neon/schema.js';
+import { getDatabase } from '#lib/server/db/db.js';
+import { appFeedback } from '#lib/server/db/schema.js';
 import { readJsonBody } from '#lib/server/request-body.server.js';
 
 export async function submitAppFeedback(
@@ -53,7 +53,7 @@ export async function submitAppFeedback(
 		}
 
 		const id = randomUUID();
-		await getNeonDatabase()
+		await getDatabase()
 			.insert(appFeedback)
 			.values({
 				id,

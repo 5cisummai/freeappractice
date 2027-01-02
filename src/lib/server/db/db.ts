@@ -2,13 +2,13 @@ import { Pool } from 'pg';
 import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { building } from '$app/env';
 import { DATABASE_URL } from '$app/env/private';
-import * as schema from '#lib/server/neon/schema.js';
+import * as schema from '#lib/server/db/schema.js';
 
-export type NeonDatabase = NodePgDatabase<typeof schema>;
-export type NeonDatabaseInitObserver = (elapsedMs: number) => void;
+export type Database = NodePgDatabase<typeof schema>;
+export type DatabaseInitObserver = (elapsedMs: number) => void;
 
-type NeonGlobal = typeof globalThis & {
-	__freeApPracticeNeon?: NeonDatabase;
+type DatabaseGlobal = typeof globalThis & {
+	__freeApPracticeDatabase?: Database;
 	__freeApPracticePgPool?: Pool;
 };
 
@@ -31,13 +31,12 @@ function resolveDatabaseUrl(): string {
  * Return the shared pg Pool used by Drizzle and raw SQL helpers.
  *
  * This is a TCP pool intended for Railway / long-lived Node processes.
- * Prefer `db.transaction(...)` for multi-statement atomicity; do not use
- * `db.batch` (Neon HTTP API).
+ * Prefer `db.transaction(...)` for multi-statement atomicity.
  */
 export function getPgPool(): Pool {
-	const globalNeon = globalThis as NeonGlobal;
-	if (globalNeon.__freeApPracticePgPool) {
-		return globalNeon.__freeApPracticePgPool;
+	const globalDatabase = globalThis as DatabaseGlobal;
+	if (globalDatabase.__freeApPracticePgPool) {
+		return globalDatabase.__freeApPracticePgPool;
 	}
 
 	const pool = new Pool({
@@ -46,7 +45,7 @@ export function getPgPool(): Pool {
 		idleTimeoutMillis: 20_000,
 		connectionTimeoutMillis: 10_000
 	});
-	globalNeon.__freeApPracticePgPool = pool;
+	globalDatabase.__freeApPracticePgPool = pool;
 	return pool;
 }
 
@@ -57,17 +56,17 @@ export function getPgPool(): Pool {
  * The optional observer measures only client initialization; callers should
  * measure awaited queries separately.
  */
-export function getNeonDatabase(onInit?: NeonDatabaseInitObserver): NeonDatabase {
-	const globalNeon = globalThis as NeonGlobal;
-	if (globalNeon.__freeApPracticeNeon) {
+export function getDatabase(onInit?: DatabaseInitObserver): Database {
+	const globalDatabase = globalThis as DatabaseGlobal;
+	if (globalDatabase.__freeApPracticeDatabase) {
 		onInit?.(0);
-		return globalNeon.__freeApPracticeNeon;
+		return globalDatabase.__freeApPracticeDatabase;
 	}
 
 	const startedAt = Date.now();
 	const pool = getPgPool();
 	const database = drizzle({ client: pool, schema });
-	globalNeon.__freeApPracticeNeon = database;
+	globalDatabase.__freeApPracticeDatabase = database;
 	onInit?.(Date.now() - startedAt);
 	return database;
 }

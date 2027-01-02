@@ -5,8 +5,8 @@ import type {
 	TutorProfileView,
 	TutorTeachingStyle
 } from '#lib/dickie/personalization/types.js';
-import { getNeonDatabase } from '#lib/server/neon/db.js';
-import { tutorProfileClasses, tutorProfiles, tutorTargetDates } from '#lib/server/neon/schema.js';
+import { getDatabase } from '#lib/server/db/db.js';
+import { tutorProfileClasses, tutorProfiles, tutorTargetDates } from '#lib/server/db/schema.js';
 import { isDuplicateKeyError } from '#lib/question-bank/util.server.js';
 import {
 	InvalidBirthDateError,
@@ -61,7 +61,7 @@ function toTutorProfileView(profile: TutorProfileRecord): TutorProfileView {
 }
 
 async function hydrateTutorRelations(profile: TutorProfileRecord): Promise<TutorProfileRecord> {
-	const db = getNeonDatabase();
+	const db = getDatabase();
 	const [classes, dates] = await Promise.all([
 		db
 			.select()
@@ -79,7 +79,7 @@ async function hydrateTutorRelations(profile: TutorProfileRecord): Promise<Tutor
 }
 
 async function ensureTutorProfile(userId: string): Promise<TutorProfileRecord> {
-	const db = getNeonDatabase();
+	const db = getDatabase();
 	const [existing] = await db
 		.select()
 		.from(tutorProfiles)
@@ -112,7 +112,7 @@ export async function getTutorProfileView(userId: string): Promise<TutorProfileV
 }
 
 export async function getAgeConfirmedAt(userId: string): Promise<Date | null> {
-	const [profile] = await getNeonDatabase()
+	const [profile] = await getDatabase()
 		.select({ ageConfirmedAt: tutorProfiles.ageConfirmedAt })
 		.from(tutorProfiles)
 		.where(eq(tutorProfiles.userId, userId))
@@ -138,7 +138,7 @@ export async function markSuperAccessStarted(
 	}
 	if (changed) {
 		profile.updatedAt = new Date();
-		await getNeonDatabase()
+		await getDatabase()
 			.update(tutorProfiles)
 			.set({
 				superAccessStartedAt: profile.superAccessStartedAt ?? null,
@@ -163,7 +163,7 @@ export async function confirmAge(userId: string, birthDate?: string): Promise<Tu
 	}
 	profile.ageConfirmedAt = new Date();
 	profile.updatedAt = profile.ageConfirmedAt;
-	await getNeonDatabase()
+	await getDatabase()
 		.update(tutorProfiles)
 		.set({ ageConfirmedAt: profile.ageConfirmedAt, updatedAt: profile.updatedAt })
 		.where(and(eq(tutorProfiles.userId, userId), isNull(tutorProfiles.ageConfirmedAt)));
@@ -183,7 +183,7 @@ export async function markMemoryDisclosureSeen(userId: string): Promise<void> {
 	}
 	if (changed) {
 		profile.updatedAt = new Date();
-		await getNeonDatabase()
+		await getDatabase()
 			.update(tutorProfiles)
 			.set({
 				memoryDisclosureSeenAt: profile.memoryDisclosureSeenAt ?? null,
@@ -199,7 +199,7 @@ export async function updateTutorProfile(
 	patch: TutorProfileUpdate
 ): Promise<TutorProfileView> {
 	const profile = await ensureTutorProfile(userId);
-	const db = getNeonDatabase();
+	const db = getDatabase();
 
 	if (patch.selectedApClasses !== undefined) {
 		profile.selectedApClasses = [...new Set(patch.selectedApClasses.map((value) => value.trim()))]

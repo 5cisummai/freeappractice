@@ -31,7 +31,7 @@ flowchart TD
 | `src/lib/agent`         | Conversation persistence, attachment cleanup, and memory controls                                   |
 | `src/lib/tutor`         | Question-specific tutoring                                                                          |
 | `src/lib/billing`       | Plan registry, Polar subscription sync, grants, and access resolution                               |
-| `src/lib/server/neon`   | Database adapter and Drizzle schemas                                                                |
+| `src/lib/server/db`   | Database adapter and Drizzle schemas                                                                |
 
 Domain functions enforce business rules and resource permissions and access Drizzle directly. Route wrappers resolve identity, parse inputs, map outcomes to HTTP/form responses, and handle cookies, streaming, and request analytics. Keep ordinary domain functions independent of a SvelteKit request event where practical.
 
@@ -89,7 +89,7 @@ Opt-in long-term learning memory uses Mem0 OSS with PGVector through the shared 
 | Plans / Resend                | Plan grants, subscription mirror, and transactional email                                        |
 | PostHog / Sentry              | Product analytics, operational metrics, and error monitoring                                     |
 
-Schema definitions are under `src/lib/server/neon/schema/`. Do not assume a database schema name from a feature name; use the exported table definition.
+Schema definitions are under `src/lib/server/db/schema/`. Do not assume a database schema name from a feature name; use the exported table definition.
 
 ## Deployment and maintenance
 

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { and, eq, desc, sql } from 'drizzle-orm';
 import { authorizeFeatureRequest } from '#lib/dickie/access.server.js';
-import { getNeonDatabase } from '#lib/server/neon/db.js';
+import { getDatabase } from '#lib/server/db/db.js';
 import {
 	conversations as threads,
 	conversationMessages as messages,
@@ -10,7 +10,7 @@ import {
 	mcqQuestions,
 	frqAttempts,
 	tutorTargetDates
-} from '#lib/server/neon/schema.js';
+} from '#lib/server/db/schema.js';
 import { scheduleBackgroundTask } from '#lib/server/background-task.server.js';
 import { logger } from '#lib/server/logger.js';
 
@@ -46,7 +46,7 @@ async function deliver(userId: string, suggestion: Suggestion) {
 	const access = await authorizeFeatureRequest({ locals: {} }, userId, 'dickie');
 	if (!access.allowed) return;
 	// Same thread row as the foreground lease. Only one prompt until the student replies.
-	await getNeonDatabase().execute(sql`
+	await getDatabase().execute(sql`
  with claimed as (
  update ${threads} set context=(context-'pending')||jsonb_build_object('lastSuggestion',now()),last_message_at=now(),updated_at=now()
  where user_id=${userId} and id=${'pip:' + userId} and ${eligible}
@@ -57,7 +57,7 @@ async function deliver(userId: string, suggestion: Suggestion) {
 }
 
 async function onPractice(userId: string, kind: 'quiz' | 'frq', id: string) {
-	const db = getNeonDatabase();
+	const db = getDatabase();
 	const [thread] = await db
 		.select({ id: threads.id })
 		.from(threads)
@@ -115,7 +115,7 @@ export function checkPractice(userId: string, kind: 'quiz' | 'frq', id: string) 
 }
 
 export async function checkUpcoming() {
-	const db = getNeonDatabase();
+	const db = getDatabase();
 	// Rotate through active students with an upcoming target date.
 	const candidates = await db.execute(sql`
  with due as (

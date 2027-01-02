@@ -20,7 +20,7 @@ type CachedResult = {
 	unit: string;
 };
 
-/** Read full MCQ body directly from an active-library Neon row. */
+/** Read full MCQ body directly from an active-library PostgreSQL row. */
 function hotPoolBodyFromDoc(
 	doc: Pick<
 		McqPoolQuestion,

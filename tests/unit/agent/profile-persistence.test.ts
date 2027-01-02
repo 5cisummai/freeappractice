@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { tutorProfileClasses, tutorProfiles, tutorTargetDates } from '#lib/server/neon/schema.js';
+import { tutorProfileClasses, tutorProfiles, tutorTargetDates } from '#lib/server/db/schema.js';
 
 const mocks = vi.hoisted(() => ({
 	transaction: vi.fn(),
@@ -11,8 +11,8 @@ const mocks = vi.hoisted(() => ({
 	writes: [] as Array<Record<string, unknown>>
 }));
 
-vi.mock('#lib/server/neon/db.js', () => ({
-	getNeonDatabase: () => ({
+vi.mock('#lib/server/db/db.js', () => ({
+	getDatabase: () => ({
 		transaction: mocks.transaction,
 		select: mocks.select,
 		update: mocks.update,

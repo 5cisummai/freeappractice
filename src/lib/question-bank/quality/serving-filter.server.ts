@@ -1,5 +1,5 @@
 import { sql, type SQL } from 'drizzle-orm';
-import { frqQuestions, mcqQuestions } from '#lib/server/neon/schema.js';
+import { frqQuestions, mcqQuestions } from '#lib/server/db/schema.js';
 
 type QuestionIdColumn = typeof mcqQuestions.questionId | typeof frqQuestions.questionId;
 

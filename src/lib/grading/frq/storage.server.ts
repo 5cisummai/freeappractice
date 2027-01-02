@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { and, desc, eq, lt } from 'drizzle-orm';
 import type { FrqGrade } from '#lib/question-bank/frq/types.js';
-import { getNeonDatabase } from '#lib/server/neon/db.js';
-import { frqAttempts } from '#lib/server/neon/schema.js';
+import { getDatabase } from '#lib/server/db/db.js';
+import { frqAttempts } from '#lib/server/db/schema.js';
 
 export interface IFrqAttempt {
 	id: string;
@@ -62,7 +62,7 @@ export async function createFrqAttempt(
 	> & { practiceSessionId?: string | null }
 ): Promise<IFrqAttempt> {
 	const { practiceSessionId, ...attemptInput } = input;
-	const rows = await getNeonDatabase()
+	const rows = await getDatabase()
 		.insert(frqAttempts)
 		.values({
 			id: randomUUID(),
@@ -78,7 +78,7 @@ export async function findFrqAttemptBySubmission(
 	userId: string,
 	submissionId: string
 ): Promise<IFrqAttempt | null> {
-	const rows = await getNeonDatabase()
+	const rows = await getDatabase()
 		.select()
 		.from(frqAttempts)
 		.where(and(eq(frqAttempts.userId, userId), eq(frqAttempts.submissionId, submissionId)))
@@ -90,7 +90,7 @@ export async function findGradedFrqAttempt(
 	userId: string,
 	attemptId: string
 ): Promise<IFrqAttempt | null> {
-	const rows = await getNeonDatabase()
+	const rows = await getDatabase()
 		.select()
 		.from(frqAttempts)
 		.where(
@@ -116,7 +116,7 @@ export async function findRecentGradedFrqAttempts(
 ): Promise<IFrqAttempt[]> {
 	const normalized = typeof options === 'number' ? { limit: options } : options;
 	const limit = Math.min(Math.max(normalized.limit ?? 8, 1), 20);
-	const rows = await getNeonDatabase()
+	const rows = await getDatabase()
 		.select()
 		.from(frqAttempts)
 		.where(
@@ -137,7 +137,7 @@ export async function updateFrqAttemptGrade(
 	grade: FrqGrade,
 	gradingModel: string
 ): Promise<void> {
-	await getNeonDatabase()
+	await getDatabase()
 		.update(frqAttempts)
 		.set({
 			status: 'graded',
@@ -152,7 +152,7 @@ export async function updateFrqAttemptGrade(
 }
 
 export async function deleteFrqAttemptIfGrading(attemptId: string): Promise<number> {
-	const rows = await getNeonDatabase()
+	const rows = await getDatabase()
 		.delete(frqAttempts)
 		.where(and(eq(frqAttempts.id, attemptId), eq(frqAttempts.status, 'grading')))
 		.returning({ id: frqAttempts.id });
@@ -164,7 +164,7 @@ export async function deleteStaleFrqGradingClaim(
 	userId: string,
 	attemptId: string
 ): Promise<boolean> {
-	const rows = await getNeonDatabase()
+	const rows = await getDatabase()
 		.delete(frqAttempts)
 		.where(
 			and(
@@ -179,7 +179,7 @@ export async function deleteStaleFrqGradingClaim(
 }
 
 export async function deleteFrqAttemptsForUser(userId: string): Promise<number> {
-	const rows = await getNeonDatabase()
+	const rows = await getDatabase()
 		.delete(frqAttempts)
 		.where(eq(frqAttempts.userId, userId))
 		.returning({ id: frqAttempts.id });

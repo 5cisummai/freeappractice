@@ -15,7 +15,7 @@ const { db, record } = vi.hoisted(() => ({
 	record: vi.fn()
 }));
 
-vi.mock('#lib/server/neon/db.js', () => ({ getNeonDatabase: () => db }));
+vi.mock('#lib/server/db/db.js', () => ({ getDatabase: () => db }));
 vi.mock('#lib/users/attempt-write.server.js', () => ({ persistQuestionAttempt: record }));
 vi.mock('#lib/question-bank/mcq/repository.server.js', () => ({
 	getQuestionsLookupMap: async () => new Map([['q1', { correctAnswer: 'A' }]])

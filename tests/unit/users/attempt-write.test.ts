@@ -8,8 +8,8 @@ const mocks = vi.hoisted(() => ({
 	limit: vi.fn()
 }));
 
-vi.mock('#lib/server/neon/db.js', () => ({
-	getNeonDatabase: () => ({
+vi.mock('#lib/server/db/db.js', () => ({
+	getDatabase: () => ({
 		execute: mocks.execute,
 		select: mocks.select
 	})

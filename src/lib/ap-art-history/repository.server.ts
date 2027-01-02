@@ -1,6 +1,6 @@
 import { and, asc, count, eq, gte, lte, sql } from 'drizzle-orm';
-import { getNeonDatabase } from '#lib/server/neon/db.js';
-import { apArtHistoryWorks } from '#lib/server/neon/schema/ap-art-history.js';
+import { getDatabase } from '#lib/server/db/db.js';
+import { apArtHistoryWorks } from '#lib/server/db/schema/ap-art-history.js';
 import type {
 	ApArtHistoryContentAreaSummary,
 	ApArtHistoryWorkListParams
@@ -27,7 +27,7 @@ function buildListWhere(params: ApArtHistoryWorkListParams) {
 export async function listApArtHistoryWorks(
 	params: ApArtHistoryWorkListParams
 ): Promise<{ items: ApArtHistoryWorkDto[]; total: number; page: number; limit: number }> {
-	const db = getNeonDatabase();
+	const db = getDatabase();
 	const where = buildListWhere(params);
 	const offset = (params.page - 1) * params.limit;
 
@@ -53,7 +53,7 @@ export async function listApArtHistoryWorks(
 export async function getApArtHistoryWorkByNumber(
 	number: number
 ): Promise<ApArtHistoryWorkDto | null> {
-	const db = getNeonDatabase();
+	const db = getDatabase();
 	const [row] = await db
 		.select()
 		.from(apArtHistoryWorks)
@@ -63,7 +63,7 @@ export async function getApArtHistoryWorkByNumber(
 }
 
 export async function listApArtHistoryContentAreas(): Promise<ApArtHistoryContentAreaSummary[]> {
-	const db = getNeonDatabase();
+	const db = getDatabase();
 	const rows = await db
 		.select({
 			contentArea: apArtHistoryWorks.contentArea,

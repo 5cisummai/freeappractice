@@ -330,7 +330,7 @@ async function persistFrqQuestion(
 }
 
 /**
- * Worker-only: AI → Neon PostgreSQL active FRQ library.
+ * Worker-only: AI → PostgreSQL active FRQ library.
  * Must not be imported by request-path selection modules.
  * One call uses one format record.
  */

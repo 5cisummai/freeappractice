@@ -10,11 +10,11 @@ const mocks = vi.hoisted(() => ({
 	}
 }));
 
-vi.mock('#lib/server/neon/db.js', () => ({
-	getNeonDatabase: () => mocks.database
+vi.mock('#lib/server/db/db.js', () => ({
+	getDatabase: () => mocks.database
 }));
 
-vi.mock('#lib/server/neon/schema.js', () => ({
+vi.mock('#lib/server/db/schema.js', () => ({
 	mcqQuestions: { name: 'mcqQuestions' },
 	questionRecentTopics: { name: 'questionRecentTopics' },
 	questionRegistry: { questionId: 'questionRegistry.questionId', name: 'questionRegistry' }

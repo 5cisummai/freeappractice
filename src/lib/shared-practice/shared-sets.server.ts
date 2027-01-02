@@ -1,7 +1,7 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import { asc, eq, sql } from 'drizzle-orm';
-import { getNeonDatabase } from '#lib/server/neon/db.js';
-import { authUsers, sharedPracticeSetItems, sharedPracticeSets } from '#lib/server/neon/schema.js';
+import { getDatabase } from '#lib/server/db/db.js';
+import { authUsers, sharedPracticeSetItems, sharedPracticeSets } from '#lib/server/db/schema.js';
 import {
 	getQuestionsLookupMap,
 	type StoredQuestion
@@ -73,7 +73,7 @@ function toQuizView(
 async function findSet(slug: string): Promise<SharedSetRow | null> {
 	const normalized = normalizeSlug(slug);
 	if (!SLUG_PATTERN.test(normalized)) return null;
-	const [set] = await getNeonDatabase()
+	const [set] = await getDatabase()
 		.select()
 		.from(sharedPracticeSets)
 		.where(eq(sharedPracticeSets.slug, normalized))
@@ -110,7 +110,7 @@ export async function createSharedQuiz(input: {
 	}
 	if (unit.length > 120) throw new SharedQuizValidationError('Quiz unit is too long.');
 
-	const db = getNeonDatabase();
+	const db = getDatabase();
 	const expiresAt = new Date(Date.now() + SHARED_QUIZ_TTL_MS);
 	const title = buildTitle(course, unit, questionIds.length);
 
@@ -164,7 +164,7 @@ export async function resolveSharedQuiz(slug: string): Promise<SharedQuizResolve
 	if (set.expiresAt.getTime() <= Date.now()) return { status: 'expired' };
 
 	const [items, creator] = await Promise.all([
-		getNeonDatabase()
+		getDatabase()
 			.select({
 				position: sharedPracticeSetItems.position,
 				questionId: sharedPracticeSetItems.questionId
@@ -173,7 +173,7 @@ export async function resolveSharedQuiz(slug: string): Promise<SharedQuizResolve
 			.where(eq(sharedPracticeSetItems.sharedPracticeSetId, set.id))
 			.orderBy(asc(sharedPracticeSetItems.position)),
 		set.creatorUserId
-			? getNeonDatabase()
+			? getDatabase()
 					.select({ name: authUsers.name })
 					.from(authUsers)
 					.where(eq(authUsers.id, set.creatorUserId))

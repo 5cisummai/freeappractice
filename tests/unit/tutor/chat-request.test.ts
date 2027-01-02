@@ -105,7 +105,7 @@ describe('tutorChatRequestSchema', () => {
 });
 
 describe('frqTutorChatRequestSchema', () => {
-	it('accepts Neon UUID attempt IDs', () => {
+	it('accepts PostgreSQL UUID attempt IDs', () => {
 		const attemptId = 'a1b2c3d4-e5f6-4789-a012-3456789abcde';
 		const parsed = frqTutorChatRequestSchema.parse({ ...validRequest, attemptId });
 		expect(parsed.attemptId).toBe(attemptId);

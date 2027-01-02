@@ -2,14 +2,14 @@ import { storedQuestionFromPayload } from '#lib/question-bank/mcq/repository.ser
 import { parseMcqQuestionPayload } from '#lib/question-bank/mcq/payload-schema.js';
 import { storedQuestionToGenerated } from '#lib/question-bank/mcq/public-payload.server.js';
 import { eq, sql } from 'drizzle-orm';
-import { getNeonDatabase } from '#lib/server/neon/db.js';
+import { getDatabase } from '#lib/server/db/db.js';
 import {
 	frqQuestions,
 	mcqQuestions,
 	questionFeedback,
 	questionQuality,
 	questionRegistry
-} from '#lib/server/neon/schema.js';
+} from '#lib/server/db/schema.js';
 import type {
 	QualityDashboardSnapshot,
 	QualityLookupResult,
@@ -31,7 +31,7 @@ async function feedbackCounts(questionId: string): Promise<{
 	explanationUnclear: number;
 	uniqueReporters: number;
 }> {
-	const db = getNeonDatabase();
+	const db = getDatabase();
 	const [aggregates, [{ uniqueReporters }]] = await Promise.all([
 		db
 			.select({
@@ -71,7 +71,7 @@ export async function labelQuestion(opts: {
 }): Promise<void> {
 	const questionId = opts.questionId.trim();
 	if (!questionId) throw new Error('Question not found');
-	const db = getNeonDatabase();
+	const db = getDatabase();
 	const [existing] = await db
 		.select({ questionId: questionRegistry.questionId })
 		.from(questionRegistry)
@@ -108,7 +108,7 @@ export async function labelQuestion(opts: {
 export async function lookupQuestion(questionId: string): Promise<QualityLookupResult | null> {
 	const normalizedId = questionId.trim();
 	if (!normalizedId) return null;
-	const [row] = await getNeonDatabase()
+	const [row] = await getDatabase()
 		.select({
 			questionId: questionRegistry.questionId,
 			kind: questionRegistry.kind,
@@ -154,7 +154,7 @@ export async function lookupQuestion(questionId: string): Promise<QualityLookupR
 }
 
 export async function getQualityDashboardSnapshot(): Promise<QualityDashboardSnapshot> {
-	const db = getNeonDatabase();
+	const db = getDatabase();
 	const [countsRows, unlabeledReports] = await Promise.all([
 		db
 			.select({

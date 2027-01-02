@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
-	getNeonDatabase: vi.fn(),
+	getDatabase: vi.fn(),
 	insert: vi.fn(),
 	values: vi.fn(),
 	limitBugReports: vi.fn(),
@@ -10,8 +10,8 @@ const mocks = vi.hoisted(() => ({
 	loggerError: vi.fn()
 }));
 
-vi.mock('#lib/server/neon/db.js', () => ({ getNeonDatabase: mocks.getNeonDatabase }));
-vi.mock('#lib/server/neon/schema.js', () => ({ bugReports: {} }));
+vi.mock('#lib/server/db/db.js', () => ({ getDatabase: mocks.getDatabase }));
+vi.mock('#lib/server/db/schema.js', () => ({ bugReports: {} }));
 vi.mock('#lib/bug-report/rate-limit.server.js', () => ({
 	limitBugReports: mocks.limitBugReports
 }));
@@ -35,10 +35,10 @@ describe('submitBugReport', () => {
 		});
 		mocks.values.mockResolvedValue(undefined);
 		mocks.insert.mockReturnValue({ values: mocks.values });
-		mocks.getNeonDatabase.mockReturnValue({ insert: mocks.insert });
+		mocks.getDatabase.mockReturnValue({ insert: mocks.insert });
 	});
 
-	it('stores an authenticated report in Neon without contacting GitHub', async () => {
+	it('stores an authenticated report in PostgreSQL without contacting GitHub', async () => {
 		const fetchSpy = vi.spyOn(globalThis, 'fetch');
 		const response = await submitBugReport(
 			new Request('https://freeappractice.org/api/bug-report', {

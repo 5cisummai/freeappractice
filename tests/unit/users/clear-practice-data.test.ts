@@ -6,8 +6,8 @@ const mocks = vi.hoisted(() => ({
 	where: vi.fn()
 }));
 
-vi.mock('#lib/server/neon/db.js', () => ({
-	getNeonDatabase: () => ({ transaction: mocks.transaction, delete: mocks.delete })
+vi.mock('#lib/server/db/db.js', () => ({
+	getDatabase: () => ({ transaction: mocks.transaction, delete: mocks.delete })
 }));
 
 import { clearPracticeDataForUser } from '#lib/users/clear-practice-data.server.js';

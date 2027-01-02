@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { poolGenerationBudgets, poolRefillStates } from '#lib/server/neon/schema.js';
+import { poolGenerationBudgets, poolRefillStates } from '#lib/server/db/schema.js';
 
 const mocks = vi.hoisted(() => ({
 	db: { insert: vi.fn(), update: vi.fn(), select: vi.fn() },
@@ -8,7 +8,7 @@ const mocks = vi.hoisted(() => ({
 	budgetGenerations: 0
 }));
 
-vi.mock('#lib/server/neon/db.js', () => ({ getNeonDatabase: () => mocks.db }));
+vi.mock('#lib/server/db/db.js', () => ({ getDatabase: () => mocks.db }));
 vi.mock('#lib/question-bank/pool-refill-queue.server.js', () => ({
 	countActivePoolRows: vi.fn(async () => 0),
 	getPoolRefillHealthCounts: vi.fn(async () => ({

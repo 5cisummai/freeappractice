@@ -6,8 +6,8 @@ import { and, eq, sql } from 'drizzle-orm';
 import { withAuthedHandler } from '#lib/auth/route-helpers.server.js';
 import { authorizeFeatureRequest } from '#lib/dickie/access.server.js';
 import { getCreditUsage, refundCredits, reserveCredits } from '#lib/dickie/usage/credits.server.js';
-import { getNeonDatabase } from '#lib/server/neon/db.js';
-import { usageRollups as usage } from '#lib/server/neon/schema.js';
+import { getDatabase } from '#lib/server/db/db.js';
+import { usageRollups as usage } from '#lib/server/db/schema.js';
 import { readJsonBody } from '#lib/server/request-body.server.js';
 import { limitDickie } from '#lib/tutor/rate-limit.server.js';
 import { LIVE_START_RESERVE } from '#lib/dickie/live.js';
@@ -51,7 +51,7 @@ export const POST = withAuthedHandler(
 		const chat = history.messages
 			.slice(-6)
 			.map(({ role, content }) => ({ role, content: content.slice(0, 600) }));
-		const db = getNeonDatabase();
+		const db = getDatabase();
 		// Reserve the live minimum plus recap and fallback-chat credits so the call cannot spend them.
 		if (!(await reserveCredits(userId, month, LIVE_START_RESERVE, limit))) return exhausted();
 		const token = recapToken(userId);

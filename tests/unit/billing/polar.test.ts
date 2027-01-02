@@ -1,14 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = {
-	getNeonDatabase: vi.fn(),
+	getDatabase: vi.fn(),
 	insert: vi.fn(),
 	values: vi.fn(),
 	onConflictDoUpdate: vi.fn()
 };
 
-vi.mock('#lib/server/neon/db.js', () => ({
-	getNeonDatabase: (...args: unknown[]) => mocks.getNeonDatabase(...args)
+vi.mock('#lib/server/db/db.js', () => ({
+	getDatabase: (...args: unknown[]) => mocks.getDatabase(...args)
 }));
 
 import {
@@ -16,7 +16,7 @@ import {
 	syncPolarSubscription,
 	type PolarSubscriptionInput
 } from '#lib/billing/polar.server.js';
-import { planSubscriptions } from '#lib/server/neon/schema.js';
+import { planSubscriptions } from '#lib/server/db/schema.js';
 import { resolvePlanAccess } from '#lib/billing/subscriptions.server.js';
 
 const now = new Date('2026-08-04T12:00:00.000Z');
@@ -60,7 +60,7 @@ beforeEach(() => {
 	mocks.onConflictDoUpdate.mockResolvedValue(undefined);
 	mocks.values.mockReturnValue({ onConflictDoUpdate: mocks.onConflictDoUpdate });
 	mocks.insert.mockReturnValue({ values: mocks.values });
-	mocks.getNeonDatabase.mockReturnValue({ insert: mocks.insert });
+	mocks.getDatabase.mockReturnValue({ insert: mocks.insert });
 });
 
 describe.each([

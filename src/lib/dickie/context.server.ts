@@ -3,12 +3,12 @@ import { z } from 'zod';
 import { buildLearningContext } from '#lib/dickie/personalization/learning.server.js';
 import type { TutorProfileView } from '#lib/dickie/personalization/types.js';
 import { getUserCourses } from '#lib/users/model.server.js';
-import { getNeonDatabase } from '#lib/server/neon/db.js';
+import { getDatabase } from '#lib/server/db/db.js';
 import {
 	frqAttempts as frq,
 	mcqAttempts as mcq,
 	quizAttempts as quiz
-} from '#lib/server/neon/schema.js';
+} from '#lib/server/db/schema.js';
 import { listLessonTitlesForContext } from '#lib/lessons/store.server.js';
 import { fitSection } from './compaction.js';
 
@@ -49,7 +49,7 @@ export async function buildDickieContext(
 }
 
 export async function recentActivity(userId: string, course?: string) {
-	const db = getNeonDatabase();
+	const db = getDatabase();
 	const [quizzes, attempts, written] = await Promise.all([
 		db
 			.select({

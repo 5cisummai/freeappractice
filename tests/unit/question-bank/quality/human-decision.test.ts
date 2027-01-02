@@ -1,5 +1,5 @@
 import { beforeEach, expect, it, vi } from 'vitest';
-import { frqQuestions, mcqQuestions, questionQuality } from '#lib/server/neon/schema.js';
+import { frqQuestions, mcqQuestions, questionQuality } from '#lib/server/db/schema.js';
 
 const writes = vi.hoisted(() => ({
 	registryRows: [] as Array<{ questionId: string }>,
@@ -27,8 +27,8 @@ const writes = vi.hoisted(() => ({
 	})
 }));
 
-vi.mock('#lib/server/neon/db.js', () => ({
-	getNeonDatabase: () => ({
+vi.mock('#lib/server/db/db.js', () => ({
+	getDatabase: () => ({
 		select: () => ({
 			from: () => ({
 				where: () => ({

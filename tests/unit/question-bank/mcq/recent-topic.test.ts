@@ -12,8 +12,8 @@ const mocks = vi.hoisted(() => ({
 	execute: vi.fn()
 }));
 
-vi.mock('#lib/server/neon/db.js', () => ({
-	getNeonDatabase: () => ({ insert: mocks.insert, select: mocks.select, execute: mocks.execute })
+vi.mock('#lib/server/db/db.js', () => ({
+	getDatabase: () => ({ insert: mocks.insert, select: mocks.select, execute: mocks.execute })
 }));
 
 import {

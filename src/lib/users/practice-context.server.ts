@@ -1,6 +1,6 @@
 import { and, eq } from 'drizzle-orm';
-import { getNeonDatabase } from '#lib/server/neon/db.js';
-import { practiceSessions } from '#lib/server/neon/schema.js';
+import { getDatabase } from '#lib/server/db/db.js';
+import { practiceSessions } from '#lib/server/db/schema.js';
 
 export class PracticeAccessError extends Error {
 	constructor(message: string) {
@@ -19,7 +19,7 @@ export async function startPracticeSession(
 	questionRefs: AuthorizedPracticeSession['questionRefs'],
 	course: string | null = null
 ): Promise<AuthorizedPracticeSession> {
-	const [session] = await getNeonDatabase()
+	const [session] = await getDatabase()
 		.insert(practiceSessions)
 		.values({
 			id: crypto.randomUUID(),
@@ -38,7 +38,7 @@ export async function requirePracticeSession(
 	sessionId: string,
 	mode?: PracticeSessionMode
 ): Promise<AuthorizedPracticeSession> {
-	const [session] = await getNeonDatabase()
+	const [session] = await getDatabase()
 		.select()
 		.from(practiceSessions)
 		.where(and(eq(practiceSessions.id, sessionId), eq(practiceSessions.userId, userId)))
@@ -54,7 +54,7 @@ export async function getPracticeSessionForUser(
 	sessionId: string,
 	mode?: PracticeSessionMode
 ): Promise<AuthorizedPracticeSession> {
-	const [session] = await getNeonDatabase()
+	const [session] = await getDatabase()
 		.select()
 		.from(practiceSessions)
 		.where(and(eq(practiceSessions.id, sessionId), eq(practiceSessions.userId, userId)))
@@ -71,7 +71,7 @@ export async function finishPracticeSession(
 	status: 'completed' | 'cancelled' = 'completed'
 ): Promise<void> {
 	const session = await requirePracticeSession(userId, sessionId);
-	await getNeonDatabase()
+	await getDatabase()
 		.update(practiceSessions)
 		.set({ status, completedAt: new Date(), updatedAt: new Date() })
 		.where(and(eq(practiceSessions.id, session.id), eq(practiceSessions.userId, userId)));

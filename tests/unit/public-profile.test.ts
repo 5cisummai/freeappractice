@@ -2,8 +2,8 @@ import { expect, it, vi } from 'vitest';
 import { profileSchema } from '#lib/users/public-profile.js';
 import { buildProfile } from '#lib/users/public-profile.server.js';
 
-vi.mock('#lib/server/neon/db.js', () => ({
-	getNeonDatabase: () => ({
+vi.mock('#lib/server/db/db.js', () => ({
+	getDatabase: () => ({
 		execute: async () => ({
 			rows: [
 				{ day: null, total: 48 },

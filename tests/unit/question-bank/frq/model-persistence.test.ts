@@ -5,7 +5,7 @@ import {
 	frqQuestions,
 	questionRecentTopics,
 	questionRegistry
-} from '#lib/server/neon/schema.js';
+} from '#lib/server/db/schema.js';
 
 const mocks = vi.hoisted(() => ({
 	db: {
@@ -47,7 +47,7 @@ const mocks = vi.hoisted(() => ({
 	}
 }));
 
-vi.mock('#lib/server/neon/db.js', () => ({ getNeonDatabase: () => mocks.db }));
+vi.mock('#lib/server/db/db.js', () => ({ getDatabase: () => mocks.db }));
 
 function builder(kind: string, table: unknown) {
 	const query: Record<string, any> = { kind, table };
@@ -93,9 +93,9 @@ function configureDatabase() {
 	}));
 }
 
-vi.mock('#lib/server/neon/schema.js', async () => {
-	const actual = await vi.importActual<typeof import('#lib/server/neon/schema.js')>(
-		'#lib/server/neon/schema.js'
+vi.mock('#lib/server/db/schema.js', async () => {
+	const actual = await vi.importActual<typeof import('#lib/server/db/schema.js')>(
+		'#lib/server/db/schema.js'
 	);
 	return actual;
 });

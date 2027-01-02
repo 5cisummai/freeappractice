@@ -1,6 +1,6 @@
 import { sql, type SQL } from 'drizzle-orm';
-import { getNeonDatabase } from '#lib/server/neon/db.js';
-import { frqAttempts, mcqAttempts } from '#lib/server/neon/schema.js';
+import { getDatabase } from '#lib/server/db/db.js';
+import { frqAttempts, mcqAttempts } from '#lib/server/db/schema.js';
 
 function localDayKey(date: Date, timeZone: string): string {
 	return new Intl.DateTimeFormat('en-CA', {
@@ -59,7 +59,7 @@ export async function getCurrentStreak(
 	const todayDay = sql`${today}::date`;
 	const yesterday = sql`${today}::date - 1`;
 	const previousStreakDay = sql`streak_days.day - 1`;
-	const result = await getNeonDatabase().execute<{ streak: number }>(sql`
+	const result = await getDatabase().execute<{ streak: number }>(sql`
 		WITH RECURSIVE anchor AS (
 			SELECT CASE
 				WHEN ${hasActivity(user, todayDay, timeZone, includeFrq)} THEN ${today}::date
@@ -95,7 +95,7 @@ export async function getCurrentMcqStreaksForUsers(
 		userIds.map((userId) => sql`(${userId}::text)`),
 		sql`, `
 	);
-	const result = await getNeonDatabase().execute<{ userId: string; currentStreak: number }>(sql`
+	const result = await getDatabase().execute<{ userId: string; currentStreak: number }>(sql`
 		WITH RECURSIVE requested_users(user_id) AS (
 			VALUES ${values}
 		),

@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { and, eq, isNull } from 'drizzle-orm';
-import { getNeonDatabase } from '#lib/server/neon/db.js';
-import { authUsers, superPromoCodes } from '#lib/server/neon/schema.js';
+import { getDatabase } from '#lib/server/db/db.js';
+import { authUsers, superPromoCodes } from '#lib/server/db/schema.js';
 import { createPlanGrant } from './admin.server.js';
 import { readPlanAccess } from './subscriptions.server.js';
 
@@ -11,7 +11,7 @@ function hashCode(code: string) {
 
 export async function generatePromoCode(createdBy: string) {
 	const code = randomBytes(12).toString('hex').toUpperCase();
-	await getNeonDatabase()
+	await getDatabase()
 		.insert(superPromoCodes)
 		.values({ codeHash: hashCode(code), createdBy });
 	return code;
@@ -19,7 +19,7 @@ export async function generatePromoCode(createdBy: string) {
 
 export async function redeemPromoCode(userId: string, code: string) {
 	const codeHash = hashCode(code.trim().toUpperCase());
-	return getNeonDatabase().transaction(async (tx) => {
+	return getDatabase().transaction(async (tx) => {
 		// Serialize different codes for the same account before checking access.
 		await tx
 			.select({ id: authUsers.id })

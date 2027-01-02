@@ -10,8 +10,8 @@ import {
 	countActivePoolRowsForServingByBucket,
 	getPoolRefillHealthCounts
 } from '#lib/question-bank/pool-counts.server.js';
-import { getNeonDatabase } from '#lib/server/neon/db.js';
-import { poolRefillStates } from '#lib/server/neon/schema.js';
+import { getDatabase } from '#lib/server/db/db.js';
+import { poolRefillStates } from '#lib/server/db/schema.js';
 import { getPoolKindAdapter, POOL_QUESTION_TYPES } from '#lib/question-bank/pool-kinds.server.js';
 import type { PoolRefillQuestionType } from '#lib/question-bank/pool-refill-types.server.js';
 import {
@@ -94,7 +94,7 @@ export async function requestPoolRefill(
 	};
 
 	// Refresh counts only — do not touch status/lease here (stomping a live lease is unsafe).
-	await getNeonDatabase()
+	await getDatabase()
 		.insert(poolRefillStates)
 		.values({
 			id: randomUUID(),
@@ -117,7 +117,7 @@ export async function requestPoolRefill(
 
 	if (observedCount < target) {
 		// Promote to pending only when not holding a live lease.
-		await getNeonDatabase()
+		await getDatabase()
 			.update(poolRefillStates)
 			.set({
 				status: 'pending',
@@ -146,7 +146,7 @@ export async function requestPoolRefill(
 	}
 
 	// At/above target: idle only if not actively running with a live lease.
-	await getNeonDatabase()
+	await getDatabase()
 		.update(poolRefillStates)
 		.set({
 			status: 'idle',
@@ -276,7 +276,7 @@ async function upsertRefillSnapshots(
 		FROM (${incoming}) AS incoming
 	`;
 	if (opts.touchRequestedAt) {
-		await getNeonDatabase().execute(sql`
+		await getDatabase().execute(sql`
 			${insertSelect}
 			ON CONFLICT (question_type, course, unit) DO UPDATE
 			SET
@@ -287,7 +287,7 @@ async function upsertRefillSnapshots(
 		`);
 		return;
 	}
-	await getNeonDatabase().execute(sql`
+	await getDatabase().execute(sql`
 		${insertSelect}
 		ON CONFLICT (question_type, course, unit) DO UPDATE
 		SET
@@ -302,7 +302,7 @@ async function promotePendingRefillSnapshots(
 	now: Date
 ): Promise<void> {
 	if (!rows.length) return;
-	await getNeonDatabase().execute(sql`
+	await getDatabase().execute(sql`
 		UPDATE ${poolRefillStates} AS target
 		SET
 			status = 'pending',
@@ -333,7 +333,7 @@ async function idleAtTargetRefillSnapshots(
 	now: Date
 ): Promise<void> {
 	if (!rows.length) return;
-	await getNeonDatabase().execute(sql`
+	await getDatabase().execute(sql`
 		UPDATE ${poolRefillStates} AS target
 		SET
 			status = 'idle',

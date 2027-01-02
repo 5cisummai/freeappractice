@@ -1,5 +1,5 @@
 /**
- * Upsert AP Art History 250 CED works from the research CSV into Neon.
+ * Upsert AP Art History 250 CED works from the research CSV into PostgreSQL.
  * Idempotent — ON CONFLICT (number) DO UPDATE. Safe to re-run from CI after db:apply.
  *
  *   pnpm run db:sync-ap-art-history

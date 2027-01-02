@@ -2,7 +2,7 @@ import type { RequestHandler } from './$types';
 import { getGenerationStatsForApi } from '#lib/question-bank/gen-stats.server.js';
 import { logger } from '#lib/server/logger.js';
 
-/** Public read-only stats for MCQs generated and stored in the Neon registry. */
+/** Public read-only stats for MCQs generated and stored in the PostgreSQL registry. */
 export const GET: RequestHandler = async () => {
 	try {
 		const stats = await getGenerationStatsForApi();

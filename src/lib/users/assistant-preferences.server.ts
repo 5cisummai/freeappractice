@@ -1,10 +1,10 @@
 import { eq } from 'drizzle-orm';
-import { getNeonDatabase } from '#lib/server/neon/db.js';
-import { userProfiles } from '#lib/server/neon/schema.js';
+import { getDatabase } from '#lib/server/db/db.js';
+import { userProfiles } from '#lib/server/db/schema.js';
 
 /** Read the account-wide switch for Tutor. */
 export async function getAssistantFeaturesEnabled(userId: string): Promise<boolean> {
-	const [profile] = await getNeonDatabase()
+	const [profile] = await getDatabase()
 		.select({ enabled: userProfiles.assistantFeaturesEnabled })
 		.from(userProfiles)
 		.where(eq(userProfiles.userId, userId))

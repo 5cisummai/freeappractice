@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';
-import { getNeonDatabase } from '#lib/server/neon/db.js';
-import { mcqAttempts, userProgress } from '#lib/server/neon/schema.js';
+import { getDatabase } from '#lib/server/db/db.js';
+import { mcqAttempts, userProgress } from '#lib/server/db/schema.js';
 import type { IQuestionAttempt } from '#lib/users/records.server.js';
 
 export type PersistedProgress = {
@@ -29,7 +29,7 @@ export async function persistQuestionAttempt(
 	attemptId: string = randomUUID(),
 	options: PersistQuestionAttemptOptions = {}
 ): Promise<PersistedProgress> {
-	const db = getNeonDatabase();
+	const db = getDatabase();
 	const [existing] = await db
 		.select({
 			userId: mcqAttempts.userId,

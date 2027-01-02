@@ -1,10 +1,10 @@
 import { findSubtopic } from '#lib/catalog/subtopics.js';
 import { and, count, eq, isNotNull, max, sql } from 'drizzle-orm';
 import { getFrqProgressForUser } from '#lib/grading/frq/attempts.server.js';
-import { frqAttempts, mcqAttempts, mcqQuestions } from '#lib/server/neon/schema.js';
-import { getNeonDatabase } from '#lib/server/neon/db.js';
+import { frqAttempts, mcqAttempts, mcqQuestions } from '#lib/server/db/schema.js';
+import { getDatabase } from '#lib/server/db/db.js';
 import { getCurrentStreak } from '#lib/users/streak.server.js';
-import { questionPayloadTextField } from '#lib/server/neon/jsonb.js';
+import { questionPayloadTextField } from '#lib/server/db/jsonb.js';
 import { MAX_ATTEMPT_TIME_MS } from '#lib/users/attempt-time.js';
 import { buildProgressDataFromAttempts, mergeFrqProgress } from '#lib/users/progress.server.js';
 import type { IProgress } from '#lib/users/records.server.js';
@@ -44,7 +44,7 @@ export async function getDashboardStats(
 	timeZone = 'UTC',
 	includeFrq = true
 ): Promise<StatsData> {
-	const db = getNeonDatabase();
+	const db = getDatabase();
 	const recentCutoff = new Date(Date.now() - 7 * 86_400_000);
 	const safeTime = (column: typeof mcqAttempts.timeTakenMs | typeof frqAttempts.timeTakenMs) =>
 		sql`least(greatest(coalesce(${column}, 0), 0), ${MAX_ATTEMPT_TIME_MS})`;
@@ -192,7 +192,7 @@ export async function getDashboardProgress(
 	progress: IProgress[],
 	includeFrq = true
 ): Promise<ProgressEntry[]> {
-	const db = getNeonDatabase();
+	const db = getDatabase();
 	const recentAttemptsPromise = db.execute<RecentAttemptRow>(sql`
 		WITH ranked AS (
 			SELECT

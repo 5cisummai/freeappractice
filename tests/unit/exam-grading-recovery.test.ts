@@ -29,8 +29,8 @@ vi.mock('#lib/question-bank/frq/gate.server.js', () => ({
 }));
 vi.mock('#lib/question-bank/frq/model.server.js', () => ({ getFrqQuestionById: vi.fn() }));
 vi.mock('#lib/question-bank/mcq/repository.server.js', () => ({ getQuestionById: vi.fn() }));
-vi.mock('#lib/server/neon/db.js', () => ({
-	getNeonDatabase: () => ({
+vi.mock('#lib/server/db/db.js', () => ({
+	getDatabase: () => ({
 		select: () => ({
 			from: () => ({
 				where: () => ({

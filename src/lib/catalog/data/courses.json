@@ -9,14 +9,14 @@
 		"appUnitCount": 189,
 		"includesAllCurrentlySupportedAppCourses": true,
 		"questionInstancesIncluded": false,
-		"questionInstancesStorage": "Neon PostgreSQL JSONB; see questionBank",
+		"questionInstancesStorage": "PostgreSQL JSONB; see questionBank",
 		"appSourceFiles": [
 			"src/lib/catalog/data/courses.json",
 			"src/lib/catalog/dataset.ts",
 			"src/lib/question-bank/mcq/generation.server.ts",
 			"src/lib/question-bank/frq/types.ts",
 			"src/lib/question-bank/frq/profiles.server.ts",
-			"src/lib/server/neon/schema/content.ts"
+			"src/lib/server/db/schema/content.ts"
 		]
 	},
 	"sources": [
@@ -196,10 +196,10 @@
 			"supports": ["app-frq-support", "frq-generation-guidance", "frq-grading-guidance"]
 		},
 		{
-			"id": "app-neon-content-schema",
+			"id": "app-db-content-schema",
 			"publisher": "Free AP Practice",
-			"title": "Neon content schema",
-			"url": "src/lib/server/neon/schema/content.ts",
+			"title": "PostgreSQL content schema",
+			"url": "src/lib/server/db/schema/content.ts",
 			"sourceType": "app-source",
 			"official": false,
 			"accessedAt": "2026-08-21",
@@ -1254,7 +1254,7 @@
 	"questionBank": {
 		"mcq": {
 			"storage": {
-				"database": "Neon PostgreSQL",
+				"database": "PostgreSQL",
 				"table": "content.mcq_questions",
 				"payloadField": "data",
 				"payloadEncoding": "jsonb"
@@ -1305,7 +1305,7 @@
 		},
 		"frq": {
 			"storage": {
-				"database": "Neon PostgreSQL",
+				"database": "PostgreSQL",
 				"table": "content.frq_questions",
 				"payloadField": "data",
 				"payloadEncoding": "jsonb"

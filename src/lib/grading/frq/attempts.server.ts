@@ -26,8 +26,8 @@ import {
 import { sanitizeAttemptTimeMs } from '#lib/users/attempt-time.js';
 import { isDuplicateKeyError } from '#lib/question-bank/util.server.js';
 import { logger } from '#lib/server/logger.js';
-import { getNeonDatabase } from '#lib/server/neon/db.js';
-import { frqAttempts } from '#lib/server/neon/schema.js';
+import { getDatabase } from '#lib/server/db/db.js';
+import { frqAttempts } from '#lib/server/db/schema.js';
 import { and, count, eq, max, sql, sum } from 'drizzle-orm';
 import {
 	PracticeAccessError,
@@ -240,7 +240,7 @@ export async function getFrqAttemptForUser(
 }
 
 export async function getFrqProgressForUser(userId: string): Promise<FrqProgressSummary[]> {
-	const rows = await getNeonDatabase()
+	const rows = await getDatabase()
 		.select({
 			course: frqAttempts.course,
 			unit: frqAttempts.unit,

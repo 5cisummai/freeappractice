@@ -10,7 +10,7 @@ import {
 	splitMigrationStatements,
 	type MigrationExecutor,
 	type MigrationStatement
-} from '../../scripts/neon-migrations';
+} from '../../scripts/migrations';
 
 const PRODUCTION_APPLIED_0002 = `ALTER TABLE "app"."super_usage_rollups" RENAME COLUMN "personalized_messages" TO "credits_milli";--> statement-breakpoint
 -- Legacy values were message counts, not millicredits; reset before exposing as credits.
@@ -58,7 +58,7 @@ function createMemoryExecutor(initialLedger: Record<string, string> = {}) {
 	return { executor, ledger, executed };
 }
 
-describe('Neon migration checksum matching', () => {
+describe('PostgreSQL migration checksum matching', () => {
 	it('accepts the production checksum of rewritten 0002', async () => {
 		const current = await readFile('drizzle/0002_super_usage_credits_milli.sql', 'utf8');
 		expect(checksum(PRODUCTION_APPLIED_0002)).toBe(
@@ -118,7 +118,7 @@ describe('splitMigrationStatements', () => {
 
 describe('applyCommittedMigrations', () => {
 	it('unblocks later files when 0002 has the production historical checksum', async () => {
-		const directory = await mkdtemp(join(tmpdir(), 'neon-migrations-'));
+		const directory = await mkdtemp(join(tmpdir(), 'migrations-'));
 		const current0002 = await readFile('drizzle/0002_super_usage_credits_milli.sql', 'utf8');
 		const sql0004 = await readFile('drizzle/0004_zippy_namora.sql', 'utf8');
 		const sql0005 = await readFile('drizzle/0005_reset_super_usage_credits_milli.sql', 'utf8');
@@ -156,7 +156,7 @@ describe('applyCommittedMigrations', () => {
 	});
 
 	it('still fails when an applied migration was rewritten without an alias', async () => {
-		const directory = await mkdtemp(join(tmpdir(), 'neon-migrations-'));
+		const directory = await mkdtemp(join(tmpdir(), 'migrations-'));
 		await writeFile(join(directory, '0003_slippery_prowler.sql'), 'SELECT 1;\n');
 		const { executor } = createMemoryExecutor({
 			'0003_slippery_prowler': 'old-checksum'

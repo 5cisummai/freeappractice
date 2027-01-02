@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { and, eq, gte, inArray, isNull, lte, ne, or, sql } from 'drizzle-orm';
-import { getNeonDatabase } from '#lib/server/neon/db.js';
-import { poolGenerationBudgets, poolRefillStates } from '#lib/server/neon/schema.js';
+import { getDatabase } from '#lib/server/db/db.js';
+import { poolGenerationBudgets, poolRefillStates } from '#lib/server/db/schema.js';
 import type { PoolRefillState as PoolRefillStateRow } from '#lib/question-bank/pool-refill-types.server.js';
 import {
 	estimatePoolGenerationSlots,
@@ -124,14 +124,14 @@ function utcDayKey(date = new Date()): string {
 }
 
 async function ensureGenerationBudget(dayKey: string): Promise<void> {
-	await getNeonDatabase()
+	await getDatabase()
 		.insert(poolGenerationBudgets)
 		.values({ dayKey, generations: 0 })
 		.onConflictDoNothing();
 }
 
 async function readGenerationBudget(dayKey: string): Promise<number> {
-	const rows = await getNeonDatabase()
+	const rows = await getDatabase()
 		.select({ generations: poolGenerationBudgets.generations })
 		.from(poolGenerationBudgets)
 		.where(eq(poolGenerationBudgets.dayKey, dayKey))
@@ -144,7 +144,7 @@ async function reserveGenerationSlots(
 	max: number,
 	amount: number
 ): Promise<boolean> {
-	const rows = await getNeonDatabase()
+	const rows = await getDatabase()
 		.update(poolGenerationBudgets)
 		.set({ generations: sql`${poolGenerationBudgets.generations} + ${amount}` })
 		.where(
@@ -155,7 +155,7 @@ async function reserveGenerationSlots(
 }
 
 async function releaseGenerationSlots(dayKey: string, amount: number): Promise<boolean> {
-	const rows = await getNeonDatabase()
+	const rows = await getDatabase()
 		.update(poolGenerationBudgets)
 		.set({ generations: sql`${poolGenerationBudgets.generations} - ${amount}` })
 		.where(
@@ -252,7 +252,7 @@ async function renewRefillLeases(
 		return renewed;
 	}
 	const leaseExpiresAt = new Date(Date.now() + leaseTtlMs);
-	const rows = await getNeonDatabase()
+	const rows = await getDatabase()
 		.update(poolRefillStates)
 		.set({ leaseExpiresAt, updatedAt: new Date() })
 		.where(
@@ -278,7 +278,7 @@ export async function tryAcquireRefillLease(
 	const now = opts.now ?? new Date();
 	const leaseExpiresAt = new Date(now.getTime() + opts.leaseTtlMs);
 
-	const rows = await getNeonDatabase()
+	const rows = await getDatabase()
 		.update(poolRefillStates)
 		.set({
 			status: 'running',
@@ -318,7 +318,7 @@ async function releaseLeaseSuccess(
 ): Promise<void> {
 	if (!doc.leaseOwner) return;
 	const done = observedCount >= doc.target;
-	await getNeonDatabase()
+	await getDatabase()
 		.update(poolRefillStates)
 		.set({
 			status: done ? 'idle' : 'pending',
@@ -361,7 +361,7 @@ async function releaseLeaseFailure(
 		}
 	}
 
-	await getNeonDatabase()
+	await getDatabase()
 		.update(poolRefillStates)
 		.set({
 			status: nextStatus,
@@ -384,7 +384,7 @@ async function releaseLeasesBudgetExhausted(
 ): Promise<void> {
 	if (!docs.length) return;
 	const now = new Date();
-	await getNeonDatabase().execute(sql`
+	await getDatabase().execute(sql`
 		UPDATE ${poolRefillStates} AS target
 		SET
 			status = 'budget_exhausted',
@@ -453,7 +453,7 @@ async function generateOne(
 /**
  * Claim up to `limit` due refill jobs in one statement.
  * Sequential SELECT … LIMIT 1 + lease UPDATE loops trip Sentry's N+1 detector
- * once Neon HTTP queries are traced as `db` spans.
+ * once PostgreSQL queries are traced as `db` spans.
  */
 async function claimNextRefillJobs(
 	questionType: PoolBucketKey['questionType'] | undefined,
@@ -464,7 +464,7 @@ async function claimNextRefillJobs(
 	if (limit <= 0) return [];
 	const now = new Date();
 	const leaseExpiresAt = new Date(now.getTime() + env.leaseTtlMs);
-	const result = await getNeonDatabase().execute<ClaimedRefillJobRow>(sql`
+	const result = await getDatabase().execute<ClaimedRefillJobRow>(sql`
 		WITH picked AS MATERIALIZED (
 			SELECT ${poolRefillStates.id}
 			FROM ${poolRefillStates}
@@ -515,7 +515,7 @@ async function idleInvalidRefillJobs(
 		else invalidIds.push(row.id);
 	}
 	if (invalidIds.length > 0) {
-		await getNeonDatabase()
+		await getDatabase()
 			.update(poolRefillStates)
 			.set({
 				status: 'idle',
@@ -745,7 +745,7 @@ async function releaseLeasesGenerated(
 ): Promise<void> {
 	if (!jobs.length) return;
 	const now = new Date();
-	await getNeonDatabase().execute(sql`
+	await getDatabase().execute(sql`
 		UPDATE ${poolRefillStates} AS target
 		SET
 			status = CASE

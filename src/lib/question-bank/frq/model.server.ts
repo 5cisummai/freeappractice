@@ -3,14 +3,14 @@ import { randomUUID } from 'node:crypto';
 import { and, eq, gte, inArray, lt, ne, notInArray, sql } from 'drizzle-orm';
 import { frqStoredPoolFilter } from '#lib/question-bank/frq/practice.js';
 import { FrqQuestionSchema, type FrqQuestion } from '#lib/question-bank/frq/types.js';
-import { getNeonDatabase } from '#lib/server/neon/db.js';
+import { getDatabase } from '#lib/server/db/db.js';
 import {
 	frqQuestions,
 	questionRecentTopics,
 	questionRegistry,
 	type FrqQuestionPayload
-} from '#lib/server/neon/schema.js';
-import { questionBucketFields } from '#lib/server/neon/jsonb.js';
+} from '#lib/server/db/schema.js';
+import { questionBucketFields } from '#lib/server/db/jsonb.js';
 import { resolveQuestionMainTopic } from '#lib/question-bank/main-topic.js';
 import { frqServableQualityPredicate } from '#lib/question-bank/quality/serving-filter.server.js';
 
@@ -46,7 +46,7 @@ export async function countActiveFrqQuestions(
 	];
 	if (filter.formatId) predicates.push(eq(formatField, filter.formatId));
 	if (subtopicIds) predicates.push(inArray(subtopicField, subtopicIds));
-	const [row] = await getNeonDatabase()
+	const [row] = await getDatabase()
 		.select({ count: sql<number>`count(*)` })
 		.from(frqQuestions)
 		.where(and(...predicates));
@@ -97,7 +97,7 @@ export async function findFrqQuestionByPool(input: {
 	if (input.subtopicIds) predicates.push(inArray(subtopicField, input.subtopicIds));
 	if (input.excludeQuestionIds.length)
 		predicates.push(notInArray(frqQuestions.questionId, input.excludeQuestionIds));
-	const rows = await getNeonDatabase(input.onDatabaseInit)
+	const rows = await getDatabase(input.onDatabaseInit)
 		.select()
 		.from(frqQuestions)
 		.where(and(...predicates))
@@ -107,7 +107,7 @@ export async function findFrqQuestionByPool(input: {
 }
 
 export async function findFrqQuestionById(questionId: string): Promise<IFrqQuestion | null> {
-	const rows = await getNeonDatabase()
+	const rows = await getDatabase()
 		.select()
 		.from(frqQuestions)
 		.where(eq(frqQuestions.questionId, questionId))
@@ -117,7 +117,7 @@ export async function findFrqQuestionById(questionId: string): Promise<IFrqQuest
 
 export async function getFrqQuestionsLookupMap(questionIds: string[]) {
 	if (!questionIds.length) return new Map<string, FrqQuestion>();
-	const rows = await getNeonDatabase()
+	const rows = await getDatabase()
 		.select()
 		.from(frqQuestions)
 		.where(inArray(frqQuestions.questionId, questionIds));
@@ -126,7 +126,7 @@ export async function getFrqQuestionsLookupMap(questionIds: string[]) {
 
 export class FrqQuestionNotFoundError extends Error {}
 
-/** Resolve a complete FRQ from its canonical Neon rows. */
+/** Resolve a complete FRQ from its canonical PostgreSQL rows. */
 export async function getFrqQuestionById(questionId: string): Promise<FrqQuestion> {
 	const normalizedId = questionId.trim();
 	if (!normalizedId) throw new Error('FRQ question id is required');
@@ -146,7 +146,7 @@ export async function createFrqQuestion(
 		updatedAt?: Date;
 	}
 ): Promise<IFrqQuestion> {
-	const db = getNeonDatabase();
+	const db = getDatabase();
 	const questionId = String(input.questionId ?? '');
 	if (!questionId) throw new Error('FRQ question requires questionId');
 	const createdAt = input.createdAt ?? new Date();

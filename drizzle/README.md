@@ -1,8 +1,8 @@
 # PostgreSQL schema migrations
 
-The application database is PostgreSQL reached through a `pg` Pool and Drizzle's `node-postgres` adapter. Set `DATABASE_URL` to a standard `postgresql://…` connection string (local Compose, Railway Postgres, or another TCP Postgres). Runtime code uses TCP; do not use the Neon serverless HTTP driver.
+The application database is PostgreSQL reached through a `pg` Pool and Drizzle's `node-postgres` adapter. Set `DATABASE_URL` to a standard `postgresql://…` connection string (local Compose, Railway Postgres, or another TCP Postgres).
 
-`src/lib/server/neon/schema.ts` is the source of truth. Review generated SQL before applying it. Production changes must use committed migration files; do not use `drizzle-kit push` against production.
+`src/lib/server/db/schema.ts` is the source of truth. Review generated SQL before applying it. Production changes must use committed migration files; do not use `drizzle-kit push` against production.
 
 Generate and apply:
 

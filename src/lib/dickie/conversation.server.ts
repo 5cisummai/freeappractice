@@ -2,11 +2,11 @@ import type { Reaction } from './reactions.js';
 import type { MessageContext, MessagePart } from './message-context.js';
 import { randomUUID } from 'node:crypto';
 import { and, asc, desc, eq, gt, lt, sql } from 'drizzle-orm';
-import { getNeonDatabase } from '#lib/server/neon/db.js';
+import { getDatabase } from '#lib/server/db/db.js';
 import {
 	conversations as threads,
 	conversationMessages as messages
-} from '#lib/server/neon/schema.js';
+} from '#lib/server/db/schema.js';
 import type { Proposal } from './tools.server.js';
 import type { Checkpoint } from './compaction.js';
 
@@ -16,7 +16,7 @@ const owned = (userId: string) =>
 	and(eq(threads.id, threadId(userId)), eq(threads.userId, userId), eq(threads.surface, 'pip'));
 
 export async function activeTurn(userId: string) {
-	const [turn] = await getNeonDatabase()
+	const [turn] = await getDatabase()
 		.select({
 			id: sql<string>`${threads.context}->>'activeClient'`,
 			message: sql<string>`${threads.context}->>'activeMessage'`
@@ -34,14 +34,14 @@ export async function activeTurn(userId: string) {
 const released = sql`${threads.context} - 'lease' - 'expires' - 'activeClient' - 'activeMessage' - 'steering'`;
 
 export async function stopTurn(userId: string, clientId: string) {
-	await getNeonDatabase()
+	await getDatabase()
 		.update(threads)
 		.set({ context: released })
 		.where(and(owned(userId), sql`${threads.context}->>'activeClient' = ${clientId}`));
 }
 
 export async function readHistory(userId: string, before?: number) {
-	const rows = await getNeonDatabase()
+	const rows = await getDatabase()
 		.select({
 			id: messages.id,
 			position: messages.position,
@@ -65,7 +65,7 @@ export async function readHistory(userId: string, before?: number) {
 
 // Only interrupt the specific in-flight request from this user's composer.
 export async function steerTurn(userId: string, clientId: string) {
-	await getNeonDatabase()
+	await getDatabase()
 		.update(threads)
 		.set({ context: sql`${threads.context} || '{"steering":true}'::jsonb` })
 		.where(and(owned(userId), sql`${threads.context}->>'activeClient' = ${clientId}`));
@@ -73,7 +73,7 @@ export async function steerTurn(userId: string, clientId: string) {
 
 // An expiring database lease serializes turns across serverless instances.
 export async function beginTurn(userId: string, clientId: string, message: string | null = null) {
-	const db = getNeonDatabase();
+	const db = getDatabase();
 	const id = threadId(userId);
 	await db
 		.insert(threads)
@@ -158,7 +158,7 @@ export async function beginTurn(userId: string, clientId: string, message: strin
 
 // Messages cascade with the thread. Refuse while a turn holds the lease.
 export async function clearConversation(userId: string) {
-	const rows = await getNeonDatabase()
+	const rows = await getDatabase()
 		.delete(threads)
 		.where(
 			and(
@@ -171,7 +171,7 @@ export async function clearConversation(userId: string) {
 }
 
 export async function searchHistory(userId: string, query: string) {
-	return getNeonDatabase()
+	return getDatabase()
 		.select({
 			role: messages.role,
 			content: sql<string>`left(${messages.content},800)`,
@@ -186,7 +186,7 @@ export async function searchHistory(userId: string, query: string) {
 
 // An approval references only the server-stored proposal. Consume it once.
 export async function takeProposal(userId: string, id: string) {
-	const result = await getNeonDatabase().execute(sql`
+	const result = await getDatabase().execute(sql`
  with candidate as (
  select id,context->'pending'->'proposal' as proposal from ${threads}
  where ${owned(userId)} and context->'pending'->>'id'=${id}
@@ -203,7 +203,7 @@ export async function recordAction(userId: string, id: string, proposal: Proposa
 		kind: proposal.kind === 'memory' ? proposal.change.action : proposal.kind
 	};
 	const part = { type: 'data-context' as const, data };
-	await getNeonDatabase()
+	await getDatabase()
 		.update(messages)
 		.set({ parts: sql`${messages.parts} || ${JSON.stringify([part])}::jsonb` })
 		.where(and(eq(messages.conversationId, threadId(userId)), eq(messages.id, id)));
@@ -219,7 +219,7 @@ export async function setReaction(
 	active: boolean
 ) {
 	const part = JSON.stringify([{ type: 'data-reaction', data: emoji }]);
-	const [row] = await getNeonDatabase()
+	const [row] = await getDatabase()
 		.update(messages)
 		.set({
 			parts: active
