@@ -10,12 +10,9 @@ import {
 import type { Proposal } from './tools.server.js';
 import type { Checkpoint } from './compaction.js';
 
-// Stored thread ids and surface keep the legacy 'pip' value.
-const threadId = (userId: string) => 'pip:' + userId;
-const owned = (userId: string) =>
-	and(eq(threads.id, threadId(userId)), eq(threads.userId, userId), eq(threads.surface, 'pip'));
+import { defaultThread, owned } from './thread.server.js';
 
-export async function activeTurn(userId: string) {
+export async function activeTurn(userId: string, conversationId = defaultThread(userId)) {
 	const [turn] = await getDatabase()
 		.select({
 			id: sql<string>`${threads.context}->>'activeClient'`,
@@ -24,7 +21,7 @@ export async function activeTurn(userId: string) {
 		.from(threads)
 		.where(
 			and(
-				owned(userId),
+				owned(userId, conversationId),
 				sql`(${threads.context}->>'expires')::timestamptz >= now() and ${threads.context}->>'activeMessage' is not null`
 			)
 		);
@@ -33,14 +30,24 @@ export async function activeTurn(userId: string) {
 
 const released = sql`${threads.context} - 'lease' - 'expires' - 'activeClient' - 'activeMessage' - 'steering'`;
 
-export async function stopTurn(userId: string, clientId: string) {
+export async function stopTurn(
+	userId: string,
+	clientId: string,
+	conversationId = defaultThread(userId)
+) {
 	await getDatabase()
 		.update(threads)
 		.set({ context: released })
-		.where(and(owned(userId), sql`${threads.context}->>'activeClient' = ${clientId}`));
+		.where(
+			and(owned(userId, conversationId), sql`${threads.context}->>'activeClient' = ${clientId}`)
+		);
 }
 
-export async function readHistory(userId: string, before?: number) {
+export async function readHistory(
+	userId: string,
+	before?: number,
+	conversationId = defaultThread(userId)
+) {
 	const rows = await getDatabase()
 		.select({
 			id: messages.id,
@@ -56,7 +63,12 @@ export async function readHistory(userId: string, before?: number) {
 		})
 		.from(messages)
 		.innerJoin(threads, eq(threads.id, messages.conversationId))
-		.where(and(owned(userId), before === undefined ? undefined : lt(messages.position, before)))
+		.where(
+			and(
+				owned(userId, conversationId),
+				before === undefined ? undefined : lt(messages.position, before)
+			)
+		)
 		.orderBy(desc(messages.position))
 		.limit(41);
 	const page = rows.slice(0, 40).reverse();
@@ -64,21 +76,39 @@ export async function readHistory(userId: string, before?: number) {
 }
 
 // Only interrupt the specific in-flight request from this user's composer.
-export async function steerTurn(userId: string, clientId: string) {
+export async function steerTurn(
+	userId: string,
+	clientId: string,
+	conversationId = defaultThread(userId)
+) {
 	await getDatabase()
 		.update(threads)
 		.set({ context: sql`${threads.context} || '{"steering":true}'::jsonb` })
-		.where(and(owned(userId), sql`${threads.context}->>'activeClient' = ${clientId}`));
+		.where(
+			and(owned(userId, conversationId), sql`${threads.context}->>'activeClient' = ${clientId}`)
+		);
 }
 
 // An expiring database lease serializes turns across serverless instances.
-export async function beginTurn(userId: string, clientId: string, message: string | null = null) {
+export async function beginTurn(
+	userId: string,
+	clientId: string,
+	message: string | null = null,
+	conversationId = defaultThread(userId)
+) {
 	const db = getDatabase();
-	const id = threadId(userId);
-	await db
-		.insert(threads)
-		.values({ id, userId, title: 'Dickie', surface: 'pip' })
-		.onConflictDoNothing();
+	const id = conversationId;
+	if (id === defaultThread(userId))
+		await db
+			.insert(threads)
+			.values({
+				id,
+				userId,
+				title: 'Dickie',
+				surface: 'pip',
+				context: { automaticTitlePending: true }
+			})
+			.onConflictDoNothing();
 	const token = randomUUID();
 	const [row] = await db
 		.update(threads)
@@ -87,7 +117,7 @@ export async function beginTurn(userId: string, clientId: string, message: strin
 		})
 		.where(
 			and(
-				owned(userId),
+				owned(userId, conversationId),
 				sql`coalesce((${threads.context}->>'expires')::timestamptz, '-infinity') < now()`,
 				sql`not exists (select 1 from ${messages} where ${messages.conversationId}=${id} and ${messages.clientMessageId}=${clientId})`
 			)
@@ -95,7 +125,7 @@ export async function beginTurn(userId: string, clientId: string, message: strin
 		.returning({ context: threads.context });
 	if (!row) return null;
 	const checkpoint = row.context.checkpoint as Checkpoint | undefined;
-	const lease = and(owned(userId), sql`${threads.context}->>'lease' = ${token}`);
+	const lease = and(owned(userId, conversationId), sql`${threads.context}->>'lease' = ${token}`);
 	return {
 		checkpoint,
 		practice: row.context.practice,
@@ -140,9 +170,13 @@ export async function beginTurn(userId: string, clientId: string, message: strin
 			reaction?: Reaction
 		) {
 			// Commit both messages and the checkpoint atomically, only for the lease owner.
+			const title =
+				input === 'Hello, I am new. Introduce yourself.' ? null : input.trim().replace(/\s+/g, ' ');
+			const context = title ? sql`${released} - 'automaticTitlePending'` : released;
 			const result = await db.execute(sql`
  with saved as (
- update ${threads} set context=(${released} - 'pending' - 'practice') || ${JSON.stringify({ checkpoint: next, practice, pending: proposal ? { id: assistantId, proposal } : undefined })}::jsonb,
+ update ${threads} set title=case when context ? 'automaticTitlePending' then coalesce(left(${title}::text, 72),title) else title end,
+ context=(${context} - 'pending' - 'practice') || ${JSON.stringify({ checkpoint: next, practice, pending: proposal ? { id: assistantId, proposal } : undefined })}::jsonb,
  last_message_at=now(),updated_at=now() where ${lease} returning id
  )
  insert into ${messages} (id,conversation_id,position,role,content,parts,client_message_id,created_at,updated_at)
@@ -156,21 +190,11 @@ export async function beginTurn(userId: string, clientId: string, message: strin
 	};
 }
 
-// Messages cascade with the thread. Refuse while a turn holds the lease.
-export async function clearConversation(userId: string) {
-	const rows = await getDatabase()
-		.delete(threads)
-		.where(
-			and(
-				owned(userId),
-				sql`coalesce((${threads.context}->>'expires')::timestamptz, '-infinity') < now()`
-			)
-		)
-		.returning({ id: threads.id });
-	return rows.length > 0;
-}
-
-export async function searchHistory(userId: string, query: string) {
+export async function searchHistory(
+	userId: string,
+	query: string,
+	conversationId = defaultThread(userId)
+) {
 	return getDatabase()
 		.select({
 			role: messages.role,
@@ -179,17 +203,23 @@ export async function searchHistory(userId: string, query: string) {
 		})
 		.from(messages)
 		.innerJoin(threads, eq(threads.id, messages.conversationId))
-		.where(and(owned(userId), sql`strpos(lower(${messages.content}),lower(${query}))>0`))
+		.where(
+			and(owned(userId, conversationId), sql`strpos(lower(${messages.content}),lower(${query}))>0`)
+		)
 		.orderBy(desc(messages.position))
 		.limit(6);
 }
 
 // An approval references only the server-stored proposal. Consume it once.
-export async function takeProposal(userId: string, id: string) {
+export async function takeProposal(
+	userId: string,
+	id: string,
+	conversationId = defaultThread(userId)
+) {
 	const result = await getDatabase().execute(sql`
  with candidate as (
  select id,context->'pending'->'proposal' as proposal from ${threads}
- where ${owned(userId)} and context->'pending'->>'id'=${id}
+ where ${owned(userId, conversationId)} and context->'pending'->>'id'=${id}
  and coalesce((context->>'expires')::timestamptz,'-infinity')<now()
  and last_message_at>now()-interval '30 minutes' for update
  )
@@ -198,7 +228,12 @@ export async function takeProposal(userId: string, id: string) {
 	return result.rows[0]?.proposal;
 }
 
-export async function recordAction(userId: string, id: string, proposal: Proposal) {
+export async function recordAction(
+	userId: string,
+	id: string,
+	proposal: Proposal,
+	conversationId = defaultThread(userId)
+) {
 	const data: MessageContext = {
 		kind: proposal.kind === 'memory' ? proposal.change.action : proposal.kind
 	};
@@ -206,7 +241,13 @@ export async function recordAction(userId: string, id: string, proposal: Proposa
 	await getDatabase()
 		.update(messages)
 		.set({ parts: sql`${messages.parts} || ${JSON.stringify([part])}::jsonb` })
-		.where(and(eq(messages.conversationId, threadId(userId)), eq(messages.id, id)));
+		.where(
+			and(
+				eq(messages.conversationId, conversationId),
+				sql`exists(select 1 from ${threads} where ${owned(userId, conversationId)})`,
+				eq(messages.id, id)
+			)
+		);
 	return part;
 }
 
@@ -216,7 +257,8 @@ export async function setReaction(
 	id: string,
 	role: 'user' | 'assistant',
 	emoji: Reaction,
-	active: boolean
+	active: boolean,
+	conversationId = defaultThread(userId)
 ) {
 	const part = JSON.stringify([{ type: 'data-reaction', data: emoji }]);
 	const [row] = await getDatabase()
@@ -228,7 +270,8 @@ export async function setReaction(
 		})
 		.where(
 			and(
-				eq(messages.conversationId, threadId(userId)),
+				eq(messages.conversationId, conversationId),
+				sql`exists(select 1 from ${threads} where ${owned(userId, conversationId)})`,
 				eq(messages.role, role),
 				eq(role === 'user' ? messages.clientMessageId : messages.id, id)
 			)

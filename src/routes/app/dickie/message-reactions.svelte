@@ -11,6 +11,7 @@
 	import { apiFetch } from '#lib/client/api.js';
 
 	let {
+		endpoint,
 		children,
 		id,
 		outgoing,
@@ -19,6 +20,7 @@
 		change,
 		failed
 	}: {
+		endpoint: string;
 		children: Snippet;
 		id: string;
 		outgoing: boolean;
@@ -38,7 +40,7 @@
 		const active = !before.includes(emoji);
 		change(active ? [...before, emoji] : before.filter((item) => item !== emoji));
 		try {
-			const response = await apiFetch('/api/dickie', {
+			const response = await apiFetch(endpoint, {
 				method: 'PATCH',
 				body: JSON.stringify({ id, role: outgoing ? 'user' : 'assistant', emoji, active })
 			});

@@ -1,3 +1,4 @@
+import { requestedThread } from '#lib/dickie/thread.server.js';
 import { randomUUID } from 'node:crypto';
 import { generateText } from 'ai';
 import { z } from 'zod';
@@ -30,23 +31,28 @@ export const POST = withAuthedHandler(
 	async (event, userId) => {
 		const access = await authorizeFeatureRequest(event, userId, 'dickie');
 		if (!access.allowed) return Response.json({ error: access.message }, { status: access.status });
+		const conversationId = await requestedThread(event.request, userId);
+		if (!conversationId)
+			return Response.json({ error: 'Conversation unavailable' }, { status: 404 });
 		const parsed = body.safeParse(await readJsonBody(event.request, 128000).catch(() => null));
 		if (!parsed.success) return new Response(null, { status: 400 });
-		const id = recapId(userId, parsed.data.token);
+		const id = recapId(userId, parsed.data.token, conversationId);
 		if (!id) return new Response(null, { status: 403 });
 		if (parsed.data.release) {
-			await releaseLiveHold(userId, id);
+			await releaseLiveHold(userId, id, conversationId);
 			return new Response(null, { status: 204 });
 		}
 		const transcript = parsed.data.transcript?.trim() ?? '';
 		if (!transcript) return new Response(null, { status: 400 });
 		if (!(await limitDickie(event.request, userId)).allowed)
 			return new Response(null, { status: 429 });
-		const turn = await beginTurn(userId, id);
+		const turn = await beginTurn(userId, id, null, conversationId);
 		if (!turn) {
-			const saved = (await readHistory(userId)).messages.some((m) => m.clientMessageId === id);
+			const saved = (await readHistory(userId, undefined, conversationId)).messages.some(
+				(m) => m.clientMessageId === id
+			);
 			if (!saved) return new Response(null, { status: 409 });
-			await settleLiveHoldSuccess(userId, id, LIVE_RECAP_HOLD);
+			await settleLiveHoldSuccess(userId, id, LIVE_RECAP_HOLD, conversationId);
 			return new Response(null, { status: 204 });
 		}
 		let saved = false;
@@ -70,12 +76,12 @@ export const POST = withAuthedHandler(
 				turn.checkpoint
 			);
 			saved = true;
-			await settleLiveHoldSuccess(userId, id, recapCharge(result.usage));
+			await settleLiveHoldSuccess(userId, id, recapCharge(result.usage), conversationId);
 			return new Response(null, { status: 204 });
 		} catch {
 			if (!saved) {
 				await turn.release();
-				await settleLiveHoldFailure(userId, id);
+				await settleLiveHoldFailure(userId, id, conversationId);
 			}
 			return new Response(null, { status: 502 });
 		}

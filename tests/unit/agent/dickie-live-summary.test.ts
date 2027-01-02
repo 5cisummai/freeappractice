@@ -73,7 +73,8 @@ it('appends the recap to the current conversation without saving the transcript'
 	expect(mocks.settleSuccess).toHaveBeenCalledWith(
 		'student',
 		recapId('student', token),
-		millicreditsFromUsd(usdFromLanguageModelUsage(usage))
+		millicreditsFromUsd(usdFromLanguageModelUsage(usage)),
+		'pip:student'
 	);
 });
 it('releases the conversation for retry when summarization fails', async () => {
@@ -81,12 +82,28 @@ it('releases the conversation for retry when summarization fails', async () => {
 	const { token, response } = recap();
 	expect((await response).status).toBe(502);
 	expect(mocks.release).toHaveBeenCalledOnce();
-	expect(mocks.settleFailure).toHaveBeenCalledWith('student', recapId('student', token));
+	expect(mocks.settleFailure).toHaveBeenCalledWith(
+		'student',
+		recapId('student', token),
+		'pip:student'
+	);
 	expect(mocks.settleSuccess).not.toHaveBeenCalled();
 });
 it('releases leftover live credits when the call ends without a recap', async () => {
 	const { token, response } = recap({ release: true, transcript: undefined });
 	expect((await response).status).toBe(204);
-	expect(mocks.releaseHold).toHaveBeenCalledWith('student', recapId('student', token));
+	expect(mocks.releaseHold).toHaveBeenCalledWith(
+		'student',
+		recapId('student', token),
+		'pip:student'
+	);
 	expect(mocks.generate).not.toHaveBeenCalled();
+});
+
+it('binds a paid recap to the original student and conversation', () => {
+	const token = recapToken('student', 'chat-a');
+	expect(recapId('student', token, 'chat-a')).toMatch(/^live:/);
+	expect(recapId('student', token, 'chat-b')).toBeNull();
+	expect(recapId('student', token)).toBeNull();
+	expect(recapId('another', token, 'chat-a')).toBeNull();
 });

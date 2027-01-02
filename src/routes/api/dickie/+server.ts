@@ -1,3 +1,4 @@
+import { requestedThread } from '#lib/dickie/thread.server.js';
 import { reactions } from '#lib/dickie/reactions.js';
 import { withAuthedHandler } from '#lib/auth/route-helpers.server.js';
 import { authorizeFeatureRequest } from '#lib/dickie/access.server.js';
@@ -8,7 +9,6 @@ import { applyProposal, memoryAllowed, proposalSchema } from '#lib/dickie/tools.
 import {
 	activeTurn,
 	stopTurn,
-	clearConversation,
 	readHistory,
 	recordAction,
 	setReaction,
@@ -25,28 +25,25 @@ const handler = withAuthedHandler(
 		const access = await authorizeFeatureRequest(event, userId, 'dickie');
 		if (!access.allowed)
 			return Response.json({ error: access.message, code: access.code }, { status: access.status });
+		const conversationId = await requestedThread(event.request, userId);
+		if (!conversationId)
+			return Response.json({ error: 'Conversation unavailable' }, { status: 404 });
 		const { request, url } = event;
 		if (request.method === 'GET') {
 			const cursor = url.searchParams.get('before');
 			const before = cursor === null ? undefined : Number(cursor);
 			if (before !== undefined && (!Number.isInteger(before) || before < 1 || before > 2147483647))
 				return Response.json({ error: 'Invalid cursor' }, { status: 400 });
-			const active = before ? null : await activeTurn(userId);
-			const history = url.searchParams.has('status') ? {} : await readHistory(userId, before);
+			const active = before ? null : await activeTurn(userId, conversationId);
+			const history = url.searchParams.has('status')
+				? {}
+				: await readHistory(userId, before, conversationId);
 			return Response.json(
 				{ ...history, active },
 				{
 					headers: { 'Cache-Control': 'private, no-store' }
 				}
 			);
-		}
-		if (request.method === 'DELETE') {
-			if (!(await clearConversation(userId)))
-				return Response.json(
-					{ error: 'Wait for Dickie to finish replying, then try again.' },
-					{ status: 409 }
-				);
-			return new Response(null, { status: 204 });
 		}
 		if (!request.headers.get('content-type')?.startsWith('application/json'))
 			return new Response(null, { status: 415 });
@@ -62,23 +59,23 @@ const handler = withAuthedHandler(
 				.safeParse(body);
 			if (reaction.success) {
 				const { id, role, emoji, active } = reaction.data;
-				const saved = await setReaction(userId, id, role, emoji, active);
+				const saved = await setReaction(userId, id, role, emoji, active, conversationId);
 				return new Response(null, { status: saved ? 204 : 404 });
 			}
 			const stop = z.strictObject({ stop: z.uuid() }).safeParse(body);
 			if (stop.success) {
-				await stopTurn(userId, stop.data.stop);
+				await stopTurn(userId, stop.data.stop, conversationId);
 				return new Response(null, { status: 204 });
 			}
 			const steering = z.strictObject({ steer: z.uuid() }).safeParse(body);
 			if (steering.success) {
-				await steerTurn(userId, steering.data.steer);
+				await steerTurn(userId, steering.data.steer, conversationId);
 				return new Response(null, { status: 204 });
 			}
 			const decision = z.strictObject({ id: z.uuid(), approve: z.boolean() }).safeParse(body);
 			if (!decision.success) return Response.json({ error: 'Invalid decision' }, { status: 400 });
 			const { id, approve } = decision.data;
-			const proposal = proposalSchema.safeParse(await takeProposal(userId, id));
+			const proposal = proposalSchema.safeParse(await takeProposal(userId, id, conversationId));
 			if (!proposal.success)
 				return Response.json({ error: 'Proposal unavailable or expired' }, { status: 409 });
 			if (approve) {
@@ -87,7 +84,7 @@ const handler = withAuthedHandler(
 				await applyProposal(userId, id, proposal.data);
 				return Response.json({
 					applied: true,
-					part: await recordAction(userId, id, proposal.data)
+					part: await recordAction(userId, id, proposal.data, conversationId)
 				});
 			}
 			return Response.json({ applied: approve });
@@ -110,11 +107,17 @@ const handler = withAuthedHandler(
 				},
 				{ status: 429 }
 			);
-		return respondToDickie(userId, access.profile, parsed.data, credits.month, access.plan);
+		return respondToDickie(
+			userId,
+			access.profile,
+			parsed.data,
+			credits.month,
+			access.plan,
+			conversationId
+		);
 	},
 	{ logLabel: 'Dickie request failed', errorMessage: 'Unable to load Dickie' }
 );
 export const GET = handler;
 export const POST = handler;
 export const PATCH = handler;
-export const DELETE = handler;

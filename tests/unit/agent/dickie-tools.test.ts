@@ -1,10 +1,13 @@
 import { it, expect, vi } from 'vitest';
+import { drizzle } from 'drizzle-orm/node-postgres';
+import { getDatabase } from '#lib/server/db/db.js';
 import { dickieTools, applyProposal } from '#lib/dickie/tools.server.js';
 import { practiceSuggestion } from '#lib/dickie/proactive.server.js';
 import { getAllowedCourses, getUnitsForCourse } from '#lib/catalog/courses.js';
 import type { TutorProfileView } from '#lib/dickie/personalization/types.js';
 import { deleteTutorMemory } from '#lib/dickie/memory/service.server.js';
 import { saveDickieLesson } from '#lib/lessons/store.server.js';
+vi.mock('#lib/server/db/db.js', () => ({ getDatabase: vi.fn() }));
 vi.mock('#lib/dickie/memory/service.server.js', () => ({
 	searchTutorMemories: vi.fn(async () => [{ id: 'private', text: 'Use diagrams' }]),
 	publicTutorMemory: vi.fn(async () => ({ id: 'public', text: 'Use diagrams' })),
@@ -19,11 +22,29 @@ const profile = { memoryEnabled: true, memoryDisclosureSeenAt: '2026-01-01' } as
 const options = { toolCallId: 'test', messages: [], context: {} };
 it('requires opt-in and disclosure before offering memory tools', () => {
 	for (const patch of [{ memoryEnabled: false }, { memoryDisclosureSeenAt: null }]) {
-		expect(dickieTools('u', { ...profile, ...patch }).tools.manageMemory).toBeUndefined();
+		const { tools } = dickieTools('u', { ...profile, ...patch }, 'current');
+		expect(tools.manageMemory).toBeUndefined();
+		expect(tools.searchConversations).toBeUndefined();
 	}
 });
+it('limits recall to the student’s other chats and searches literal text', async () => {
+	const query = vi.fn(async (_config: { text: string }, _values: unknown[]) => ({ rows: [] }));
+	const db = drizzle.mock<typeof import('#lib/server/db/schema.js')>();
+	Object.assign(db.$client, { query });
+	vi.mocked(getDatabase).mockReturnValueOnce(db);
+	const recall = dickieTools('student', profile, 'current').tools.searchConversations!.execute!;
+	await recall({ query: '50%_off' }, options);
+	const [{ text }, values] = query.mock.calls[0]!;
+	expect(text).toContain('"conversations"."user_id" =');
+	expect(text).toContain('"conversations"."id" <>');
+	expect(text).toContain('strpos(');
+	expect(text).not.toContain('"parts"');
+	expect(values).toEqual(
+		expect.arrayContaining(['student', 'current', 'pip', 'coach', 'question', '50%_off'])
+	);
+});
 it('only proposes deletion of a retrieved note and waits for approval', async () => {
-	const dickie = dickieTools('u', profile);
+	const dickie = dickieTools('u', profile, 'current');
 	const run = dickie.tools.manageMemory!.execute!;
 	const input = { operation: { action: 'forget' as const, memoryId: 'public' } };
 	await run(input, options);
@@ -72,7 +93,7 @@ const sampleLesson = {
 };
 
 it('proposes lessons without persisting until approval', async () => {
-	const dickie = dickieTools('u', profile);
+	const dickie = dickieTools('u', profile, 'current');
 	const run = dickie.tools.proposeLesson.execute!;
 	const badUnit = await run({ ...sampleLesson, unit: 'nonexistent' }, options);
 	expect(badUnit).toMatchObject({ error: 'Check course and unit' });
@@ -102,7 +123,7 @@ it('proposes lessons without persisting until approval', async () => {
 });
 
 it('normalizes diagram SVG before proposing a lesson', async () => {
-	const dickie = dickieTools('u', profile);
+	const dickie = dickieTools('u', profile, 'current');
 	const run = dickie.tools.proposeLesson.execute!;
 	const validSvg =
 		'<svg xmlns="http://www.w3.org/2000/svg" width="100" height="80" viewBox="0 0 100 80"><rect x="10" y="10" width="40" height="30" fill="none" stroke="black"/></svg>';
@@ -148,17 +169,17 @@ it('normalizes diagram SVG before proposing a lesson', async () => {
 });
 
 it('offers only one inline question per reply', async () => {
-	const ask = dickieTools('u', profile).tools.askStudent.execute!;
+	const ask = dickieTools('u', profile, 'current').tools.askStudent.execute!;
 	const question = { prompt: 'Which topic?', options: ['Limits', 'Derivatives'] };
 	expect(await ask(question, options)).toEqual({ widget: { kind: 'question', ...question } });
 	expect(await ask(question, options)).toHaveProperty('error');
 });
 
 it('keeps a single Dickie reaction scoped to the current turn', async () => {
-	const turn = dickieTools('u', profile);
+	const turn = dickieTools('u', profile, 'current');
 	const react = turn.tools.reactToMessage.execute!;
 	await react({ emoji: '👍' }, options);
 	await react({ emoji: '🎉' }, options);
 	expect(turn.reaction).toBe('🎉');
-	expect(dickieTools('u', profile).reaction).toBeUndefined();
+	expect(dickieTools('u', profile, 'current').reaction).toBeUndefined();
 });

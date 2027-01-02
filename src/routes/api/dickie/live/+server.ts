@@ -1,3 +1,4 @@
+import { requestedThread } from '#lib/dickie/thread.server.js';
 import { attachLiveMeter } from '#lib/dickie/live-meter.server.js';
 import { scheduleBackgroundTask } from '#lib/server/background-task.server.js';
 import { logger } from '#lib/server/logger.js';
@@ -35,6 +36,9 @@ export const POST = withAuthedHandler(
 			return fail(415, 'Expected JSON.');
 		const access = await authorizeFeatureRequest(event, userId, 'dickie');
 		if (!access.allowed) return fail(access.status, access.message);
+		const conversationId = await requestedThread(event.request, userId);
+		if (!conversationId)
+			return Response.json({ error: 'Conversation unavailable' }, { status: 404 });
 		const parsed = offer.safeParse(await readJsonBody(request, 65536).catch(() => null));
 		if (!parsed.success) return fail(400, 'Invalid voice session.');
 		const voice = liveVoices()[parsed.data.voice];
@@ -46,7 +50,7 @@ export const POST = withAuthedHandler(
 		if (limit !== null && used + LIVE_START_RESERVE > limit) return exhausted();
 		const [study, history] = await Promise.all([
 			buildDickieContext(userId, access.profile, 'AP tutoring', { page: 'dickie' }),
-			readHistory(userId)
+			readHistory(userId, undefined, conversationId)
 		]);
 		const chat = history.messages
 			.slice(-6)
@@ -54,11 +58,11 @@ export const POST = withAuthedHandler(
 		const db = getDatabase();
 		// Reserve the live minimum plus recap and fallback-chat credits so the call cannot spend them.
 		if (!(await reserveCredits(userId, month, LIVE_START_RESERVE, limit))) return exhausted();
-		const token = recapToken(userId);
-		const holdId = recapId(userId, token);
+		const token = recapToken(userId, conversationId);
+		const holdId = recapId(userId, token, conversationId);
 		try {
 			if (!holdId) throw new Error('Live recap token missing');
-			await saveLiveHold(userId, holdId, month);
+			await saveLiveHold(userId, holdId, month, conversationId);
 			const { sdp, sessionId } = await connectLive(
 				parsed.data.sdp,
 				voice.id,
@@ -91,7 +95,7 @@ export const POST = withAuthedHandler(
 					.object({ data: z.object({ error: z.object({ param: z.string() }) }) })
 					.safeParse(error).data?.data.error.param
 			});
-			if (holdId) await clearLiveHold(userId, holdId).catch(() => undefined);
+			if (holdId) await clearLiveHold(userId, holdId, conversationId).catch(() => undefined);
 			await refundCredits(userId, month, LIVE_START_RESERVE);
 			return fail(502, 'Dickie could not start the call. Your credits were returned.');
 		}

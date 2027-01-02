@@ -11,19 +11,22 @@ export function liveVoices() {
 }
 
 // Bind one recap to a paid session and its owner without storing a transcript.
-function sign(userId: string, key: string) {
+function sign(userId: string, key: string, conversationId?: string) {
+	// Preserve active calls started before conversation switching shipped.
+	const scope =
+		!conversationId || conversationId === 'pip:' + userId ? userId : [userId, conversationId];
 	return createHmac('sha256', OPENAI_API_KEY!)
-		.update(JSON.stringify(['dickie-live', userId, key]))
+		.update(JSON.stringify(['dickie-live', scope, key]))
 		.digest('base64url');
 }
-export function recapToken(userId: string) {
+export function recapToken(userId: string, conversationId?: string) {
 	const key = randomUUID() + '.' + (Date.now() + 15 * 60_000);
-	return key + '.' + sign(userId, key);
+	return key + '.' + sign(userId, key, conversationId);
 }
-export function recapId(userId: string, token: string) {
+export function recapId(userId: string, token: string, conversationId?: string) {
 	const [id, expires, signature, ...extra] = token.split('.');
 	if (!OPENAI_API_KEY || !signature || extra.length || !(Number(expires) > Date.now())) return null;
-	const expected = Buffer.from(sign(userId, id + '.' + expires));
+	const expected = Buffer.from(sign(userId, id + '.' + expires, conversationId));
 	const actual = Buffer.from(signature);
 	return actual.length === expected.length && timingSafeEqual(actual, expected)
 		? 'live:' + id

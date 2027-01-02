@@ -36,6 +36,10 @@ export function practiceSuggestion(kind: 'quiz' | 'frq', rows: Score[]): Suggest
 }
 
 const eligible = sql`surface='pip' and last_message_at is not null
+ and id=(select latest.id from ${threads} latest where latest.user_id=${threads.userId} and latest.surface='pip'
+ order by latest.updated_at desc, latest.id desc limit 1)
+ and not exists(select 1 from ${threads} prior where prior.user_id=${threads.userId} and prior.surface='pip'
+ and (prior.context->>'lastSuggestion')::timestamptz >= now()-interval '24 hours')
  and coalesce((context->>'lastSuggestion')::timestamptz,'-infinity') < now()-interval '24 hours'
  and coalesce((context->>'expires')::timestamptz,'-infinity')<now()
  and (context->'pending' is null or last_message_at < now()-interval '30 minutes')
@@ -49,7 +53,7 @@ async function deliver(userId: string, suggestion: Suggestion) {
 	await getDatabase().execute(sql`
  with claimed as (
  update ${threads} set context=(context-'pending')||jsonb_build_object('lastSuggestion',now()),last_message_at=now(),updated_at=now()
- where user_id=${userId} and id=${'pip:' + userId} and ${eligible}
+ where user_id=${userId} and ${eligible}
  and not exists(select 1 from ${messages} m where m.conversation_id=${threads.id} and m.client_message_id=${suggestion.key})
  returning id)
  insert into ${messages}(id,conversation_id,position,role,content,client_message_id,created_at,updated_at)
@@ -61,7 +65,7 @@ async function onPractice(userId: string, kind: 'quiz' | 'frq', id: string) {
 	const [thread] = await db
 		.select({ id: threads.id })
 		.from(threads)
-		.where(and(eq(threads.id, 'pip:' + userId), eq(threads.userId, userId), eligible));
+		.where(and(eq(threads.userId, userId), eligible));
 	if (!thread) return;
 	const table = kind === 'quiz' ? quizAttempts : frqAttempts;
 	const [attempt] = await db

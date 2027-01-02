@@ -12,16 +12,19 @@
 	import { liveCost, LIVE_MINUTES } from '#lib/dickie/live.js';
 	import { formatCreditsFromMilli } from '#lib/dickie/usage/credits.js';
 	let {
+		conversationId,
 		voices,
 		disabled,
 		calling = $bindable(),
 		saved
 	}: {
+		conversationId: string;
 		voices: string[];
 		disabled: boolean;
 		calling: boolean;
 		saved: () => Promise<unknown>;
 	} = $props();
+	const query = $derived('?conversationId=' + encodeURIComponent(conversationId));
 	let dialog = $state<HTMLDialogElement>();
 	let skipConfirmation = $state(false);
 	let audio = $state<HTMLAudioElement>();
@@ -73,7 +76,7 @@
 	}
 	async function releaseHold() {
 		if (!token) return;
-		await apiFetch('/api/dickie/live/summary', {
+		await apiFetch('/api/dickie/live/summary' + query, {
 			method: 'POST',
 			body: JSON.stringify({ token, release: true }),
 			keepalive: true
@@ -82,7 +85,7 @@
 	async function save() {
 		status = 'saving';
 		try {
-			const res = await apiFetch('/api/dickie/live/summary', {
+			const res = await apiFetch('/api/dickie/live/summary' + query, {
 				method: 'POST',
 				body: JSON.stringify({ token, transcript }),
 				keepalive: true
@@ -254,7 +257,7 @@
 			}, 100);
 			const offer = await connection.createOffer();
 			await connection.setLocalDescription(offer);
-			const response = await apiFetch('/api/dickie/live', {
+			const response = await apiFetch('/api/dickie/live' + query, {
 				method: 'POST',
 				signal,
 				body: JSON.stringify({ sdp: offer.sdp, voice })
