@@ -1,3 +1,4 @@
+import { gateway } from '#lib/server/gateway.server.js';
 import { requestedThread } from '#lib/dickie/thread.server.js';
 import { randomUUID } from 'node:crypto';
 import { generateText } from 'ai';
@@ -59,7 +60,7 @@ export const POST = withAuthedHandler(
 		try {
 			const history = await turn.load();
 			const result = await generateText({
-				model: 'openai/gpt-6-luna',
+				model: gateway('openai/gpt-6-luna'),
 				maxOutputTokens: 600,
 				maxRetries: 1,
 				abortSignal: AbortSignal.timeout(25000),

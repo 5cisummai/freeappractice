@@ -1,3 +1,4 @@
+import { gateway } from '#lib/server/gateway.server.js';
 import { simulationModel, simulationTools } from './simulation.server.js';
 import type { MessagePart } from './message-context.js';
 import { randomUUID } from 'node:crypto';
@@ -108,7 +109,7 @@ export async function respondToDickie(
 					turn.checkpoint,
 					async (previous, older) => {
 						const result = await generateText({
-							model,
+							model: gateway(model),
 							abortSignal,
 							maxOutputTokens: 3000,
 							maxRetries: 1,
@@ -147,7 +148,7 @@ export async function respondToDickie(
 						})
 					},
 					stopWhen: stepCountIs(maxSteps),
-					model,
+					model: gateway(model),
 					instructions,
 					messages,
 					abortSignal: AbortSignal.any([abortSignal, steering.signal]),

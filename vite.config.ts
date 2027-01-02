@@ -1,4 +1,4 @@
-import 'dotenv/config';
+import './scripts/project-env.mjs';
 import adapter from '@sveltejs/adapter-node';
 import { sentrySvelteKit } from '@sentry/sveltekit/vite';
 import path, { relative, sep } from 'node:path';

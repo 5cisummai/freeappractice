@@ -30,7 +30,7 @@ it.each(['openPhysicsSim', 'openMathExplorer'] as const)(
 		const output = await tool.execute!(brief, options);
 		expect(generate).toHaveBeenLastCalledWith(
 			expect.objectContaining({
-				model: 'openai/gpt-6.1-terra',
+				model: expect.objectContaining({ modelId: 'openai/gpt-6.1-terra' }),
 				providerOptions: { openai: { reasoningEffort: 'medium' } },
 				abortSignal: options.abortSignal
 			})

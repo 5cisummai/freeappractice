@@ -1,3 +1,4 @@
+import { gateway } from '#lib/server/gateway.server.js';
 import { ToolLoopAgent, type ToolSet } from 'ai';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
@@ -46,7 +47,7 @@ export function createSvgTools(allowedTypes: string[]) {
 					return { error: 'Diagram type is not allowed for this course.' };
 				try {
 					const agent = new ToolLoopAgent({
-						model: SVG_GENERATION_MODEL,
+						model: gateway(SVG_GENERATION_MODEL),
 						instructions:
 							'Create a standalone, original AP exam-style SVG. Return only SVG markup, no Markdown. Use a white background, clear black lines, legible non-overlapping labels, accurate axes, units and values. Include the SVG namespace and numeric width, height and viewBox. Do not include an XML declaration. Use only basic SVG shapes and text; no CSS, scripts, external resources, images, links, or foreignObject. Escape XML characters. Do not draw tables.',
 						providerOptions: {

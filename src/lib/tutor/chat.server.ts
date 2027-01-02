@@ -1,3 +1,4 @@
+import { gateway } from '#lib/server/gateway.server.js';
 import type { RequestEvent, RequestHandler } from '@sveltejs/kit';
 import {
 	convertToModelMessages,
@@ -154,7 +155,7 @@ async function respondToTutorChat(
 	});
 	try {
 		const stream = streamText({
-			model: TUTOR_MODEL,
+			model: gateway(TUTOR_MODEL),
 			instructions: system,
 			messages: await convertToModelMessages(result.data.messages as UIMessage[]),
 			maxOutputTokens: 500,

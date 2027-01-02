@@ -15,10 +15,6 @@ export const variables = defineEnvVars({
 	OPENAI_API_KEY: { schema: optional },
 	DICKIE_VOICE_IDS: { schema: optional },
 	AI_GATEWAY_API_KEY: { schema: optional },
-	VERCEL_OIDC_TOKEN: {
-		schema: optional,
-		description: 'Optional transitional AI Gateway credential; prefer AI_GATEWAY_API_KEY.'
-	},
 	POSTHOG_PERSONAL_API_KEY: { schema: optional },
 	POSTHOG_PROJECT_ID: { schema: optional },
 	POSTHOG_API_HOST: { schema: optional },

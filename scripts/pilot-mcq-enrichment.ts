@@ -1,4 +1,5 @@
 /** Read-only proposals: tsx --import ./scripts/sveltekit-env-register.mjs scripts/pilot-mcq-enrichment.ts --help */
+import { gateway } from '#lib/server/gateway.server.js';
 import 'dotenv/config';
 import { mkdir, readFile, appendFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -128,7 +129,7 @@ export async function main(args = process.argv.slice(2)) {
 											choiceExplanations: ChoiceExplanationsSchema.nullable()
 										});
 							const agent = new ToolLoopAgent({
-								model,
+								model: gateway(model),
 								instructions: `${common}\n${step === 'classification' ? `Classify using exactly one allowed topic, or null if review is needed. Allowed topics: ${JSON.stringify(topics.map((t) => ({ id: t.id, title: t.title })))}` : 'Explain why each choice is correct or incorrect. Return all four explanations unless review is needed.'}`,
 								output: Output.object({ schema: schema as z.ZodType<{ reviewNeeded: boolean }> }),
 								maxRetries: 0

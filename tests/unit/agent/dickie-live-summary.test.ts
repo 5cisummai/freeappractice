@@ -11,8 +11,15 @@ const mocks = vi.hoisted(() => ({
 	settleFailure: vi.fn(),
 	releaseHold: vi.fn()
 }));
-vi.mock('$app/env/private', () => ({ OPENAI_API_KEY: 'test', DICKIE_VOICE_IDS: '' }));
-vi.mock('ai', () => ({ generateText: mocks.generate }));
+vi.mock('$app/env/private', () => ({
+	OPENAI_API_KEY: 'test',
+	DICKIE_VOICE_IDS: '',
+	AI_GATEWAY_BASE_URL: undefined
+}));
+vi.mock('ai', async (original) => ({
+	...(await original<typeof import('ai')>()),
+	generateText: mocks.generate
+}));
 vi.mock('#lib/auth/route-helpers.server.js', () => ({
 	withAuthedHandler:
 		(handler: (event: unknown, userId: string) => Promise<Response>) => (event: unknown) =>

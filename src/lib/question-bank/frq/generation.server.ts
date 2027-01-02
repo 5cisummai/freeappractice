@@ -1,3 +1,4 @@
+import { gateway } from '#lib/server/gateway.server.js';
 import {
 	QUESTION_GENERATION_MODEL,
 	QUESTION_PROVIDER_OPTIONS
@@ -268,7 +269,7 @@ async function generateFrq(
 ): Promise<FrqQuestion> {
 	const prompt = buildFrqGenerationPrompt(course, unit, recentTopics, formatId);
 	const { output: parsed } = await generateText({
-		model: FRQ_GENERATION_MODEL,
+		model: gateway(FRQ_GENERATION_MODEL),
 		instructions: prompt.system,
 		prompt: prompt.user,
 		output: Output.object({ schema: GeneratedFrqSchema.required(), name: 'frq_question' }),

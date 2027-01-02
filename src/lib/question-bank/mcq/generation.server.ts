@@ -1,3 +1,4 @@
+import { gateway } from '#lib/server/gateway.server.js';
 import {
 	QUESTION_GENERATION_MODEL,
 	QUESTION_PROVIDER_OPTIONS
@@ -529,7 +530,7 @@ async function generateMcqObject<T>(
 	let stepsCompleted = 0;
 	try {
 		const agent = new ToolLoopAgent({
-			model: model,
+			model: gateway(model),
 			instructions: system,
 			...(tools ? { tools } : {}),
 			stopWhen: isStepCount(STRUCTURED_OUTPUT_STEP_LIMIT),

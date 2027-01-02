@@ -7,7 +7,7 @@ const { aiCallMock, generateMock, generateSvgMock, infoMock, ToolLoopAgentMock }
 		const generateSvgMock = vi.fn();
 		const infoMock = vi.fn();
 		const ToolLoopAgentMock = vi.fn(function (settings: unknown) {
-			const model = (settings as { model: string }).model;
+			const model = (settings as { model: { modelId: string } }).model.modelId;
 			return { generate: model === 'google/gemini-helium' ? generateMock : generateSvgMock };
 		});
 		return { aiCallMock, generateMock, generateSvgMock, infoMock, ToolLoopAgentMock };
@@ -149,7 +149,7 @@ describe('MCQ live generation pipeline', () => {
 		});
 		expect(ToolLoopAgentMock).toHaveBeenCalledWith(
 			expect.objectContaining({
-				model: 'openai/gpt-6.1-terra',
+				model: expect.objectContaining({ modelId: 'openai/gpt-6.1-terra' }),
 				providerOptions: {
 					openai: { reasoningEffort: 'low', promptCacheOptions: { mode: 'explicit' } },
 					gateway: { only: ['openai'] }

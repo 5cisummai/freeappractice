@@ -1,3 +1,4 @@
+import { gateway } from '#lib/server/gateway.server.js';
 import { generateText, tool, type LanguageModelUsage } from 'ai';
 import { z } from 'zod';
 
@@ -27,7 +28,7 @@ export function simulationTools(recordUsage: (usage: LanguageModelUsage) => void
 				if (started) return { error: 'Only one simulation can be generated per reply.' };
 				started = true;
 				const result = await generateText({
-					model: simulationModel,
+					model: gateway(simulationModel),
 					providerOptions: { openai: { reasoningEffort: 'medium' } },
 					abortSignal,
 					maxRetries: 0,

@@ -2,6 +2,7 @@
  * One-shot AI Gateway smoke tests for local verification.
  * Usage: tsx --import ./scripts/sveltekit-env-register.mjs scripts/smoke-ai-gateway.ts
  */
+import { gateway } from '#lib/server/gateway.server.js';
 import { embed, generateText, Output, ToolLoopAgent, isStepCount } from 'ai';
 import { z } from 'zod';
 import {
@@ -35,7 +36,7 @@ async function main() {
 	results.push(
 		await timed('tutor generateText', async () => {
 			const { text, usage } = await generateText({
-				model: TUTOR_MODEL,
+				model: gateway(TUTOR_MODEL),
 				prompt: 'Reply with exactly: tutor-ok',
 				maxOutputTokens: 32
 			});
@@ -51,7 +52,7 @@ async function main() {
 				label: z.string()
 			});
 			const { output: parsed } = await generateText({
-				model: QUESTION_GENERATION_MODEL,
+				model: gateway(QUESTION_GENERATION_MODEL),
 				instructions: 'Return a tiny JSON object. Set ok=true and label="structured-ok".',
 				prompt: 'Produce the object now.',
 				output: Output.object({ schema, name: 'smoke_object' }),
@@ -67,7 +68,7 @@ async function main() {
 	results.push(
 		await timed('tutor ToolLoopAgent', async () => {
 			const agent = new ToolLoopAgent({
-				model: TUTOR_MODEL,
+				model: gateway(TUTOR_MODEL),
 				instructions: 'Reply briefly.',
 				stopWhen: isStepCount(1),
 				output: Output.object({
@@ -86,7 +87,7 @@ async function main() {
 	results.push(
 		await timed('mem0 llm generateText', async () => {
 			const { text } = await generateText({
-				model: MEM0_LLM_MODEL,
+				model: gateway(MEM0_LLM_MODEL),
 				prompt: 'Reply with exactly: mem0-llm-ok',
 				maxOutputTokens: 32
 			});
@@ -98,7 +99,7 @@ async function main() {
 	results.push(
 		await timed('mem0 embeddings', async () => {
 			const { embedding, usage } = await embed({
-				model: MEM0_EMBEDDING_MODEL,
+				model: gateway.embeddingModel(MEM0_EMBEDDING_MODEL),
 				value: 'AP Biology cell membrane smoke test'
 			});
 			if (!Array.isArray(embedding) || embedding.length < 100) {
