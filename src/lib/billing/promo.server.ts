@@ -17,8 +17,23 @@ export async function generatePromoCode(createdBy: string) {
 	return code;
 }
 
-export async function redeemPromoCode(userId: string, code: string) {
-	const codeHash = hashCode(code.trim().toUpperCase());
+export async function hasBetaOffer(userId: string) {
+	const [offer] = await getDatabase()
+		.select({ redeemedAt: superPromoCodes.redeemedAt })
+		.from(superPromoCodes)
+		.where(eq(superPromoCodes.betaUserId, userId));
+	return offer?.redeemedAt === null && (await readPlanAccess(userId)).plan === 'free';
+}
+
+export async function redeemPromoCode(userId: string, code: string | null) {
+	// A null code claims the signed-in user's beta offer. It has no transferable token.
+	const match =
+		code === null
+			? eq(superPromoCodes.betaUserId, userId)
+			: and(
+					isNull(superPromoCodes.betaUserId),
+					eq(superPromoCodes.codeHash, hashCode(code.trim().toUpperCase()))
+				);
 	return getDatabase().transaction(async (tx) => {
 		// Serialize different codes for the same account before checking access.
 		await tx
@@ -34,8 +49,8 @@ export async function redeemPromoCode(userId: string, code: string) {
 		const [promo] = await tx
 			.update(superPromoCodes)
 			.set({ redeemedAt: startsAt })
-			.where(and(eq(superPromoCodes.codeHash, codeHash), isNull(superPromoCodes.redeemedAt)))
-			.returning({ createdBy: superPromoCodes.createdBy });
+			.where(and(match, isNull(superPromoCodes.redeemedAt)))
+			.returning({ codeHash: superPromoCodes.codeHash, createdBy: superPromoCodes.createdBy });
 		if (!promo) return { status: 'invalid' } as const;
 
 		// Clamp six months of access to the last day of the target month.
@@ -49,14 +64,14 @@ export async function redeemPromoCode(userId: string, code: string) {
 				startsAt,
 				expiresAt,
 				createdBy: promo.createdBy,
-				reason: 'Supporter promo code'
+				reason: code === null ? 'Super beta thank-you offer' : 'Supporter promo code'
 			},
 			tx
 		);
 		await tx
 			.update(superPromoCodes)
 			.set({ grantId: grant.id })
-			.where(eq(superPromoCodes.codeHash, codeHash));
+			.where(eq(superPromoCodes.codeHash, promo.codeHash));
 		return { status: 'redeemed', plan: grant.plan, expiresAt: grant.expiresAt } as const;
 	});
 }

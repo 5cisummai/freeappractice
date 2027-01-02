@@ -265,3 +265,9 @@ CREATE TABLE "app"."live_rooms" (
 --> statement-breakpoint
 ALTER TABLE "app"."quiz_attempts" ADD COLUMN "is_live" boolean DEFAULT false NOT NULL;--> statement-breakpoint
 CREATE INDEX "live_rooms_updated_idx" ON "app"."live_rooms" USING btree ("updated_at");
+
+--> statement-breakpoint
+
+ALTER TABLE "app"."super_promo_codes" ADD COLUMN "beta_user_id" text;--> statement-breakpoint
+ALTER TABLE "app"."super_promo_codes" ADD CONSTRAINT "super_promo_codes_beta_user_id_users_id_fk" FOREIGN KEY ("beta_user_id") REFERENCES "auth"."users"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "app"."super_promo_codes" ADD CONSTRAINT "super_promo_codes_beta_user_id_unique" UNIQUE("beta_user_id");

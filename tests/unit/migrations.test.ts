@@ -192,8 +192,18 @@ describe('2.0 release migration', () => {
 		expect(ddl).toContain(`ADD COLUMN "provider" text DEFAULT 'stripe' NOT NULL`);
 	});
 
-	it('adopts a fully migrated canary without replaying any DDL', async () => {
-		expect(await upgrade(canary)).toEqual([]);
+	it.each<Record<string, string>>([
+		canary,
+		{ '0010_release_2_0': '0c73dfa07b464bb61eb6f1e923180c2b8ee9bdce1139e3b55cfa53c85bc31369' }
+	])('applies only the beta offer changes to a prior release %j', async (history) => {
+		const ddl = await upgrade(history);
+		expect(ddl).toHaveLength(3);
+		expect(ddl.every((statement) => statement.includes('beta_user_id'))).toBe(true);
+	});
+
+	it('skips the current release on reruns', async () => {
+		const contents = await readFile(join('drizzle', file), 'utf8');
+		expect(await upgrade({ '0010_release_2_0': checksum(contents) })).toEqual([]);
 	});
 
 	it('runs only the outstanding changes on a partial canary', async () => {

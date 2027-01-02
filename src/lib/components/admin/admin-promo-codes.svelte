@@ -1,4 +1,5 @@
 <script lang="ts">
+	import BetaMigration from './beta-migration.svelte';
 	import { invalidateAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { apiFetch, readJsonOrNull } from '#lib/client/api.js';
@@ -103,6 +104,7 @@
 			{generating ? 'Generating…' : 'Generate promo code'}
 		</Button>
 	</div>
+	<BetaMigration />
 	{#if codes.length}
 		<div class="space-y-2 rounded-lg bg-muted p-4" aria-live="polite">
 			<p class="text-sm">

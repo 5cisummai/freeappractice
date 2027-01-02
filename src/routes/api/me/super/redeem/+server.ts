@@ -9,7 +9,8 @@ const schema = z
 			.trim()
 			.regex(/^[a-f0-9]{24}$/i)
 	})
-	.strict();
+	.strict()
+	.or(z.object({ beta: z.literal(true) }).strict());
 
 export const POST = withAuthedHandler(
 	async ({ request }, userId) => {
@@ -17,7 +18,7 @@ export const POST = withAuthedHandler(
 		const invalid = () =>
 			Response.json({ error: 'Invalid or already used promo code' }, { status: 400 });
 		if (!parsed.success) return invalid();
-		const result = await redeemPromoCode(userId, parsed.data.code);
+		const result = await redeemPromoCode(userId, 'code' in parsed.data ? parsed.data.code : null);
 		if (result.status === 'invalid') return invalid();
 		if (result.status === 'already_active') {
 			return Response.json({ error: 'Supporter access is already active' }, { status: 409 });

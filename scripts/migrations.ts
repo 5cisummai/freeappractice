@@ -69,13 +69,14 @@ export function matchAppliedChecksum(
 	return 'mismatch';
 }
 
-// The release file contains the four original canary files byte-for-byte.
+const releaseBoundary = '\n\n--> statement-breakpoint\n\n';
+
+// The first four sections are the original canary files, followed by the beta offer change.
 // Only skip a contiguous prefix whose checksums match the database ledger.
 async function pendingV2Sql(sql: MigrationExecutor, contents: string): Promise<string> {
 	const ids = ['0010_v2', '0011_oval_cyclops', '0012_long_triathlon', '0013_chunky_mephistopheles'];
-	const boundary = '\n\n--> statement-breakpoint\n\n';
-	const parts = contents.split(boundary);
-	if (parts.length !== ids.length) throw new Error('Invalid v2 migration boundaries');
+	const parts = contents.split(releaseBoundary);
+	if (parts.length !== ids.length + 1) throw new Error('Invalid v2 migration boundaries');
 	const applied = (await sql.query(
 		'SELECT id, checksum FROM public._neon_schema_migrations'
 	)) as Array<{ id: string; checksum: string }>;
@@ -90,7 +91,7 @@ async function pendingV2Sql(sql: MigrationExecutor, contents: string): Promise<s
 		}
 		prefix++;
 	}
-	return parts.slice(prefix).join(boundary);
+	return parts.slice(prefix).join(releaseBoundary);
 }
 
 export async function applyCommittedMigrations(
@@ -133,6 +134,26 @@ export async function applyCommittedMigrations(
 			'SELECT checksum FROM public._neon_schema_migrations WHERE id = $1',
 			[id]
 		)) as Array<{ checksum: string }>;
+		// A previously applied 0010 needs only the appended section. Verify its entire prefix.
+		if (
+			id === '0010_release_2_0' &&
+			existing[0]?.checksum === '0c73dfa07b464bb61eb6f1e923180c2b8ee9bdce1139e3b55cfa53c85bc31369'
+		) {
+			const boundary = contents.lastIndexOf(releaseBoundary);
+			if (boundary < 0 || checksum(contents.slice(0, boundary)) !== existing[0].checksum) {
+				throw new Error('The original 0010 release SQL was modified');
+			}
+			const suffix = contents.slice(boundary + releaseBoundary.length);
+			await sql.transaction([
+				...splitMigrationStatements(suffix).map((text) => ({ text })),
+				{
+					text: 'UPDATE public._neon_schema_migrations SET checksum = $2 WHERE id = $1',
+					params: [id, digest]
+				}
+			]);
+			result.applied.push(file);
+			continue;
+		}
 		if (existing[0]) {
 			const match = matchAppliedChecksum(id, existing[0].checksum, digest);
 			switch (match) {

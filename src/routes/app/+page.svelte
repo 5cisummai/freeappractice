@@ -13,6 +13,7 @@
 	import FlameIcon from '@tabler/icons-svelte/icons/flame-filled';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import EmptyState from '#lib/components/app/empty-state.svelte';
+	import BetaOffer from './beta-offer.svelte';
 	import PageShell from '#lib/components/layout/page-shell.svelte';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import type { StatsData } from '#lib/users/types.js';
@@ -137,6 +138,10 @@
 			<span class="text-lg font-semibold tracking-tight tabular-nums">{streak}</span>
 		</div>
 	{/snippet}
+
+	{#if data.betaOffer}
+		<BetaOffer {firstName} />
+	{/if}
 
 	{#if focusHref}
 		<div class="grid gap-4 @3xl:grid-cols-[1.55fr_1fr]">

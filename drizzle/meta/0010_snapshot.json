@@ -1,5 +1,5 @@
 {
-  "id": "27d863fe-dc2d-4471-8da9-168d4f0528e1",
+  "id": "fd5fc8f6-b115-4c51-a75d-e0993d3ccf8e",
   "prevId": "af0ec83d-c355-4ad2-abcb-ae2bac9cb6ae",
   "version": "7",
   "dialect": "postgresql",
@@ -6496,6 +6496,12 @@
           "primaryKey": true,
           "notNull": true
         },
+        "beta_user_id": {
+          "name": "beta_user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "created_by": {
           "name": "created_by",
           "type": "text",
@@ -6524,6 +6530,20 @@
       },
       "indexes": {},
       "foreignKeys": {
+        "super_promo_codes_beta_user_id_users_id_fk": {
+          "name": "super_promo_codes_beta_user_id_users_id_fk",
+          "tableFrom": "super_promo_codes",
+          "tableTo": "users",
+          "schemaTo": "auth",
+          "columnsFrom": [
+            "beta_user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
         "super_promo_codes_grant_id_plan_grants_id_fk": {
           "name": "super_promo_codes_grant_id_plan_grants_id_fk",
           "tableFrom": "super_promo_codes",
@@ -6540,7 +6560,15 @@
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
+      "uniqueConstraints": {
+        "super_promo_codes_beta_user_id_unique": {
+          "name": "super_promo_codes_beta_user_id_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "beta_user_id"
+          ]
+        }
+      },
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false

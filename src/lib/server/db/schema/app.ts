@@ -565,6 +565,9 @@ export const planSubscriptions = appSchema.table(
 
 export const superPromoCodes = appSchema.table('super_promo_codes', {
 	codeHash: text('code_hash').primaryKey(),
+	betaUserId: text('beta_user_id')
+		.unique()
+		.references(() => authUsers.id, { onDelete: 'cascade' }),
 	createdBy: text('created_by').notNull(),
 	createdAt: createdAt(),
 	redeemedAt: timestamp('redeemed_at', { withTimezone: true, mode: 'date' }),

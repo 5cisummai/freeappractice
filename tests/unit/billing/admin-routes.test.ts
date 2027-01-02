@@ -5,7 +5,8 @@ const mocks = vi.hoisted(() => ({
 	generatePromoCode: vi.fn(),
 	redeemPromoCode: vi.fn(),
 	retrySuperCleanupJob: vi.fn(),
-	grantIndefiniteSuperToClaimedFreeBetaUsers: vi.fn(),
+	previewBetaMigration: vi.fn(),
+	migrateBetaGrants: vi.fn(),
 	withAuthedHandler:
 		(handler: (event: unknown, userId: string) => Promise<Response>) => async (event: unknown) =>
 			handler(event, (event as { locals: { user?: { id: string } } }).locals.user?.id ?? 'user-1')
@@ -17,8 +18,11 @@ vi.mock('#lib/billing/promo.server.js', () => ({
 }));
 vi.mock('#lib/auth/admin.server.js', () => ({ isAdminUser: mocks.isAdminUser }));
 vi.mock('#lib/billing/admin.server.js', () => ({
-	retrySuperCleanupJob: mocks.retrySuperCleanupJob,
-	grantIndefiniteSuperToClaimedFreeBetaUsers: mocks.grantIndefiniteSuperToClaimedFreeBetaUsers
+	retrySuperCleanupJob: mocks.retrySuperCleanupJob
+}));
+vi.mock('#lib/billing/beta.server.js', () => ({
+	previewBetaMigration: mocks.previewBetaMigration,
+	migrateBetaGrants: mocks.migrateBetaGrants
 }));
 vi.mock('#lib/auth/route-helpers.server.js', () => ({
 	withAuthedHandler: mocks.withAuthedHandler
@@ -27,7 +31,7 @@ vi.mock('#lib/auth/route-helpers.server.js', () => ({
 import { POST as generate } from '../../../src/routes/api/admin/super/promo-codes/+server';
 import { POST as redeem } from '../../../src/routes/api/me/super/redeem/+server';
 import { POST } from '../../../src/routes/api/admin/super/cleanup/+server';
-import { POST as grantFreeBeta } from '../../../src/routes/api/admin/super/grants/free-beta/+server';
+import { POST as betaMigration } from '../../../src/routes/api/admin/super/beta-migration/+server';
 
 function event(body: unknown, userId = 'admin-1') {
 	return {
@@ -45,10 +49,6 @@ describe('Super admin cleanup route', () => {
 		vi.clearAllMocks();
 		mocks.isAdminUser.mockReturnValue(true);
 		mocks.retrySuperCleanupJob.mockResolvedValue(true);
-		mocks.grantIndefiniteSuperToClaimedFreeBetaUsers.mockResolvedValue({
-			granted: 2,
-			skipped: 1
-		});
 	});
 
 	it('requires admin authorization', async () => {
@@ -70,30 +70,30 @@ describe('Super admin cleanup route', () => {
 	});
 });
 
-describe('Super admin free beta grant route', () => {
+describe('Super beta migration', () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
 		mocks.isAdminUser.mockReturnValue(true);
-		mocks.grantIndefiniteSuperToClaimedFreeBetaUsers.mockResolvedValue({
-			granted: 2,
-			skipped: 1
-		});
 	});
 
-	it('requires admin authorization', async () => {
+	it('blocks non-admins from preview and migration', async () => {
 		mocks.isAdminUser.mockReturnValue(false);
-		const response = await grantFreeBeta(event(null));
-
-		expect(response.status).toBe(403);
-		expect(mocks.grantIndefiniteSuperToClaimedFreeBetaUsers).not.toHaveBeenCalled();
+		for (const action of ['preview', 'migrate']) {
+			expect((await betaMigration(event({ action }))).status).toBe(403);
+		}
+		expect(mocks.previewBetaMigration).not.toHaveBeenCalled();
+		expect(mocks.migrateBetaGrants).not.toHaveBeenCalled();
 	});
 
-	it('converts claimed free beta users to indefinite grants', async () => {
-		const response = await grantFreeBeta(event(null));
-
-		expect(response.status).toBe(200);
-		expect(mocks.grantIndefiniteSuperToClaimedFreeBetaUsers).toHaveBeenCalledWith('admin-1');
-		await expect(response.json()).resolves.toEqual({ granted: 2, skipped: 1 });
+	it('requires an explicit selection after a read-only preview', async () => {
+		mocks.previewBetaMigration.mockResolvedValue([{ id: 'a', email: 'a@example.com' }]);
+		expect((await betaMigration(event({ action: 'preview' }))).status).toBe(200);
+		expect((await betaMigration(event({ action: 'migrate', grantIds: [] }))).status).toBe(400);
+		expect(mocks.migrateBetaGrants).not.toHaveBeenCalled();
+		mocks.migrateBetaGrants.mockResolvedValue(1);
+		const result = await betaMigration(event({ action: 'migrate', grantIds: ['a'] }));
+		expect(mocks.migrateBetaGrants).toHaveBeenCalledWith('admin-1', ['a']);
+		expect(await result.json()).toEqual({ migrated: 1 });
 	});
 });
 
@@ -108,6 +108,13 @@ describe('Supporter promo codes', () => {
 		const response = await redeem(event({ code: 'a'.repeat(24), userId: 'other' }));
 		expect(response.status).toBe(400);
 		expect(mocks.redeemPromoCode).not.toHaveBeenCalled();
+	});
+
+	it('limits beta claims to the session owner', async () => {
+		mocks.redeemPromoCode.mockResolvedValue({ status: 'redeemed' });
+		expect((await redeem(event({ beta: true, userId: 'other' }))).status).toBe(400);
+		expect((await redeem(event({ beta: true }, 'student'))).status).toBe(200);
+		expect(mocks.redeemPromoCode).toHaveBeenCalledWith('student', null);
 	});
 
 	it('uses the signed-in account and reports existing access', async () => {

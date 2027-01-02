@@ -4,7 +4,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({
 	select: vi.fn(),
 	update: vi.fn(),
-	insert: vi.fn(),
 	getPlanAccess: vi.fn(),
 	selectResults: [] as unknown[][]
 }));
@@ -12,18 +11,12 @@ const mocks = vi.hoisted(() => ({
 vi.mock('#lib/server/db/db.js', () => ({
 	getDatabase: () => ({
 		select: mocks.select,
-		update: mocks.update,
-		insert: mocks.insert
+		update: mocks.update
 	})
 }));
 vi.mock('#lib/billing/subscriptions.server.js', () => ({ getPlanAccess: mocks.getPlanAccess }));
 
-import {
-	getPlanAdminOverview,
-	grantIndefiniteSuperToClaimedFreeBetaUsers,
-	retrySuperCleanupJob
-} from '#lib/billing/admin.server.js';
-import { INDEFINITE_GRANT_EXPIRES_AT } from '#lib/billing/types.js';
+import { getPlanAdminOverview, retrySuperCleanupJob } from '#lib/billing/admin.server.js';
 
 function selectBuilder(result: unknown[]) {
 	const builder: any = {
@@ -77,12 +70,6 @@ beforeEach(() => {
 	];
 	mocks.select.mockImplementation(() => selectBuilder(mocks.selectResults.shift() ?? []));
 	mocks.getPlanAccess.mockResolvedValue({ accessReason: 'subscription', plan: 'super' });
-	mocks.insert.mockImplementation(() => {
-		const builder: any = {
-			values: vi.fn(async () => undefined)
-		};
-		return builder;
-	});
 	mocks.update.mockImplementation(() => {
 		const builder: any = {
 			set: vi.fn(() => builder),
@@ -111,31 +98,5 @@ describe('direct Drizzle plan admin operations', () => {
 		expect(await retrySuperCleanupJob('not-an-object-id')).toBe(false);
 		expect(await retrySuperCleanupJob('507f1f77bcf86cd799439011')).toBe(true);
 		expect(mocks.update).toHaveBeenCalled();
-	});
-
-	it('grants indefinite Super to claimed free beta users without an existing indefinite grant', async () => {
-		mocks.selectResults = [[{ userId: 'beta-1' }, { userId: 'beta-2' }], [{ userId: 'beta-2' }]];
-		const insertValues = vi.fn(() => ({
-			onConflictDoNothing: () => ({
-				returning: async () => [{ userId: 'beta-1' }]
-			})
-		}));
-		mocks.insert.mockImplementation(() => ({ values: insertValues }));
-
-		const result = await grantIndefiniteSuperToClaimedFreeBetaUsers(
-			'admin-1',
-			new Date('2026-08-12T00:00:00Z')
-		);
-
-		expect(result).toEqual({ granted: 1, skipped: 1 });
-		expect(insertValues).toHaveBeenCalledWith([
-			expect.objectContaining({
-				userId: 'beta-1',
-				plan: 'super',
-				createdBy: 'admin-1',
-				expiresAt: new Date(INDEFINITE_GRANT_EXPIRES_AT),
-				reason: 'Converted free Super beta claim to an indefinite grant'
-			})
-		]);
 	});
 });

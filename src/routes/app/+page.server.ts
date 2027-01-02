@@ -1,3 +1,4 @@
+import { hasBetaOffer } from '#lib/billing/promo.server.js';
 import { getPlanAccessForRequest } from '#lib/dickie/access.server.js';
 import type { PageServerLoad } from './$types';
 import { buildHomeDashboard } from '#lib/users/home-dashboard.server.js';
@@ -8,9 +9,10 @@ export const load: PageServerLoad = async ({ cookies, locals, url, depends }) =>
 	const timeZone = timezoneFromCookies(cookies);
 	const checkout = url.searchParams.get('checkout_id');
 	if (checkout) depends('app:checkout');
-	const [dashboard, access] = await Promise.all([
+	const [dashboard, access, betaOffer] = await Promise.all([
 		buildHomeDashboard(userId, timeZone),
-		checkout ? getPlanAccessForRequest(locals, userId) : null
+		checkout ? getPlanAccessForRequest(locals, userId) : null,
+		hasBetaOffer(userId)
 	]);
-	return { ...dashboard, checkoutActive: access?.accessReason === 'subscription' };
+	return { ...dashboard, betaOffer, checkoutActive: access?.accessReason === 'subscription' };
 };
