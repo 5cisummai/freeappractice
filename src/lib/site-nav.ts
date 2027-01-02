@@ -2,6 +2,8 @@ type SiteNavItem = {
 	href:
 		| '/'
 		| 'subjects'
+		| 'pricing'
+		| 'live'
 		| 'practice-tests'
 		| 'blog'
 		| 'summer'
@@ -21,7 +23,11 @@ type SiteNavGroup = {
 };
 
 /** Primary links shown in the desktop and mobile topbar. */
-export const topbarNavItems: SiteNavItem[] = [{ href: 'subjects', label: 'Subjects' }];
+export const topbarNavItems: SiteNavItem[] = [
+	{ href: 'subjects', label: 'Subjects' },
+	{ href: 'pricing', label: 'Pricing' },
+	{ href: 'live', label: 'Join a quiz' }
+];
 
 export const topbarResourceItems: SiteNavItem[] = [
 	{ href: 'about', label: 'About' },

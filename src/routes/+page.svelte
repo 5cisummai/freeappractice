@@ -10,8 +10,10 @@
 	import AspiringStudentsSection from '#lib/components/marketing/aspiring-students-section.svelte';
 	import BottomCtaSection from '#lib/components/marketing/bottom-cta-section.svelte';
 	import HomeSectionDivider from '#lib/components/marketing/home-section-divider.svelte';
+	import { revealSections } from '#lib/components/marketing/reveal-sections.js';
 	import UnlimitedSection from '#lib/components/marketing/unlimited-section.svelte';
 	import DickieSection from '#lib/components/marketing/dickie-section.svelte';
+	import LiveQuizzesSection from '#lib/components/marketing/live-quizzes-section.svelte';
 	import LessonsSection from '#lib/components/marketing/lessons-section.svelte';
 	import PricingSection from '#lib/components/marketing/pricing-section.svelte';
 	import SubjectIconStack from '#lib/components/marketing/subject-icon-stack.svelte';
@@ -305,7 +307,7 @@
 				class="pointer-events-none absolute inset-x-[3px] inset-y-0 mx-auto max-w-7xl border-x border-border/40 [mask-image:linear-gradient(to_bottom,transparent,black_35%)]"
 				aria-hidden="true"
 			></div>
-			<div class="px-5 pt-12 pb-10 sm:px-8 lg:pt-16">
+			<div class="px-5 pt-12 sm:px-8 lg:pt-16">
 				<h1
 					id="hero-heading"
 					class="mx-auto max-w-4xl text-center font-display text-4xl leading-[1.15] font-medium tracking-tight text-balance sm:text-5xl"
@@ -339,7 +341,7 @@
 			</div>
 		</section>
 
-		<div class="relative">
+		<div class="relative" {@attach revealSections}>
 			<div
 				class="pointer-events-none absolute inset-x-[3px] inset-y-0 mx-auto max-w-7xl border-x border-border/40"
 				aria-hidden="true"
@@ -364,6 +366,10 @@
 				<UnlimitedSection showTutor={data.assistantFeaturesEnabled} />
 			</div>
 			<HomeSectionDivider />
+			{#if data.liveQuizzes}
+				<LiveQuizzesSection />
+				<HomeSectionDivider />
+			{/if}
 			<LessonsSection />
 			{#if data.assistantFeaturesEnabled}
 				<div>

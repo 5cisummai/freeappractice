@@ -1,12 +1,16 @@
 <script lang="ts">
 	import MenuIcon from '@tabler/icons-svelte/icons/menu-2';
 	import XIcon from '@tabler/icons-svelte/icons/x-filled';
+	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import ThemeToggle from '#lib/components/layout/theme-toggle.svelte';
 	import * as NavigationMenu from '#lib/components/ui/navigation-menu/index.js';
 	import { topbarAuthItems, topbarNavItems, topbarResourceItems } from '#lib/site-nav.js';
 
+	const navItems = $derived(
+		topbarNavItems.filter((item) => item.href !== 'live' || page.data.liveQuizzes)
+	);
 	let mobileOpen = $state(false);
 </script>
 
@@ -23,12 +27,12 @@
 		</div>
 
 		<nav
-			class="absolute top-1/2 left-1/2 hidden -translate-x-1/2 -translate-y-1/2 items-center text-base sm:flex"
+			class="absolute top-1/2 left-1/2 hidden -translate-x-1/2 -translate-y-1/2 items-center text-base lg:flex"
 			aria-label="Main navigation"
 		>
 			<NavigationMenu.Root class="relative z-50">
 				<NavigationMenu.List class="gap-1">
-					{#each topbarNavItems as item (item.href)}
+					{#each navItems as item (item.href)}
 						<NavigationMenu.Item>
 							<NavigationMenu.Link
 								href={resolve(item.href)}
@@ -64,7 +68,7 @@
 				onclick={() => (mobileOpen = !mobileOpen)}
 				variant="ghost"
 				size="icon"
-				class="sm:hidden"
+				class="lg:hidden"
 				aria-label="Toggle navigation"
 				aria-expanded={mobileOpen}
 				aria-controls="mobile-navigation"
@@ -76,7 +80,7 @@
 				{/if}
 			</Button>
 
-			<div class="hidden items-center gap-3 sm:flex">
+			<div class="hidden items-center gap-3 lg:flex">
 				{#each topbarAuthItems as item, index (item.href)}
 					<Button
 						href={resolve(item.href)}
@@ -93,11 +97,11 @@
 		{#if mobileOpen}
 			<nav
 				id="mobile-navigation"
-				class="absolute top-full right-0 left-0 z-50 rounded-b-xl border border-border/70 bg-background px-5 py-4 shadow-lg sm:hidden"
+				class="absolute top-full right-0 left-0 z-50 rounded-b-xl border border-border/70 bg-background px-5 py-4 shadow-lg lg:hidden"
 				aria-label="Mobile navigation"
 			>
 				<div class="grid gap-1">
-					{#each topbarNavItems as item (item.href)}
+					{#each navItems as item (item.href)}
 						<a
 							href={resolve(item.href)}
 							class="rounded-md px-2 py-2.5 font-medium text-foreground transition-colors hover:bg-muted hover:text-primary"
