@@ -127,7 +127,7 @@
 					<Button
 						class="w-full"
 						variant={paid ? 'default' : 'outline'}
-						href={paid ? `${resolve('app/billing')}?period=${period}` : '#practice'}
+						href={paid ? `${resolve('app/billing')}?period=${period}` : `${resolve('/')}#practice`}
 					>
 						{paid ? 'Become a supporter' : 'Practice for free'}
 					</Button>

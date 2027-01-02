@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { PRICES } from '#lib/billing/plans.js';
 	import EditorialPage from '#lib/components/marketing/editorial-page.svelte';
 	import { resolve } from '$app/paths';
 </script>
@@ -73,8 +74,9 @@
 			<section>
 				<h2>5. Supporter Membership</h2>
 				<p>
-					Supporter is an optional subscription for students aged 13 or older at $9 per month or $90
-					per year, plus applicable tax. It renews automatically until you cancel in the billing
+					Supporter is an optional subscription for students aged 13 or older at
+					${PRICES.super.monthly} per month or ${PRICES.super.yearly} per year, plus applicable tax.
+					It renews automatically until you cancel in the billing
 					portal. Payments and the billing portal are provided by Polar. Supporter includes Dickie,
 					Dickie memory, and up to 200 Dickie credits per month. AP practice and question tutoring
 					remain available without a paid membership. Dickie Live audio draws from your monthly
