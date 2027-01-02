@@ -4,6 +4,7 @@
 	import { resolve } from '$app/paths';
 	import NavMain from '#lib/components/layout/nav-main.svelte';
 	import NavUser from '#lib/components/layout/nav-user.svelte';
+	import WhatsNew from './whats-new.svelte';
 	import FeedbackDialog from '#lib/components/layout/feedback-dialog.svelte';
 	import * as Sidebar from '#lib/components/ui/sidebar/index.js';
 
@@ -49,6 +50,7 @@
 
 	<Sidebar.Footer class="border-t border-sidebar-border">
 		<Sidebar.Menu>
+			<WhatsNew assistantEnabled={assistantFeaturesEnabled} />
 			<Sidebar.MenuItem>
 				<Sidebar.MenuButton
 					isActive={isSettingsActive}
