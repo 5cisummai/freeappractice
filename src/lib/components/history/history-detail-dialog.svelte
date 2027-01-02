@@ -7,11 +7,18 @@
 	import { apiFetch, readJsonOrNull } from '#lib/client/api.js';
 	import { getHistoryMcqQuestion } from '#lib/users/history-question.client.js';
 	import RichText from '#lib/components/content/rich-text.svelte';
-	import ExamfigDiagram from '#lib/components/questions/examfig-diagram.svelte';
+	import FullQuestion from '#lib/components/questions/full-question.svelte';
+	import FrqResponse from '#lib/components/questions/frq-response.svelte';
+	import FrqFeedback from '#lib/components/questions/frq-feedback.svelte';
+	import {
+		presentedStemFromMcq,
+		presentedStemFromFrq
+	} from '#lib/components/questions/presented-question.js';
+	import { parseQuestionPayloadFromResponse } from '#lib/question-bank/mcq/payload.js';
+	import { requestFrqQuestionById } from '#lib/question-bank/request.client.js';
 	import { Badge } from '#lib/components/ui/badge/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
-	import * as Sheet from '#lib/components/ui/sheet/index.js';
-	import { cn } from '#lib/utils.js';
+	import * as Dialog from '#lib/components/ui/dialog/index.js';
 
 	let {
 		item = null,
@@ -43,15 +50,16 @@
 	}
 </script>
 
-<Sheet.Root bind:open>
-	<Sheet.Content
-		side="right"
-		class="w-full gap-0 overflow-y-auto p-0 sm:max-w-2xl data-[side=right]:sm:max-w-2xl"
+<Dialog.Root bind:open>
+	<Dialog.Content
+		class={item?.kind === 'quiz'
+			? 'gap-0 p-0'
+			: 'max-h-[90dvh] grid-rows-[auto_minmax(0,1fr)] gap-0 overflow-hidden p-0 sm:max-w-[min(94vw,64rem)]'}
 	>
 		{#if item}
-			<Sheet.Header class="space-y-3 border-b border-border/60 p-6 pr-14 text-left">
+			<Dialog.Header class="gap-1 border-b px-5 py-4 pr-14 text-left">
 				<div class="flex flex-wrap items-center gap-2">
-					<Sheet.Title class="text-base">{item.attempt.course}</Sheet.Title>
+					<Dialog.Title class="text-base">{item.attempt.course}</Dialog.Title>
 					{#if item.attempt.unit}
 						<span class="text-sm text-muted-foreground">· {item.attempt.unit}</span>
 					{/if}
@@ -79,7 +87,7 @@
 						</Badge>
 					{/if}
 				</div>
-				<Sheet.Description>
+				<Dialog.Description>
 					{attemptDate}
 					{#if timeLabel}
 						· {timeLabel}
@@ -91,41 +99,42 @@
 					{:else if item.attempt.selectedAnswer}
 						· You chose {item.attempt.selectedAnswer}
 					{/if}
-				</Sheet.Description>
-			</Sheet.Header>
+				</Dialog.Description>
+			</Dialog.Header>
 
-			<div class="space-y-6 p-6">
+			<div class="min-w-0 space-y-4 overflow-y-auto p-4 sm:p-5">
 				{#if item.kind === 'frq'}
 					{#key item.attempt.id}
-						{#await loadFrqAttempt(item.attempt.id)}
-							<p class="text-sm text-muted-foreground">Loading rubric feedback…</p>
-						{:then frqDetail}
-							<div class="space-y-4">
-								<div>
-									<p class="mb-2 text-xs font-medium tracking-wide text-muted-foreground uppercase">
-										Overall feedback
-									</p>
-									<p class="text-sm leading-6">{frqDetail.grade.overallFeedback}</p>
-								</div>
-								<div class="space-y-3">
-									<p class="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-										Part feedback
-									</p>
-									{#each frqDetail.grade.parts as part (part.id)}
-										<div class="rounded-xl border border-border/70 p-4">
-											<div class="flex items-center justify-between gap-3">
-												<p class="text-sm font-medium">{part.label}</p>
-												<p class="text-sm font-semibold tabular-nums">
-													{part.points}/{part.pointsAvailable}
-												</p>
-											</div>
-											<p class="mt-1 text-sm leading-6 text-muted-foreground">
-												{part.feedback}
-											</p>
-										</div>
-									{/each}
-								</div>
-							</div>
+						{#await Promise.all( [loadFrqAttempt(item.attempt.id), requestFrqQuestionById(item.attempt.questionId).catch(() => null)] )}
+							<p class="text-sm text-muted-foreground">Loading written response…</p>
+						{:then [detail, result]}
+							{#if result}
+								<FullQuestion
+									layout="compact"
+									questionNumber={1}
+									stem={presentedStemFromFrq(result.question)}
+								>
+									{#snippet response()}
+										<FrqFeedback grade={detail.grade} />
+										<FrqResponse
+											question={result.question}
+											responses={detail.responses}
+											grade={detail.grade}
+											disabled
+											onUpdate={() => {}}
+										/>
+									{/snippet}
+								</FullQuestion>
+							{:else}
+								<p class="text-muted-foreground">The original prompt couldn’t be loaded.</p>
+								<FrqFeedback grade={detail.grade} />
+								{#each detail.grade.parts as part (part.id)}
+									<div>
+										<p class="font-medium">{part.label} · {part.points}/{part.pointsAvailable}</p>
+										<p class="text-muted-foreground">{part.feedback}</p>
+									</div>
+								{/each}
+							{/if}
 						{:catch error}
 							<p class="text-sm text-destructive">
 								{error instanceof Error
@@ -170,72 +179,27 @@
 					</div>
 				{:else}
 					{#key item.attempt.questionId}
-						{#await getHistoryMcqQuestion(item.attempt.questionId)}
+						{#await getHistoryMcqQuestion(item.attempt.questionId).then( (answer) => parseQuestionPayloadFromResponse( { answer } ) )}
 							<p class="text-sm text-muted-foreground">Loading question…</p>
-						{:then mcqQuestion}
-							{const options = $derived([
-								{ id: 'A' as const, text: mcqQuestion.optionA },
-								{ id: 'B' as const, text: mcqQuestion.optionB },
-								{ id: 'C' as const, text: mcqQuestion.optionC },
-								{ id: 'D' as const, text: mcqQuestion.optionD }
-							])}
-							{const diagramSpec = $derived(
-								mcqQuestion.stimulus?.diagramSpec ?? mcqQuestion.diagramSpec
-							)}
-							{#if mcqQuestion.stimulus || diagramSpec}
-								<div class="space-y-3">
-									<p class="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-										Stimulus
-									</p>
-									{#if mcqQuestion.stimulus?.text}
-										<RichText text={mcqQuestion.stimulus.text} class="text-sm" />
+						{:then question}
+							<FullQuestion
+								layout="compact"
+								questionNumber={1}
+								stem={presentedStemFromMcq(question)}
+								selectedOption={item.attempt.selectedAnswer}
+								checkedSelection={item.attempt.selectedAnswer}
+								correctAnswer={question.correctAnswer}
+								choiceExplanations={question.choiceExplanations}
+								hasCheckedAnswer
+								showFeedback
+							>
+								{#snippet footerActions()}
+									{#if question.explanation}
+										<h3 class="mb-1 font-medium">Explanation</h3>
+										<RichText text={question.explanation} class="text-sm text-muted-foreground" />
 									{/if}
-									{#if diagramSpec}
-										<ExamfigDiagram spec={diagramSpec} />
-									{/if}
-								</div>
-							{/if}
-							<div>
-								<p class="mb-2 text-xs font-medium tracking-wide text-muted-foreground uppercase">
-									Question
-								</p>
-								<RichText text={mcqQuestion.question} class="text-sm" />
-							</div>
-
-							<div class="space-y-2">
-								<p class="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-									Options
-								</p>
-								<ul class="space-y-2">
-									{#each options as option (option.id)}
-										<li
-											class={cn(
-												'rounded-md border px-3 py-2 text-sm',
-												option.id === mcqQuestion.correctAnswer &&
-													'border-emerald-500/50 bg-emerald-500/5',
-												option.id === item.attempt.selectedAnswer &&
-													option.id !== mcqQuestion.correctAnswer &&
-													'border-destructive/50 bg-destructive/5',
-												option.id === item.attempt.selectedAnswer &&
-													option.id === mcqQuestion.correctAnswer &&
-													'border-emerald-500/50 bg-emerald-500/10'
-											)}
-										>
-											<span class="font-medium">{option.id}.</span>
-											<RichText text={option.text} inline class="inline" />
-										</li>
-									{/each}
-								</ul>
-							</div>
-
-							{#if mcqQuestion.explanation}
-								<div>
-									<p class="mb-2 text-xs font-medium tracking-wide text-muted-foreground uppercase">
-										Explanation
-									</p>
-									<RichText text={mcqQuestion.explanation} class="text-sm text-muted-foreground" />
-								</div>
-							{/if}
+								{/snippet}
+							</FullQuestion>
 						{:catch error}
 							<p class="text-sm text-destructive">
 								{error instanceof Error ? error.message : 'Could not load this question.'}
@@ -252,5 +216,5 @@
 				</div>
 			</div>
 		{/if}
-	</Sheet.Content>
-</Sheet.Root>
+	</Dialog.Content>
+</Dialog.Root>

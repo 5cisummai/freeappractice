@@ -13,6 +13,7 @@
 	import * as Select from '#lib/components/ui/select/index.js';
 	import PageShell from '#lib/components/layout/page-shell.svelte';
 	import type { HistoryItem, ProgressEntry, StatsData } from '#lib/users/types.js';
+	import Bookmarks from './bookmarks.svelte';
 	import PracticeActivityDataTable from './practice-activity-data-table.svelte';
 	import StackedProgressChart from './stacked-progress-chart.svelte';
 	import {
@@ -138,27 +139,28 @@
 			</Alert.Description>
 		</Alert.Root>
 	{/if}
-	{#if !practiced && !historyItems.length && !historyError}
-		<EmptyState
-			title="See how you’re doing"
-			description="Answer a few questions to see your scores and find units to review."
-			imageUrl="/illustrations/target.png"
-		>
-			{#snippet button()}
-				<Button href={practiceHref(all ? '' : selectedCourse)} variant="outline">
-					Start practicing
-				</Button>
-			{/snippet}
-		</EmptyState>
-	{:else}
-		<Tabs.Root bind:value={view} class="min-w-0 gap-6">
-			<Tabs.List variant="line" class="w-full justify-start border-b" aria-label="Progress view">
-				<Tabs.Trigger value="overview" class="flex-none px-3">Overview</Tabs.Trigger>
-				<Tabs.Trigger bind:ref={historyTab} value="history" class="flex-none px-3">
-					Question history
-				</Tabs.Trigger>
-			</Tabs.List>
-			<Tabs.Content value="overview" class="min-w-0 space-y-8">
+	<Tabs.Root bind:value={view} class="min-w-0 gap-6">
+		<Tabs.List variant="line" class="w-full justify-start border-b" aria-label="Progress view">
+			<Tabs.Trigger value="overview" class="flex-none px-1 text-xs sm:px-3 sm:text-sm">Overview</Tabs.Trigger>
+			<Tabs.Trigger bind:ref={historyTab} value="history" class="flex-none px-1 text-xs sm:px-3 sm:text-sm">
+				Question history
+			</Tabs.Trigger>
+			<Tabs.Trigger value="bookmarks" class="flex-none px-1 text-xs sm:px-3 sm:text-sm">Bookmarks</Tabs.Trigger>
+		</Tabs.List>
+		<Tabs.Content value="overview" class="min-w-0 space-y-8">
+			{#if !practiced && !historyItems.length && !historyError}
+				<EmptyState
+					title="See how you’re doing"
+					description="Answer a few questions to see your scores and find units to review."
+					imageUrl="/illustrations/target.png"
+				>
+					{#snippet button()}
+						<Button href={practiceHref(all ? '' : selectedCourse)} variant="outline">
+							Start practicing
+						</Button>
+					{/snippet}
+				</EmptyState>
+			{:else}
 				{#if total || frqs}
 					<Card.Root class="rounded-2xl p-5 shadow-none @xl:p-6">
 						<dl class="grid grid-cols-2 gap-x-4 gap-y-5 @2xl:grid-cols-4">
@@ -299,34 +301,37 @@
 						priorityLabels={selectedCourses}
 					/>
 				{/if}
-			</Tabs.Content>
-			<Tabs.Content value="history" class="min-w-0 space-y-4">
-				{#if !historyError}
-					<div class="flex flex-wrap items-center justify-between gap-3">
-						<p class="text-sm text-muted-foreground">
-							{missedOnly ? 'Missed MCQs' : 'Recent attempts'} from the last 90 days
+			{/if}
+		</Tabs.Content>
+		<Tabs.Content value="history" class="min-w-0 space-y-4">
+			{#if !historyError}
+				<div class="flex flex-wrap items-center justify-between gap-3">
+					<p class="text-sm text-muted-foreground">
+						{missedOnly ? 'Missed MCQs' : 'Recent attempts'} from the last 90 days
+					</p>
+					<Button
+						variant={missedOnly ? 'secondary' : 'outline'}
+						size="sm"
+						onclick={() => (missedOnly = !missedOnly)}
+					>
+						{missedOnly ? 'Show all attempts' : 'Missed MCQs (' + missed.length + ')'}
+					</Button>
+				</div>
+				{#key [selectedCourse, missedOnly].join(':')}
+					{#if (missedOnly ? missed : courseHistory).length}
+						<PracticeActivityDataTable items={missedOnly ? missed : courseHistory} />
+					{:else}
+						<p class="py-10 text-center text-sm text-muted-foreground">
+							{missedOnly
+								? 'No missed MCQs in this history.'
+								: 'No recent attempts for this selection.'}
 						</p>
-						<Button
-							variant={missedOnly ? 'secondary' : 'outline'}
-							size="sm"
-							onclick={() => (missedOnly = !missedOnly)}
-						>
-							{missedOnly ? 'Show all attempts' : 'Missed MCQs (' + missed.length + ')'}
-						</Button>
-					</div>
-					{#key [selectedCourse, missedOnly].join(':')}
-						{#if (missedOnly ? missed : courseHistory).length}
-							<PracticeActivityDataTable items={missedOnly ? missed : courseHistory} />
-						{:else}
-							<p class="py-10 text-center text-sm text-muted-foreground">
-								{missedOnly
-									? 'No missed MCQs in this history.'
-									: 'No recent attempts for this selection.'}
-							</p>
-						{/if}
-					{/key}
-				{/if}
-			</Tabs.Content>
-		</Tabs.Root>
-	{/if}
+					{/if}
+				{/key}
+			{/if}
+		</Tabs.Content>
+		<Tabs.Content value="bookmarks" class="min-w-0 space-y-4">
+			<Bookmarks course={all ? null : selectedCourse} />
+		</Tabs.Content>
+	</Tabs.Root>
 </PageShell>

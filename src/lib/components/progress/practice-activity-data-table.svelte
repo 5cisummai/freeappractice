@@ -10,7 +10,7 @@
 	import ChevronRightIcon from '@tabler/icons-svelte/icons/chevron-right';
 	import type { HistoryItem, McqHistoryItem } from '#lib/users/types.js';
 	import { createHistoryColumns } from '#lib/components/history/history-columns.js';
-	import HistoryDetailSheet from '#lib/components/history/history-detail-sheet.svelte';
+	import HistoryDetailDialog from '#lib/components/history/history-detail-dialog.svelte';
 	import * as Table from '#lib/components/ui/table/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { FlexRender, createSvelteTable } from '#lib/components/ui/data-table/index.js';
@@ -184,5 +184,5 @@
 {/if}
 
 {#key selectedItem ? itemKey(selectedItem) : 'empty'}
-	<HistoryDetailSheet item={selectedItem} bind:open={detailOpen} />
+	<HistoryDetailDialog item={selectedItem} bind:open={detailOpen} />
 {/key}

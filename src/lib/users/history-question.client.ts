@@ -4,7 +4,7 @@ import type { McqAnswerBody } from '#lib/question-bank/mcq/types.js';
 const MAX_CACHED_HISTORY_QUESTIONS = 100;
 const questionCache = new Map<string, Promise<McqAnswerBody>>();
 
-/** Share successful history-detail reads across table rows and repeated sheet openings. */
+/** Share successful history-detail reads across table rows and repeated dialog openings. */
 export function getHistoryMcqQuestion(questionId: string): Promise<McqAnswerBody> {
 	const cached = questionCache.get(questionId);
 	if (cached) return cached;
